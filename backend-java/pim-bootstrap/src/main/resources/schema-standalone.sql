@@ -40,8 +40,11 @@ CREATE TABLE IF NOT EXISTS dam.outbox_event (
     payload JSON NOT NULL,
     status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
     retry_count INT NOT NULL DEFAULT 0,
+    destination VARCHAR(100) DEFAULT 'dam.asset.events',
+    partition_key VARCHAR(100),
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    processed_at TIMESTAMP
+    processed_at TIMESTAMP,
+    completed_at TIMESTAMP
 );
 
 -- Localization Outbox Table
@@ -53,6 +56,9 @@ CREATE TABLE IF NOT EXISTS localization.outbox_event (
     payload JSON NOT NULL,
     status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
     retry_count INT NOT NULL DEFAULT 0,
+    destination VARCHAR(100) DEFAULT 'localization.regional.events',
+    partition_key VARCHAR(100),
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    processed_at TIMESTAMP
+    processed_at TIMESTAMP,
+    completed_at TIMESTAMP
 );

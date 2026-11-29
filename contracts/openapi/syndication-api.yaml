@@ -1,0 +1,28 @@
+openapi: 3.0.3
+info:
+  title: Channel Syndication Context API
+  description: Storefront availability readiness gate and CQRS projection lookup.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+    description: Local Development Server
+paths:
+  /api/v1/syndication/storefront/availability/{sku}:
+    get:
+      summary: Evaluate real-time storefront availability for a SKU or bundle
+      operationId: getStorefrontAvailability
+      parameters:
+        - name: sku
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: region
+          in: query
+          required: false
+          schema:
+            type: string
+            default: US
+      responses:
+        '200':
+          description: Storefront availability and readiness status

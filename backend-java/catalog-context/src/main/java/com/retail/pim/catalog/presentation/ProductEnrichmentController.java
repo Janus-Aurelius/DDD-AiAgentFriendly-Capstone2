@@ -3,6 +3,7 @@ package com.retail.pim.catalog.presentation;
 import com.retail.pim.catalog.application.commands.CreateDraftProductCommand;
 import com.retail.pim.catalog.application.commands.PublishProductCommand;
 import com.retail.pim.catalog.application.services.ProductLifecycleService;
+import com.retail.pim.catalog.domain.enums.FamilyLifecycleState;
 import com.retail.pim.catalog.domain.enums.ProductLifecycleState;
 import com.retail.pim.catalog.domain.model.ProductFamily;
 import com.retail.pim.catalog.domain.model.Variant;
@@ -82,6 +83,9 @@ public class ProductEnrichmentController {
             String requestedBy
     ) {}
 
+    /**
+     * Note: `status` (ProductLifecycleState) is deprecated; prefer `lifecycleState` (FamilyLifecycleState).
+     */
     public record ProductResponse(
             UUID id,
             String code,
@@ -90,6 +94,7 @@ public class ProductEnrichmentController {
             Map<String, String> localizedDescriptions,
             UUID categoryId,
             ProductLifecycleState status,
+            FamilyLifecycleState lifecycleState,
             Map<String, String> attributes,
             List<VariantResponse> variants,
             Map<String, Object> publishedSnapshot,
@@ -296,6 +301,7 @@ public class ProductEnrichmentController {
                 domain.getLocalizedDescriptions(),
                 domain.getCategoryId(),
                 domain.getStatus(),
+                domain.getLifecycleState(),
                 flatAttrs,
                 variantResponses,
                 domain.getPublishedSnapshot(),

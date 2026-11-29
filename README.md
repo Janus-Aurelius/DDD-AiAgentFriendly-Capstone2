@@ -9,10 +9,18 @@ An enterprise-grade Product Information Management (PIM) platform built with **D
 ```
 ├── contracts/                            # API-FIRST DESIGN BOUNDARY
 │   ├── openapi/
-│   │   ├── catalog-api.yaml              # REST spec for Product CRUD & Enrichment
+│   │   ├── catalog-api.yaml              # REST spec for Product CRUD, Revisions, Holds, Financials & Review Queue
+│   │   ├── compliance-api.yaml           # REST spec for Compliance Reports & Emergency Recalls
+│   │   ├── dam-api.yaml                  # REST spec for DAM Assets, Renditions & DRM Licenses
+│   │   ├── localization-api.yaml         # REST spec for Regional Overrides, Translations & RegionRules
+│   │   ├── syndication-api.yaml          # REST spec for Storefront Availability Readiness Gate
 │   │   └── taxonomy-api.yaml             # REST spec for Category Trees
 │   └── asyncapi/
-│       └── catalog-events.yaml           # Specs for ProductCreated, ProductEnriched (Prep for Phase 2)
+│       ├── catalog-events.yaml           # Specs for ProductCreated, ProductEnriched, ProductPublished, Tombstoned
+│       ├── compliance-events.yaml        # Specs for ComplianceEvaluated & QoS Emergency Recall events
+│       ├── dam-events.yaml               # Specs for AssetUploaded, AssetLinked, DRM Expiration events
+│       ├── localization-events.yaml      # Specs for RegionalItemPublished events
+│       └── syndication-events.yaml       # Specs for EmbargoLifted events
 │
 ├── backend-java/                         # MAVEN MULTI-MODULE (Phase 1 Core)
 │   ├── pom.xml                           # Parent POM (Spring Boot 3.3.0, Java 17)
@@ -69,13 +77,22 @@ An enterprise-grade Product Information Management (PIM) platform built with **D
 │   │       ├── application/services/RegionalCatalogService.java
 │   │       └── infrastructure/messaging/GlobalProductPublishedListener.java (Fans out US, CA, MX)
 │   │
-│   └── syndication-context/              # CONTEXT 6: CHANNEL SYNDICATION (CQRS EDGE)
-│       ├── pom.xml
-│       └── src/main/java/com/retail/pim/syndication/
-│           ├── domain/model/ChannelCatalog.java (Aggregate Root) & ChannelItemProjection.java
-│           ├── application/projections/ProductReadModelProjector.java (The Great Aggregation)
-│           ├── infrastructure/database/ElasticsearchProjectionRepository.java (<10ms queries)
-│           └── infrastructure/external/AmazonMarketplaceApiClient.java (Amazon SP-API)
+│   ├── syndication-context/              # CONTEXT 6: CHANNEL SYNDICATION (CQRS EDGE)
+│   │   ├── pom.xml
+│   │   └── src/main/java/com/retail/pim/syndication/
+│   │       ├── domain/model/ChannelCatalog.java (Aggregate Root) & ChannelItemProjection.java
+│   │       ├── application/projections/ProductReadModelProjector.java (The Great Aggregation)
+│   │       ├── infrastructure/database/ElasticsearchProjectionRepository.java (<10ms queries)
+│   │       └── infrastructure/external/AmazonMarketplaceApiClient.java (Amazon SP-API)
+│   │
+│   ├── compliance-context/               # CONTEXT 7: COMPLIANCE & GOVERNANCE ENGINE
+│   │   └── src/main/java/com/retail/pim/compliance/
+│   │
+│   └── pim-bootstrap/                    # CENTRAL SPRING BOOT APPLICATION HARNESS
+│       └── src/main/java/com/retail/pim/bootstrap/
+│           ├── PimApplication.java
+│           ├── schedulers/TemporalEmbargoScheduler.java
+│           └── workers/OutboxReconciliationSweeper.java
 │
 ├── ai-python/                            # (Empty in Phase 1 - Reserved for Phase 3)
 │   └── README.md
@@ -84,16 +101,18 @@ An enterprise-grade Product Information Management (PIM) platform built with **D
 │   └── README.md
 │
 ├── infra/                                # LOCAL DEVELOPMENT ENVIRONMENT
-│   ├── docker-compose.yml                # Spins up PostgreSQL 16+ and pgAdmin 4
+│   ├── docker-compose.yml                # Spins up PostgreSQL 16, pgAdmin 4, Kafka, MinIO, Redis, Elasticsearch
 │   └── db-init/
-│       ├── 01-create-schemas.sql         # Creates 'catalog' and 'taxonomy' DB schemas
-│       └── 02-enable-jsonb.sql           # Postgres JSONB, Outbox & Closure Table DDL
+│       ├── 01-create-schemas.sql         # Creates domain DB schemas
+│       ├── 02-enable-jsonb.sql           # Postgres JSONB, Outbox & Closure Table DDL
+│       └── 03-lifecycle-resilience.sql   # Context outboxes, FSM states, review queue & temporal tables
 │
 └── docs/
     ├── codebase-state-and-progress-audit.md # Master state of the codebase, progress audit & roadmap
     ├── enterprise-cross-domain-audit.md  # Comprehensive 6-context architecture & gap audit
     ├── core-catalog-design-review.md     # Deep dive review of Core Catalog state machine
     ├── cross-context-sync-and-review.md  # Master sync & review notes across all 6 contexts
+    ├── reviews/                          # Archived architecture review & critique reports
     └── 3. The Cross-Boundary Workflow_cross-boundary-workflow.md # Java meets Python AI blueprint
 ```
 

@@ -18,6 +18,10 @@ channels:
           - $ref: '#/components/messages/ProductEnrichedMessage'
           - $ref: '#/components/messages/ProductUpdatedMessage'
           - $ref: '#/components/messages/ProductVariantAddedMessage'
+          - $ref: '#/components/messages/ProductPublishedMessage'
+          - $ref: '#/components/messages/VariantPromotedMessage'
+          - $ref: '#/components/messages/ProductTombstonedMessage'
+          - $ref: '#/components/messages/ProductAttributesUpdatedMessage'
     subscribe:
       operationId: consumeProductEvents
       summary: Consumed by downstream services such as Python AI Enrichment workers, Search Indexers, and Analytics.
@@ -55,6 +59,45 @@ components:
       summary: Published when a new SKU variant is attached to an existing product aggregate
       payload:
         $ref: '#/components/schemas/ProductVariantAddedPayload'
+
+    ProductPublishedMessage:
+      name: ProductPublished
+      title: Product Published Event
+      summary: Published when a ProductFamily transitions to PUBLISHED with publishable SKUs
+      payload:
+        $ref: '#/components/schemas/BaseEventEnvelope'
+
+    VariantPromotedMessage:
+      name: VariantPromotedEvent
+      title: Variant Promoted Event
+      summary: Published when a shadow VariantRevision is promoted into the live ProductVariant
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/BaseEventEnvelope'
+          - type: object
+            properties:
+              variantId:
+                type: string
+                format: uuid
+              sku:
+                type: string
+              remediatedAttributes:
+                type: object
+                additionalProperties: true
+
+    ProductTombstonedMessage:
+      name: ProductTombstonedEvent
+      title: Product Tombstoned Event
+      summary: Published when a variant SKU is decommissioned to SKU_DISCONTINUED or SKU_ARCHIVED
+      payload:
+        $ref: '#/components/schemas/BaseEventEnvelope'
+
+    ProductAttributesUpdatedMessage:
+      name: ProductAttributesUpdatedEvent
+      title: Product Attributes Updated Event
+      summary: Published when product attributes are mutated, triggering downstream compliance re-evaluation
+      payload:
+        $ref: '#/components/schemas/BaseEventEnvelope'
 
   schemas:
     BaseEventEnvelope:

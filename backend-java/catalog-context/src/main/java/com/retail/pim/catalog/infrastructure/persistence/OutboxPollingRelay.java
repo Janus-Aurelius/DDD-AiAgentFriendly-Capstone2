@@ -74,7 +74,7 @@ public class OutboxPollingRelay {
 
         String successSql = """
             UPDATE catalog.outbox_event
-            SET status = 'PROCESSED', processed_at = ?
+            SET status = 'PROCESSED', processed_at = ?, completed_at = ?
             WHERE id = ?
             """;
 
@@ -90,7 +90,8 @@ public class OutboxPollingRelay {
                 // Dispatch to Kafka using aggregateId as the partition key to preserve aggregate-level ordering
                 kafkaTemplate.send(DEFAULT_TOPIC, record.aggregateId().toString(), record.payload());
 
-                jdbcTemplate.update(successSql, Timestamp.from(Instant.now()), record.id());
+                Timestamp now = Timestamp.from(Instant.now());
+                jdbcTemplate.update(successSql, now, now, record.id());
                 log.info("OutboxRelay: Dispatched event [{}] of type [{}] to topic [{}]",
                         record.id(), record.eventType(), DEFAULT_TOPIC);
 

@@ -195,6 +195,111 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /api/v1/catalog/products/draft:
+    post:
+      summary: Create a draft Product Family
+      operationId: createCatalogDraft
+      tags: [Catalog Lifecycle]
+      responses:
+        '201':
+          description: Draft created
+
+  /api/v1/catalog/products/{id}/revisions:
+    post:
+      summary: Create a shadow working revision for a published variant
+      operationId: createVariantRevision
+      tags: [Variant Revisions]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '201':
+          description: Revision created
+
+  /api/v1/catalog/products/{id}/holds:
+    post:
+      summary: Apply or release an administrative suspension hold on a Product Family
+      operationId: manageAdministrativeHold
+      tags: [Administrative Holds]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Hold state updated
+
+  /api/v1/catalog/financials:
+    post:
+      summary: Record bi-temporal financial and logistics UoM attributes for a SKU
+      operationId: recordFinancialAttributes
+      tags: [Financial Master Data]
+      responses:
+        '201':
+          description: Financial history record created
+
+  /api/v1/catalog/review-queue:
+    post:
+      summary: Submit low-confidence (< 0.85) AI enrichment payload for HITL review
+      operationId: submitEnrichmentReview
+      tags: [HITL Review Queue]
+      responses:
+        '201':
+          description: Review item queued or auto-approved
+    get:
+      summary: List enrichment review items by status
+      operationId: listEnrichmentReviews
+      tags: [HITL Review Queue]
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [PENDING_REVIEW, APPROVED, REJECTED]
+            default: PENDING_REVIEW
+      responses:
+        '200':
+          description: List of review items
+
+  /api/v1/catalog/review-queue/{id}/approve:
+    post:
+      summary: Approve queued enrichment payload and apply to Product Family
+      operationId: approveEnrichmentReview
+      tags: [HITL Review Queue]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Review item approved and applied
+
+  /api/v1/catalog/review-queue/{id}/reject:
+    post:
+      summary: Reject queued enrichment payload
+      operationId: rejectEnrichmentReview
+      tags: [HITL Review Queue]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Review item rejected
+
 components:
   schemas:
     CreateProductFamilyRequest:

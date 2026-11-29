@@ -326,6 +326,9 @@ public class ProductFamily extends AggregateRoot<UUID> {
             boolean anyPublishable = variants.values().stream().anyMatch(Variant::isPublishable);
             if (!anyPublishable && (this.status == ProductLifecycleState.PUBLISHED || this.status == ProductLifecycleState.APPROVED)) {
                 this.status = ProductLifecycleState.ENRICHED;
+                if (this.lifecycleState == FamilyLifecycleState.FAMILY_PUBLISHED) {
+                    this.lifecycleState = FamilyLifecycleState.FAMILY_SUSPENDED;
+                }
             }
         }
         return anyRemoved;
@@ -336,6 +339,9 @@ public class ProductFamily extends AggregateRoot<UUID> {
             throw new DomainException("A valid reason must be supplied to return product to DRAFT");
         }
         this.status = ProductLifecycleState.DRAFT;
+        if (this.lifecycleState == FamilyLifecycleState.FAMILY_PUBLISHED) {
+            this.lifecycleState = FamilyLifecycleState.FAMILY_DRAFT;
+        }
         this.updatedAt = Instant.now();
     }
 

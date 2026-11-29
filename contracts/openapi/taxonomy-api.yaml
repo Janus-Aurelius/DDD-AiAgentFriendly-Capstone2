@@ -207,6 +207,73 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /api/v1/governance/rules:
+    get:
+      summary: List all or applicable compliance governance rules
+      operationId: getGovernanceRules
+      tags:
+        - Governance Rules
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: locales
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+        - name: channel
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of matching compliance rules
+    post:
+      summary: Create or update a deterministic compliance rule
+      operationId: createOrUpdateGovernanceRule
+      tags:
+        - Governance Rules
+      responses:
+        '201':
+          description: Compliance rule saved
+
+  /api/v1/governance/rules/{ruleId}:
+    get:
+      summary: Get a compliance rule by ID
+      operationId: getGovernanceRuleById
+      tags:
+        - Governance Rules
+      parameters:
+        - name: ruleId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Compliance rule details
+        '404':
+          description: Rule not found
+    delete:
+      summary: Delete a compliance rule by ID
+      operationId: deleteGovernanceRule
+      tags:
+        - Governance Rules
+      parameters:
+        - name: ruleId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Rule deleted
+        '404':
+          description: Rule not found
+
 components:
   schemas:
     CreateCategoryRequest:
