@@ -108,12 +108,19 @@ An enterprise-grade Product Information Management (PIM) platform built with **D
 │       └── 03-lifecycle-resilience.sql   # Context outboxes, FSM states, review queue & temporal tables
 │
 └── docs/
-    ├── codebase-state-and-progress-audit.md # Master state of the codebase, progress audit & roadmap
-    ├── enterprise-cross-domain-audit.md  # Comprehensive 6-context architecture & gap audit
-    ├── core-catalog-design-review.md     # Deep dive review of Core Catalog state machine
-    ├── cross-context-sync-and-review.md  # Master sync & review notes across all 6 contexts
-    ├── reviews/                          # Archived architecture review & critique reports
-    └── 3. The Cross-Boundary Workflow_cross-boundary-workflow.md # Java meets Python AI blueprint
+    ├── context-map.md                    # Progressive-discovery knowledge & bounded-context map
+    ├── cross-boundary-workflow.md        # Java meets Python AI blueprint
+    ├── black-box-audit-report.md         # Fresh-eye architectural & code audit (latest)
+    ├── technical-audit-report.md         # Technical audit against audit_scoped.md (latest)
+    ├── codebase-state-and-progress-audit.md # Earlier state-of-codebase audit (historical)
+    ├── enterprise-cross-domain-audit.md  # Earlier cross-domain audit (historical)
+    ├── core-catalog-design-review.md     # Earlier Core Catalog review (historical)
+    ├── cross-context-sync-and-review.md  # Earlier sync & review notes (historical)
+    ├── designs/                          # Core vision, audit specs, TDD, tracker & AI concept docs
+    ├── reviews/                          # Architecture review & critique reports
+    ├── egm/                              # Brainstorm map & pre-hardening gap analysis
+    ├── archive/                          # Archived design_draft.md for future AI brainstorming
+    └── repo-docs/                        # Progressive codebase onboarding guide & glossary
 ```
 
 ---
@@ -142,4 +149,5 @@ The database automatically initializes the `catalog` and `taxonomy` schemas and 
   - Outbound: Domain repository ports implemented by persistence adapters (`PostgresProductRepositoryImpl`, `ClosureTableRepositoryImpl`).
 - **PostgreSQL JSONB + GIN Indexing**: Dynamic attributes are stored in JSONB columns with GIN indices for high search flexibility without schema migrations.
 - **Closure Table Pattern**: The taxonomy category hierarchy uses a closure table (`category_closure`) allowing $O(1)$ subtree retrieval, efficient breadcrumb generation, and cycle-safe relocations.
-- **Cross-Boundary AI Integration**: Read [`docs/cross-boundary-workflow.md`](file:///home/annguyen/master_projects/DDD-AiAgentFriendly-Capstone2/docs/cross-boundary-workflow.md) for the end-to-end design of Java event publishing and Python AI agent enrichment.
+- **Cross-Boundary AI Integration**: Read [`docs/cross-boundary-workflow.md`](./docs/cross-boundary-workflow.md) for the end-to-end design of Java event publishing and Python AI agent enrichment.
+- **Knowledge Navigation**: Start with [`docs/context-map.md`](./docs/context-map.md) for the evidence-linked map of specs, audits, contracts, and bounded contexts, or [`docs/repo-docs/README.md`](./docs/repo-docs/README.md) for the Phase 1 code walkthrough and glossary.

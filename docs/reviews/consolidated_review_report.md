@@ -1,6 +1,6 @@
 # Consolidated Goldfish Review Report & Traceability Matrix
 
-**Target Document:** [pim-lifecycle-state-machine-and-resilience.md](file:///home/annguyen/master_projects/DDD-AiAgentFriendly-Capstone2/docs/designs/pim-lifecycle-state-machine-and-resilience.md)  
+**Target Document:** [pim-lifecycle-state-machine-and-resilience.md](../designs/pim-lifecycle-state-machine-and-resilience.md)  
 **Execution Preset:** Consolidated report with all review rubrics (Uninterrupted Full Flow)  
 **Stages Executed:** Stage 5 (Initial Zoom Out), Stage 6 (Comprehension), Stage 7 (Critic Review), Stage 8 (Intermediate Zoom Out), Stage 9 (Implementation Readiness)  
 **Review Swarm:** Skeptical Architect (`egm-zoom-out`), Inventive Catalyst (`egm-inventive-catalyst`), Naive Reader (`egm-comprehension`), Hostile Design Critic (`egm-design`), Structural Layout Validator (`egm-structural`), Technical Copy Editor (`egm-style`), Tech Lead (`egm-implementation-readiness`), Codebase Auditor (`egm-codebase-details`).  
@@ -171,8 +171,8 @@ While the core domain concepts (8-state FSM, Two-Tier availability masks, Postgr
 
 ## Deliverable Reports Directory
 All individual stage review deliverables have been persisted to the repository:
-1. Stage 5: [zoom_out_report.md](file:///home/annguyen/master_projects/DDD-AiAgentFriendly-Capstone2/zoom_out_report.md)
-2. Stage 6: [comprehension_report.md](file:///home/annguyen/master_projects/DDD-AiAgentFriendly-Capstone2/comprehension_report.md)
-3. Stage 7: [critic_report.md](file:///home/annguyen/master_projects/DDD-AiAgentFriendly-Capstone2/critic_report.md)
-4. Stage 8: [intermediate_zoom_out_report.md](file:///home/annguyen/master_projects/DDD-AiAgentFriendly-Capstone2/intermediate_zoom_out_report.md)
-5. Stage 9: [implementation_readiness_report.md](file:///home/annguyen/master_projects/DDD-AiAgentFriendly-Capstone2/implementation_readiness_report.md)
+1. Stage 5: [zoom_out_report.md](./zoom_out_report.md)
+2. Stage 6: [comprehension_report.md](./comprehension_report.md)
+3. Stage 7: [critic_report.md](./critic_report.md)
+4. Stage 8: [intermediate_zoom_out_report.md](./intermediate_zoom_out_report.md)
+5. Stage 9: [implementation_readiness_report.md](./implementation_readiness_report.md)

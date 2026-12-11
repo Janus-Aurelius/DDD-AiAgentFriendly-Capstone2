@@ -11,7 +11,7 @@ The Python AI service acts as an autonomous agent and copilot for product inform
 
 ## Integration Blueprint
 See the comprehensive specification document:
-👉 [Cross-Boundary Workflow (Where Java meets Python AI)](file:///home/annguyen/master_projects/DDD-AiAgentFriendly-Capstone2/docs/cross-boundary-workflow.md)
+👉 [Cross-Boundary Workflow (Where Java meets Python AI)](../docs/cross-boundary-workflow.md)
 
 ## Tech Stack (Planned)
 - Python 3.11+

@@ -8,7 +8,7 @@ Concurrent updates from merchandising UIs, supplier re-imports, and AI enrichmen
 
 ## Mechanism
 
-1. **Optimistic-locking retry:** Every lifecycle method in [ProductLifecycleService](../../backend-java/catalog-context/src/main/java/com/retail/pim/catalog/application/services/ProductLifecycleService.java#L41-L100) runs inside `executeWithRetry(...)`, retrying `OptimisticLockingFailureException` with exponential backoff.
+1. **Optimistic-locking retry:** Every lifecycle method in [ProductLifecycleService](../../../backend-java/catalog-context/src/main/java/com/retail/pim/catalog/application/services/ProductLifecycleService.java#L41-L100) runs inside `executeWithRetry(...)`, retrying `OptimisticLockingFailureException` with exponential backoff.
 2. **Domain-first state transition:** `ProductFamily` enforces invariants (such as unique product codes and required localized descriptions) before recording `DomainEvent` instances.
 3. **Transactional outbox:** Within the same `@Transactional` boundary as `productRepository.save(...)`, `dispatchDomainEvents(...)` writes events via `OutboxEventPublisher` and publishes in-process Spring events.
 

@@ -3,8 +3,8 @@
 > **Status:** Specification & Architectural Blueprint (For Phase 3 Implementation)  
 > **Target Bounded Contexts:** `catalog-context` (Java Core PIM) ⟷ `ai-python` (Autonomous Agent Worker)  
 > **Relevant Contracts:**  
-> - [`contracts/openapi/catalog-api.yaml`](file:///home/annguyen/master_projects/DDD-AiAgentFriendly-Capstone2/contracts/openapi/catalog-api.yaml)  
-> - [`contracts/asyncapi/catalog-events.yaml`](file:///home/annguyen/master_projects/DDD-AiAgentFriendly-Capstone2/contracts/asyncapi/catalog-events.yaml)
+> - [`contracts/openapi/catalog-api.yaml`](../contracts/openapi/catalog-api.yaml)  
+> - [`contracts/asyncapi/catalog-events.yaml`](../contracts/asyncapi/catalog-events.yaml)
 
 ---
 

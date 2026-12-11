@@ -4,11 +4,11 @@ This walkthrough follows a single product family from initial draft creation to 
 
 ## Step 1: Receive the HTTP request at the presentation adapter
 
-A merchandising portal or upstream integration sends a `POST` request to `/api/v1/catalog/products` with a product code, name, description, category ID, and initial attributes. [ProductEnrichmentController](../../backend-java/catalog-context/src/main/java/com/retail/pim/catalog/presentation/ProductEnrichmentController.java#L35-L55) deserializes the JSON payload into `CreateDraftRequest` and delegates to `ProductLifecycleService`.
+A merchandising portal or upstream integration sends a `POST` request to `/api/v1/catalog/products` with a product code, name, description, category ID, and initial attributes. [ProductEnrichmentController](../../../backend-java/catalog-context/src/main/java/com/retail/pim/catalog/presentation/ProductEnrichmentController.java#L35-L55) deserializes the JSON payload into `CreateDraftRequest` and delegates to `ProductLifecycleService`.
 
 ## Step 2: Enforce uniqueness and instantiate the domain aggregate
 
-[ProductLifecycleService.createDraftProduct](../../backend-java/catalog-context/src/main/java/com/retail/pim/catalog/application/services/ProductLifecycleService.java#L67-L85) wraps the use case in `executeWithRetry` to handle optimistic locking conflicts. It first checks `productRepository.existsByCode(command.code())` to prevent duplicate product codes, then calls `ProductFamily.createDraft(...)` to instantiate the aggregate root in the `DRAFT` lifecycle state.
+[ProductLifecycleService.createDraftProduct](../../../backend-java/catalog-context/src/main/java/com/retail/pim/catalog/application/services/ProductLifecycleService.java#L67-L85) wraps the use case in `executeWithRetry` to handle optimistic locking conflicts. It first checks `productRepository.existsByCode(command.code())` to prevent duplicate product codes, then calls `ProductFamily.createDraft(...)` to instantiate the aggregate root in the `DRAFT` lifecycle state.
 
 ## Step 3: Persist state and dispatch domain events atomically
 
