@@ -7,10 +7,8 @@ import com.retail.pim.catalog.domain.repository.ProductRepository;
 import com.retail.pim.catalog.infrastructure.persistence.entity.ProductJpaEntity;
 import com.retail.pim.catalog.infrastructure.persistence.entity.VariantJpaEntity;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -24,6 +22,7 @@ import java.util.stream.Collectors;
  * Performs deep mapping between Pure Java Domain Aggregates and JPA/JSONB Entities.
  */
 @Repository
+@Transactional(readOnly = true)
 public class PostgresProductRepository implements ProductRepository {
 
     private final SpringDataProductFamilyJpaRepository jpaRepository;
@@ -33,6 +32,7 @@ public class PostgresProductRepository implements ProductRepository {
     }
 
     @Override
+    @Transactional
     public ProductFamily save(ProductFamily domain) {
         ProductJpaEntity entity = toJpaEntity(domain);
         ProductJpaEntity saved = jpaRepository.save(entity);
@@ -76,6 +76,7 @@ public class PostgresProductRepository implements ProductRepository {
     }
 
     @Override
+    @Transactional
     public void deleteById(UUID id) {
         jpaRepository.deleteById(id);
     }
@@ -144,7 +145,9 @@ public class PostgresProductRepository implements ProductRepository {
     }
 
     private ProductFamily toDomain(ProductJpaEntity entity) {
-        ProductFamily family = new ProductFamily(
+        List<Variant> variants = entity.getVariants() == null ? List.of() :
+                entity.getVariants().stream().map(this::toDomain).toList();
+        return ProductFamily.restore(
                 entity.getId(),
                 entity.getCode(),
                 entity.getName(),
@@ -157,51 +160,22 @@ public class PostgresProductRepository implements ProductRepository {
                 entity.getRevisionNumber(),
                 entity.getVersion(),
                 entity.getActiveSuspensionReasons(),
-                entity.getLifecycleState()
+                entity.getLifecycleState(),
+                variants,
+                entity.getCreatedAt(),
+                entity.getUpdatedAt()
         );
+    }
 
-        if (entity.getVariants() != null) {
-            for (VariantJpaEntity ve : entity.getVariants()) {
-                Variant variant = new Variant(
-                        ve.getId(),
-                        ve.getSku(),
-                        ve.getName(),
-                        ve.getPrice(),
-                        ve.getCurrency(),
-                        ve.getDimensions(),
-                        ve.getAttributes(),
-                        ve.getDigitalAssets(),
-                        ve.getAvailabilityStatus(),
-                        ve.isActive()
-                );
-                if (ve.getLifecycleState() != null) {
-                    variant.setLifecycleState(ve.getLifecycleState());
-                }
-                if (ve.getActiveSuspensionReasons() != null) {
-                    ve.getActiveSuspensionReasons().forEach(variant::addSuspensionReason);
-                }
-                if (ve.getChannelStatusMap() != null) {
-                    ve.getChannelStatusMap().forEach(variant::applyChannelStatus);
-                }
-                if (ve.getMarketComplianceMap() != null) {
-                    ve.getMarketComplianceMap().forEach((reg, reason) -> variant.applyRegionalMask(reg, com.retail.pim.catalog.domain.enums.RestrictionReason.valueOf(reason)));
-                }
-                if (ve.getSuspendedComponents() != null) {
-                    ve.getSuspendedComponents().forEach(variant::addSuspendedComponent);
-                }
-                variant.setEmbargoUntil(ve.getEmbargoUntil());
-                variant.setStreetDate(ve.getStreetDate());
-                variant.setBestseller(ve.isBestseller());
-                variant.setDisplayPriority(ve.getDisplayPriority());
-                variant.setPublishedVersion(ve.getPublishedVersion());
-                variant.setGtin(ve.getGtin());
-                variant.setFulfillmentMode(ve.getFulfillmentMode());
-                family.addVariant(variant);
-            }
-        }
-
-        // Reconstitution from persistence must clear initial creation domain events
-        family.clearDomainEvents();
-        return family;
+    private Variant toDomain(VariantJpaEntity entity) {
+        return Variant.restore(new Variant.StoredState(
+                entity.getId(), entity.getSku(), entity.getName(), entity.getPrice(), entity.getCurrency(),
+                entity.getDimensions(), entity.getAttributes(), entity.getDigitalAssets(), entity.getAvailabilityStatus(),
+                entity.isActive(), entity.getLifecycleState(), entity.getActiveSuspensionReasons(),
+                entity.getChannelStatusMap(), entity.getMarketComplianceMap(), entity.getSuspendedComponents(),
+                entity.getEmbargoUntil(), entity.getStreetDate(), entity.isBestseller(), entity.getDisplayPriority(),
+                entity.getPublishedVersion(), entity.getGtin(), entity.getFulfillmentMode(),
+                entity.getCreatedAt(), entity.getUpdatedAt()
+        ));
     }
 }

@@ -2,7 +2,10 @@ package com.retail.pim.catalog.infrastructure.config;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectReader;
 import com.retail.pim.catalog.domain.valueobjects.AttributeValue;
 import com.retail.pim.catalog.domain.valueobjects.DigitalAsset;
 import com.retail.pim.catalog.domain.valueobjects.Dimensions;
@@ -42,6 +45,10 @@ public class JsonbConverters {
     @Converter(autoApply = false)
     public static class AttributeMapConverter implements AttributeConverter<Map<String, AttributeValue>, String> {
 
+        private static final ObjectReader ATTRIBUTE_READER = objectMapper
+                .readerFor(new TypeReference<Map<String, AttributeDto>>() {})
+                .with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
+
         public static class AttributeDto {
             public String type;
             public Object value;
@@ -79,11 +86,26 @@ public class JsonbConverters {
                 return new HashMap<>();
             }
             try {
-                Map<String, AttributeDto> rawMap = objectMapper.readValue(dbData, new TypeReference<>() {});
+                Map<String, AttributeDto> rawMap = ATTRIBUTE_READER.readValue(dbData);
+                if (rawMap == null) {
+                    throw new IllegalArgumentException("Stored attributes must be a JSON object");
+                }
                 Map<String, AttributeValue> result = new HashMap<>();
                 for (Map.Entry<String, AttributeDto> entry : rawMap.entrySet()) {
                     AttributeDto dto = entry.getValue();
+                    if (dto == null || dto.type == null) {
+                        throw new IllegalArgumentException("Missing type for stored attribute '" + entry.getKey() + "'");
+                    }
                     AttributeValue.AttributeType type = AttributeValue.AttributeType.valueOf(dto.type);
+                    boolean valid = switch (type) {
+                        case NUMBER -> dto.value instanceof Number;
+                        case BOOLEAN -> dto.value instanceof Boolean;
+                        case STRING -> dto.value instanceof String;
+                        case JSON, LOCALIZED_STRING -> dto.value != null;
+                    };
+                    if (!valid) {
+                        throw new IllegalArgumentException("Invalid " + type + " value for stored attribute '" + entry.getKey() + "'");
+                    }
                     result.put(entry.getKey(), new AttributeValue(type, dto.value, dto.unit));
                 }
                 return result;
@@ -252,13 +274,26 @@ public class JsonbConverters {
             String dbData = unwrapIfQuoted(rawData);
             if (dbData == null || dbData.isBlank() || dbData.equals("{}") || dbData.equals("[]")) return new HashSet<>();
             try {
-                if (dbData.trim().startsWith("[")) {
-                    List<String> list = objectMapper.readValue(dbData, new TypeReference<>() {});
-                    return new HashSet<>(list);
+                JsonNode json = objectMapper.readTree(dbData);
+                Set<String> keys = new HashSet<>();
+                if (json.isArray()) {
+                    for (JsonNode key : json) {
+                        if (!key.isTextual() || key.textValue().isBlank()) {
+                            throw new IllegalArgumentException("Stored set arrays must contain nonblank strings");
+                        }
+                        keys.add(key.textValue());
+                    }
+                } else if (json.isObject()) {
+                    json.fields().forEachRemaining(entry -> {
+                        if (entry.getKey().isBlank() || !entry.getValue().isBoolean() || !entry.getValue().booleanValue()) {
+                            throw new IllegalArgumentException("Stored set objects must map nonblank keys to true");
+                        }
+                        keys.add(entry.getKey());
+                    });
                 } else {
-                    Map<String, Object> map = objectMapper.readValue(dbData, new TypeReference<>() {});
-                    return new HashSet<>(map.keySet());
+                    throw new IllegalArgumentException("Stored sets must be JSON arrays or objects");
                 }
+                return keys;
             } catch (IOException e) {
                 throw new IllegalArgumentException("Error deserializing JSONB to Set<String>", e);
             }
@@ -282,7 +317,18 @@ public class JsonbConverters {
             String dbData = unwrapIfQuoted(rawData);
             if (dbData == null || dbData.isBlank() || dbData.equals("{}")) return new HashMap<>();
             try {
-                return objectMapper.readValue(dbData, new TypeReference<>() {});
+                JsonNode json = objectMapper.readTree(dbData);
+                if (!json.isObject()) {
+                    throw new IllegalArgumentException("Stored status maps must be JSON objects");
+                }
+                Map<String, String> statuses = new HashMap<>();
+                json.fields().forEachRemaining(entry -> {
+                    if (entry.getKey().isBlank() || !entry.getValue().isTextual() || entry.getValue().textValue().isBlank()) {
+                        throw new IllegalArgumentException("Stored status maps must contain nonblank keys and text values");
+                    }
+                    statuses.put(entry.getKey(), entry.getValue().textValue());
+                });
+                return statuses;
             } catch (IOException e) {
                 throw new IllegalArgumentException("Error deserializing JSONB to Map<String, String>", e);
             }
