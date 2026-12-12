@@ -71,6 +71,19 @@ public class ProductFamily extends AggregateRoot<UUID> {
                          Map<String, Object> publishedSnapshot, int revisionNumber,
                          Long version, Set<String> activeSuspensionReasons,
                          FamilyLifecycleState lifecycleState) {
+        this(id, code, name, description, localizedDescriptions, categoryId, status, attributes,
+                publishedSnapshot, revisionNumber, version, activeSuspensionReasons, lifecycleState, List.of());
+    }
+
+    /**
+     * Restores persisted variants without running the command guard for adding a new SKU.
+     */
+    public ProductFamily(UUID id, String code, String name, String description,
+                         Map<String, String> localizedDescriptions, UUID categoryId,
+                         ProductLifecycleState status, Map<String, AttributeValue> attributes,
+                         Map<String, Object> publishedSnapshot, int revisionNumber,
+                         Long version, Set<String> activeSuspensionReasons,
+                         FamilyLifecycleState lifecycleState, List<Variant> persistedVariants) {
         super(id != null ? id : UUID.randomUUID());
 
         if (code == null || code.trim().isEmpty()) {
@@ -104,6 +117,7 @@ public class ProductFamily extends AggregateRoot<UUID> {
                     ? FamilyLifecycleState.FAMILY_PUBLISHED
                     : FamilyLifecycleState.FAMILY_DRAFT;
         }
+        persistedVariants.forEach(this::attachVariant);
         this.createdAt = Instant.now();
         this.updatedAt = this.createdAt;
     }
@@ -368,12 +382,16 @@ public class ProductFamily extends AggregateRoot<UUID> {
         if (this.status == ProductLifecycleState.PUBLISHED && publishedSnapshot != null) {
             throw new DomainException("Cannot directly add variants to a live PUBLISHED product; call startDraftRevision() first");
         }
+        attachVariant(variant);
+        this.updatedAt = Instant.now();
+    }
+
+    private void attachVariant(Variant variant) {
         if (variants.containsKey(variant.getSku())) {
             throw new DomainException(String.format("Variant SKU '%s' already exists in product '%s'",
                     variant.getSku(), this.code));
         }
         variants.put(variant.getSku(), variant);
-        this.updatedAt = Instant.now();
     }
 
     public void setAttribute(String key, AttributeValue value) {

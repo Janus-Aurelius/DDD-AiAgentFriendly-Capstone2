@@ -144,22 +144,7 @@ public class PostgresProductRepository implements ProductRepository {
     }
 
     private ProductFamily toDomain(ProductJpaEntity entity) {
-        ProductFamily family = new ProductFamily(
-                entity.getId(),
-                entity.getCode(),
-                entity.getName(),
-                entity.getDescription(),
-                entity.getLocalizedDescriptions(),
-                entity.getCategoryId(),
-                entity.getStatus(),
-                entity.getAttributes(),
-                entity.getPublishedSnapshot(),
-                entity.getRevisionNumber(),
-                entity.getVersion(),
-                entity.getActiveSuspensionReasons(),
-                entity.getLifecycleState()
-        );
-
+        List<Variant> persistedVariants = new ArrayList<>();
         if (entity.getVariants() != null) {
             for (VariantJpaEntity ve : entity.getVariants()) {
                 Variant variant = new Variant(
@@ -196,9 +181,26 @@ public class PostgresProductRepository implements ProductRepository {
                 variant.setPublishedVersion(ve.getPublishedVersion());
                 variant.setGtin(ve.getGtin());
                 variant.setFulfillmentMode(ve.getFulfillmentMode());
-                family.addVariant(variant);
+                persistedVariants.add(variant);
             }
         }
+
+        ProductFamily family = new ProductFamily(
+                entity.getId(),
+                entity.getCode(),
+                entity.getName(),
+                entity.getDescription(),
+                entity.getLocalizedDescriptions(),
+                entity.getCategoryId(),
+                entity.getStatus(),
+                entity.getAttributes(),
+                entity.getPublishedSnapshot(),
+                entity.getRevisionNumber(),
+                entity.getVersion(),
+                entity.getActiveSuspensionReasons(),
+                entity.getLifecycleState(),
+                persistedVariants
+        );
 
         // Reconstitution from persistence must clear initial creation domain events
         family.clearDomainEvents();
