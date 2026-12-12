@@ -1,0 +1,38 @@
+asyncapi: '2.6.0'
+info:
+  title: Compliance Domain Events
+  version: '1.0.0'
+  description: Compliance evaluation events and QoS Express Lane emergency lot recall events.
+defaultContentType: application/json
+channels:
+  compliance.report.events:
+    publish:
+      operationId: publishComplianceEvaluated
+      message:
+        name: ComplianceEvaluatedEvent
+        payload:
+          type: object
+          required: [eventId, productId, status, isPublishable]
+          properties:
+            eventId: { type: string, format: uuid }
+            productId: { type: string, format: uuid }
+            targetLocale: { type: string }
+            targetChannel: { type: string }
+            completenessScore: { type: number }
+            status: { type: string }
+            isPublishable: { type: boolean }
+  compliance.report.events.qos:
+    publish:
+      operationId: publishEmergencyRecall
+      message:
+        name: ProductLotRecallInitiatedEvent
+        payload:
+          type: object
+          required: [eventId, sku, lotNumber, severity, reason]
+          properties:
+            eventId: { type: string, format: uuid }
+            sku: { type: string }
+            lotNumber: { type: string }
+            severity: { type: string }
+            reason: { type: string }
+            occurredAt: { type: string, format: date-time }

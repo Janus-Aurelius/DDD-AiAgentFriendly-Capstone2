@@ -10,9 +10,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -69,17 +71,20 @@ public class OutboxReconciliationSweeper {
         return successCount;
     }
 
+    private static final Set<String> STATUS_TRACKED_SCHEMAS = Set.of("catalog", "dam", "localization");
+
     private List<ReconciledOutboxEvent> fetchStaleOutboxEvents() {
         List<ReconciledOutboxEvent> list = new ArrayList<>();
-        String[] schemas = {"catalog", "compliance", "syndication"};
+        String[] schemas = {"catalog", "compliance", "syndication", "dam", "localization"};
+        Timestamp cutoff = Timestamp.from(Instant.now().minusSeconds(60));
 
         for (String schema : schemas) {
             try {
                 String sql = String.format("""
-                    SELECT id, event_type, payload::text, destination, partition_key
+                    SELECT id, event_type, payload, destination, partition_key
                     FROM %s.outbox_event
-                    WHERE completed_at IS NULL 
-                      AND created_at < NOW() - INTERVAL '60 SECONDS'
+                    WHERE completed_at IS NULL
+                      AND created_at < ?
                     ORDER BY created_at ASC
                     LIMIT 100
                     """, schema);
@@ -91,7 +96,7 @@ public class OutboxReconciliationSweeper {
                         rs.getString("payload"),
                         rs.getString("destination"),
                         rs.getString("partition_key")
-                ));
+                ), cutoff);
                 list.addAll(records);
             } catch (Exception e) {
                 log.debug("Skipping stale outbox query for schema [{}] (table may not exist yet): {}", schema, e.getMessage());
@@ -119,12 +124,15 @@ public class OutboxReconciliationSweeper {
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markCompleted(UUID id, String schema) {
-        if ("catalog".equalsIgnoreCase(schema)) {
-            String updateSql = "UPDATE catalog.outbox_event SET completed_at = NOW(), processed_at = NOW(), status = 'PROCESSED' WHERE id = ?";
-            jdbcTemplate.update(updateSql, id);
+        Timestamp now = Timestamp.from(Instant.now());
+        if (STATUS_TRACKED_SCHEMAS.contains(schema.toLowerCase())) {
+            String updateSql = String.format(
+                    "UPDATE %s.outbox_event SET completed_at = ?, processed_at = ?, status = 'PROCESSED' WHERE id = ?",
+                    schema);
+            jdbcTemplate.update(updateSql, now, now, id);
         } else {
-            String updateSql = String.format("UPDATE %s.outbox_event SET completed_at = NOW() WHERE id = ?", schema);
-            jdbcTemplate.update(updateSql, id);
+            String updateSql = String.format("UPDATE %s.outbox_event SET completed_at = ? WHERE id = ?", schema);
+            jdbcTemplate.update(updateSql, now, id);
         }
     }
 }

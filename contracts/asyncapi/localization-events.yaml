@@ -1,0 +1,22 @@
+asyncapi: '2.6.0'
+info:
+  title: Localization Domain Events
+  version: '1.0.0'
+  description: Regional catalog readiness and publication events.
+defaultContentType: application/json
+channels:
+  localization.regional.events:
+    publish:
+      operationId: publishRegionalItemPublished
+      message:
+        name: RegionalItemPublished
+        payload:
+          type: object
+          required: [regionalItemId, globalProductId, productCode, regionCode]
+          properties:
+            regionalItemId: { type: string, format: uuid }
+            globalProductId: { type: string, format: uuid }
+            productCode: { type: string }
+            regionCode: { type: string }
+            localizedTitle: { type: string }
+            overrides: { type: object, additionalProperties: { type: string } }

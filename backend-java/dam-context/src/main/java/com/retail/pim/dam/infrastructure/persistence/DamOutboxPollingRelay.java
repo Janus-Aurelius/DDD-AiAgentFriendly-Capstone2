@@ -72,7 +72,7 @@ public class DamOutboxPollingRelay {
 
         String successSql = """
             UPDATE dam.outbox_event
-            SET status = 'PROCESSED', processed_at = ?
+            SET status = 'PROCESSED', processed_at = ?, completed_at = ?
             WHERE id = ?
             """;
 
@@ -86,7 +86,8 @@ public class DamOutboxPollingRelay {
         for (OutboxRecord record : records) {
             try {
                 kafkaTemplate.send(DAM_TOPIC, record.aggregateId().toString(), record.payload());
-                jdbcTemplate.update(successSql, Timestamp.from(Instant.now()), record.id());
+                Timestamp now = Timestamp.from(Instant.now());
+                jdbcTemplate.update(successSql, now, now, record.id());
                 log.info("DAM OutboxRelay: Dispatched event [{}] to topic [{}]", record.id(), DAM_TOPIC);
             } catch (Exception e) {
                 log.error("DAM OutboxRelay: Failed to dispatch event [{}]", record.id(), e);

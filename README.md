@@ -9,10 +9,18 @@ An enterprise-grade Product Information Management (PIM) platform built with **D
 ```
 ├── contracts/                            # API-FIRST DESIGN BOUNDARY
 │   ├── openapi/
-│   │   ├── catalog-api.yaml              # REST spec for Product CRUD & Enrichment
+│   │   ├── catalog-api.yaml              # REST spec for Product CRUD, Revisions, Holds, Financials & Review Queue
+│   │   ├── compliance-api.yaml           # REST spec for Compliance Reports & Emergency Recalls
+│   │   ├── dam-api.yaml                  # REST spec for DAM Assets, Renditions & DRM Licenses
+│   │   ├── localization-api.yaml         # REST spec for Regional Overrides, Translations & RegionRules
+│   │   ├── syndication-api.yaml          # REST spec for Storefront Availability Readiness Gate
 │   │   └── taxonomy-api.yaml             # REST spec for Category Trees
 │   └── asyncapi/
-│       └── catalog-events.yaml           # Specs for ProductCreated, ProductEnriched (Prep for Phase 2)
+│       ├── catalog-events.yaml           # Specs for ProductCreated, ProductEnriched, ProductPublished, Tombstoned
+│       ├── compliance-events.yaml        # Specs for ComplianceEvaluated & QoS Emergency Recall events
+│       ├── dam-events.yaml               # Specs for AssetUploaded, AssetLinked, DRM Expiration events
+│       ├── localization-events.yaml      # Specs for RegionalItemPublished events
+│       └── syndication-events.yaml       # Specs for EmbargoLifted events
 │
 ├── backend-java/                         # MAVEN MULTI-MODULE (Phase 1 Core)
 │   ├── pom.xml                           # Parent POM (Spring Boot 3.3.0, Java 17)
@@ -69,13 +77,22 @@ An enterprise-grade Product Information Management (PIM) platform built with **D
 │   │       ├── application/services/RegionalCatalogService.java
 │   │       └── infrastructure/messaging/GlobalProductPublishedListener.java (Fans out US, CA, MX)
 │   │
-│   └── syndication-context/              # CONTEXT 6: CHANNEL SYNDICATION (CQRS EDGE)
-│       ├── pom.xml
-│       └── src/main/java/com/retail/pim/syndication/
-│           ├── domain/model/ChannelCatalog.java (Aggregate Root) & ChannelItemProjection.java
-│           ├── application/projections/ProductReadModelProjector.java (The Great Aggregation)
-│           ├── infrastructure/database/ElasticsearchProjectionRepository.java (<10ms queries)
-│           └── infrastructure/external/AmazonMarketplaceApiClient.java (Amazon SP-API)
+│   ├── syndication-context/              # CONTEXT 6: CHANNEL SYNDICATION (CQRS EDGE)
+│   │   ├── pom.xml
+│   │   └── src/main/java/com/retail/pim/syndication/
+│   │       ├── domain/model/ChannelCatalog.java (Aggregate Root) & ChannelItemProjection.java
+│   │       ├── application/projections/ProductReadModelProjector.java (The Great Aggregation)
+│   │       ├── infrastructure/database/ElasticsearchProjectionRepository.java (<10ms queries)
+│   │       └── infrastructure/external/AmazonMarketplaceApiClient.java (Amazon SP-API)
+│   │
+│   ├── compliance-context/               # CONTEXT 7: COMPLIANCE & GOVERNANCE ENGINE
+│   │   └── src/main/java/com/retail/pim/compliance/
+│   │
+│   └── pim-bootstrap/                    # CENTRAL SPRING BOOT APPLICATION HARNESS
+│       └── src/main/java/com/retail/pim/bootstrap/
+│           ├── PimApplication.java
+│           ├── schedulers/TemporalEmbargoScheduler.java
+│           └── workers/OutboxReconciliationSweeper.java
 │
 ├── ai-python/                            # (Empty in Phase 1 - Reserved for Phase 3)
 │   └── README.md
@@ -84,17 +101,26 @@ An enterprise-grade Product Information Management (PIM) platform built with **D
 │   └── README.md
 │
 ├── infra/                                # LOCAL DEVELOPMENT ENVIRONMENT
-│   ├── docker-compose.yml                # Spins up PostgreSQL 16+ and pgAdmin 4
+│   ├── docker-compose.yml                # Spins up PostgreSQL 16, pgAdmin 4, Kafka, MinIO, Redis, Elasticsearch
 │   └── db-init/
-│       ├── 01-create-schemas.sql         # Creates 'catalog' and 'taxonomy' DB schemas
-│       └── 02-enable-jsonb.sql           # Postgres JSONB, Outbox & Closure Table DDL
+│       ├── 01-create-schemas.sql         # Creates domain DB schemas
+│       ├── 02-enable-jsonb.sql           # Postgres JSONB, Outbox & Closure Table DDL
+│       └── 03-lifecycle-resilience.sql   # Context outboxes, FSM states, review queue & temporal tables
 │
 └── docs/
-    ├── codebase-state-and-progress-audit.md # Master state of the codebase, progress audit & roadmap
-    ├── enterprise-cross-domain-audit.md  # Comprehensive 6-context architecture & gap audit
-    ├── core-catalog-design-review.md     # Deep dive review of Core Catalog state machine
-    ├── cross-context-sync-and-review.md  # Master sync & review notes across all 6 contexts
-    └── 3. The Cross-Boundary Workflow_cross-boundary-workflow.md # Java meets Python AI blueprint
+    ├── context-map.md                    # Progressive-discovery knowledge & bounded-context map
+    ├── cross-boundary-workflow.md        # Java meets Python AI blueprint
+    ├── black-box-audit-report.md         # Fresh-eye architectural & code audit (latest)
+    ├── technical-audit-report.md         # Technical audit against audit_scoped.md (latest)
+    ├── codebase-state-and-progress-audit.md # Earlier state-of-codebase audit (historical)
+    ├── enterprise-cross-domain-audit.md  # Earlier cross-domain audit (historical)
+    ├── core-catalog-design-review.md     # Earlier Core Catalog review (historical)
+    ├── cross-context-sync-and-review.md  # Earlier sync & review notes (historical)
+    ├── designs/                          # Core vision, audit specs, TDD, tracker & AI concept docs
+    ├── reviews/                          # Architecture review & critique reports
+    ├── egm/                              # Brainstorm map & pre-hardening gap analysis
+    ├── archive/                          # Archived design_draft.md for future AI brainstorming
+    └── repo-docs/                        # Progressive codebase onboarding guide & glossary
 ```
 
 ---
@@ -123,4 +149,5 @@ The database automatically initializes the `catalog` and `taxonomy` schemas and 
   - Outbound: Domain repository ports implemented by persistence adapters (`PostgresProductRepositoryImpl`, `ClosureTableRepositoryImpl`).
 - **PostgreSQL JSONB + GIN Indexing**: Dynamic attributes are stored in JSONB columns with GIN indices for high search flexibility without schema migrations.
 - **Closure Table Pattern**: The taxonomy category hierarchy uses a closure table (`category_closure`) allowing $O(1)$ subtree retrieval, efficient breadcrumb generation, and cycle-safe relocations.
-- **Cross-Boundary AI Integration**: Read [`docs/cross-boundary-workflow.md`](file:///home/annguyen/master_projects/DDD-AiAgentFriendly-Capstone2/docs/cross-boundary-workflow.md) for the end-to-end design of Java event publishing and Python AI agent enrichment.
+- **Cross-Boundary AI Integration**: Read [`docs/cross-boundary-workflow.md`](./docs/cross-boundary-workflow.md) for the end-to-end design of Java event publishing and Python AI agent enrichment.
+- **Knowledge Navigation**: Start with [`docs/context-map.md`](./docs/context-map.md) for the evidence-linked map of specs, audits, contracts, and bounded contexts, or [`docs/repo-docs/README.md`](./docs/repo-docs/README.md) for the Phase 1 code walkthrough and glossary.

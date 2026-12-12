@@ -58,6 +58,22 @@ ALTER TABLE catalog.outbox_event
 UPDATE catalog.outbox_event SET completed_at = processed_at WHERE completed_at IS NULL AND processed_at IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_catalog_outbox_unprocessed ON catalog.outbox_event (created_at) WHERE completed_at IS NULL;
 
+-- Context Transactional Outbox Alteration (DAM)
+ALTER TABLE dam.outbox_event
+    ADD COLUMN IF NOT EXISTS completed_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS destination VARCHAR(100) DEFAULT 'dam.asset.events',
+    ADD COLUMN IF NOT EXISTS partition_key VARCHAR(100);
+UPDATE dam.outbox_event SET completed_at = processed_at WHERE completed_at IS NULL AND processed_at IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_dam_outbox_unprocessed ON dam.outbox_event (created_at) WHERE completed_at IS NULL;
+
+-- Context Transactional Outbox Alteration (Localization)
+ALTER TABLE localization.outbox_event
+    ADD COLUMN IF NOT EXISTS completed_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS destination VARCHAR(100) DEFAULT 'localization.regional.events',
+    ADD COLUMN IF NOT EXISTS partition_key VARCHAR(100);
+UPDATE localization.outbox_event SET completed_at = processed_at WHERE completed_at IS NULL AND processed_at IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_localization_outbox_unprocessed ON localization.outbox_event (created_at) WHERE completed_at IS NULL;
+
 -- Shadow Working Revisions
 CREATE TABLE IF NOT EXISTS catalog.variant_revision (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -97,6 +113,21 @@ CREATE TABLE IF NOT EXISTS catalog.financial_attribute_history (
 );
 CREATE INDEX IF NOT EXISTS idx_financial_temporal ON catalog.financial_attribute_history (sku, uom_tier, effective_from, effective_to);
 
+-- AI-Ready HITL Enrichment Review Queue
+CREATE TABLE IF NOT EXISTS catalog.enrichment_review_queue (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    product_id UUID NOT NULL REFERENCES catalog.product_family(id) ON DELETE CASCADE,
+    sku VARCHAR(100),
+    proposed_description TEXT,
+    proposed_attributes JSONB NOT NULL DEFAULT '{}'::jsonb,
+    confidence_score DOUBLE PRECISION NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'PENDING_REVIEW',
+    reviewer_notes TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    reviewed_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_enrichment_review_status ON catalog.enrichment_review_queue (status, created_at);
+
 -- Context Transactional Outbox Tables
 CREATE TABLE IF NOT EXISTS compliance.outbox_event (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -119,3 +150,56 @@ CREATE TABLE IF NOT EXISTS syndication.outbox_event (
     completed_at TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS idx_syndication_outbox_unprocessed ON syndication.outbox_event (created_at) WHERE completed_at IS NULL;
+
+-- Syndication Channel Catalog Configuration Table
+CREATE TABLE IF NOT EXISTS syndication.channel_catalog (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    channel_code VARCHAR(100) NOT NULL UNIQUE,
+    destination_endpoint VARCHAR(500),
+    template_channel_name VARCHAR(100) NOT NULL,
+    max_title_length INT NOT NULL DEFAULT 200,
+    strip_html BOOLEAN NOT NULL DEFAULT TRUE,
+    require_primary_image BOOLEAN NOT NULL DEFAULT TRUE,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Compliance Report Persistence Table
+CREATE TABLE IF NOT EXISTS compliance.compliance_report (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    product_id UUID NOT NULL,
+    product_version BIGINT NOT NULL DEFAULT 0,
+    product_code VARCHAR(100),
+    target_locale VARCHAR(20) NOT NULL,
+    target_channel VARCHAR(50) NOT NULL,
+    completeness_score DOUBLE PRECISION NOT NULL,
+    status VARCHAR(30) NOT NULL,
+    violations JSONB NOT NULL DEFAULT '[]'::jsonb,
+    total_rules_evaluated INT NOT NULL,
+    passed_rules_count INT NOT NULL,
+    blocking_violations_count INT NOT NULL,
+    warning_violations_count INT NOT NULL,
+    info_violations_count INT NOT NULL,
+    evaluated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_compliance_report_product ON compliance.compliance_report (product_id, evaluated_at DESC);
+
+-- Taxonomy Compliance Rules Table
+CREATE TABLE IF NOT EXISTS taxonomy.compliance_rule (
+    rule_id VARCHAR(100) PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    description TEXT,
+    priority INT NOT NULL,
+    severity VARCHAR(30) NOT NULL,
+    categories JSONB NOT NULL DEFAULT '["ALL"]'::jsonb,
+    locales JSONB NOT NULL DEFAULT '["ALL"]'::jsonb,
+    channels JSONB NOT NULL DEFAULT '["ALL"]'::jsonb,
+    expression TEXT NOT NULL,
+    error_message TEXT NOT NULL,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    effective_from TIMESTAMPTZ,
+    effective_to TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

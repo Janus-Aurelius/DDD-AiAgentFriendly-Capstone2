@@ -1,0 +1,116 @@
+openapi: 3.0.3
+info:
+  title: Digital Asset Management (DAM) API
+  description: Media asset ingestion, asynchronous rendition generation, product linking, and DRM licensing.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+    description: Local Development Server
+paths:
+  /api/v1/dam/assets:
+    post:
+      summary: Upload a raw digital asset (multipart)
+      operationId: uploadAsset
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                title:
+                  type: string
+                licenseHolder:
+                  type: string
+                expirationDate:
+                  type: string
+                  format: date-time
+                usageRights:
+                  type: string
+                royaltyFree:
+                  type: boolean
+      responses:
+        '201':
+          description: Asset uploaded and rendition pipeline triggered
+  /api/v1/dam/assets/metadata:
+    post:
+      summary: Register digital asset via JSON metadata
+      operationId: uploadMetadataAsset
+      responses:
+        '201':
+          description: Asset created
+  /api/v1/dam/assets/{id}:
+    get:
+      summary: Get digital asset details
+      operationId: getAsset
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Digital asset details
+  /api/v1/dam/assets/{id}/renditions:
+    get:
+      summary: List generated renditions for an asset
+      operationId: getAssetRenditions
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: List of renditions
+  /api/v1/dam/assets/{id}/links:
+    post:
+      summary: Link digital asset to a product SKU
+      operationId: linkAssetToProduct
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [productId, sku]
+              properties:
+                productId:
+                  type: string
+                  format: uuid
+                sku:
+                  type: string
+                isPrimaryImage:
+                  type: boolean
+      responses:
+        '204':
+          description: Asset linked
+  /api/v1/dam/assets/{id}/license:
+    get:
+      summary: Inspect DRM license status for an asset
+      operationId: getAssetLicense
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: DRM license details

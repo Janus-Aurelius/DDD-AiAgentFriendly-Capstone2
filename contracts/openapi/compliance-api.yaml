@@ -1,0 +1,61 @@
+openapi: 3.0.3
+info:
+  title: Compliance Context API
+  description: Dynamic Compliance & Governance Evaluation, Reports, and Emergency Lot Recalls.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+    description: Local Development Server
+paths:
+  /api/v1/compliance/products/{productId}/reports:
+    get:
+      summary: Get all compliance reports for a product
+      operationId: getProductComplianceReports
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: List of compliance evaluation reports
+  /api/v1/compliance/products/{productId}/evaluate:
+    post:
+      summary: Trigger synchronous compliance evaluation for a product
+      operationId: evaluateProductCompliance
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Latest compliance report
+  /api/v1/compliance/recalls:
+    post:
+      summary: Initiate an emergency lot recall on QoS Express Lane
+      operationId: initiateEmergencyRecall
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sku, lotNumber, reason, severity]
+              properties:
+                sku:
+                  type: string
+                lotNumber:
+                  type: string
+                reason:
+                  type: string
+                severity:
+                  type: string
+                  enum: [CLASS_1_CRITICAL_SAFETY, CLASS_2_REGULATORY, CLASS_3_QUALITY]
+      responses:
+        '202':
+          description: Emergency recall accepted and dispatched

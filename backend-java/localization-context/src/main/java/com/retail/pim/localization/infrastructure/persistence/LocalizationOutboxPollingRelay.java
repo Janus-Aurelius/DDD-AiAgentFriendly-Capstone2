@@ -72,7 +72,7 @@ public class LocalizationOutboxPollingRelay {
 
         String successSql = """
             UPDATE localization.outbox_event
-            SET status = 'PROCESSED', processed_at = ?
+            SET status = 'PROCESSED', processed_at = ?, completed_at = ?
             WHERE id = ?
             """;
 
@@ -86,7 +86,8 @@ public class LocalizationOutboxPollingRelay {
         for (OutboxRecord record : records) {
             try {
                 kafkaTemplate.send(REGIONAL_TOPIC, record.aggregateId().toString(), record.payload());
-                jdbcTemplate.update(successSql, Timestamp.from(Instant.now()), record.id());
+                Timestamp now = Timestamp.from(Instant.now());
+                jdbcTemplate.update(successSql, now, now, record.id());
                 log.info("Localization OutboxRelay: Dispatched event [{}] to topic [{}]", record.id(), REGIONAL_TOPIC);
             } catch (Exception e) {
                 log.error("Localization OutboxRelay: Failed to dispatch event [{}]", record.id(), e);

@@ -12,7 +12,7 @@ These four foundational rules established in Context 1 are mandatory across all 
 
 ### 1. Asynchronous Event Choreography
 * **Rule:** Event flow using `catalog.product.events` AsyncAPI contracts.
-* **Specification:** [`contracts/asyncapi/catalog-events.yaml`](file:///home/annguyen/master_projects/DDD-AiAgentFriendly-Capstone2/contracts/asyncapi/catalog-events.yaml)
+* **Specification:** [`contracts/asyncapi/catalog-events.yaml`](../contracts/asyncapi/catalog-events.yaml)
 * **Mechanics:** 
   - State changes in the Java catalog context trigger domain events (`ProductCreated`, `ProductEnriched`, `ProductUpdated`, `ProductVariantAdded`).
   - Event payloads adhere to a common envelope (`eventId`, `eventType`, `timestamp`, `aggregateId`, `version`).
@@ -23,7 +23,7 @@ These four foundational rules established in Context 1 are mandatory across all 
 * **Mechanics:**
   - PostgreSQL database schemas (`catalog`, `taxonomy`) are strictly owned and managed by `backend-java`.
   - Python AI workers, external microservices, and scripts are completely isolated from direct DB connection strings or ORM entities.
-  - Any AI enrichment, category recommendation, or metadata generation must enter the domain exclusively through the validated API-First port: `POST /api/v1/products/{id}/enrich` defined in [`contracts/openapi/catalog-api.yaml`](file:///home/annguyen/master_projects/DDD-AiAgentFriendly-Capstone2/contracts/openapi/catalog-api.yaml).
+  - Any AI enrichment, category recommendation, or metadata generation must enter the domain exclusively through the validated API-First port: `POST /api/v1/products/{id}/enrich` defined in [`contracts/openapi/catalog-api.yaml`](../contracts/openapi/catalog-api.yaml).
   - The Java Application Service (`ProductEnrichmentService`) validates business rules, aggregate state, and optimistic locking before persistence.
 
 ### 3. Java ↔ Python Pydantic Mapping
@@ -71,9 +71,9 @@ Before starting Contexts 2 through 6, verify against this checklist:
 ---
 
 ## 4. Associated References & Detailed Specs
-- Master Codebase State & Progress Audit: [`docs/codebase-state-and-progress-audit.md`](file:///home/annguyen/master_projects/DDD-AiAgentFriendly-Capstone2/docs/codebase-state-and-progress-audit.md)
-- Enterprise Cross-Domain Architecture Audit: [`docs/enterprise-cross-domain-audit.md`](file:///home/annguyen/master_projects/DDD-AiAgentFriendly-Capstone2/docs/enterprise-cross-domain-audit.md)
-- Core Catalog Design & Gap Review: [`docs/core-catalog-design-review.md`](file:///home/annguyen/master_projects/DDD-AiAgentFriendly-Capstone2/docs/core-catalog-design-review.md)
-- Detailed Cross-Boundary Blueprint: [`docs/3. The Cross-Boundary Workflow_cross-boundary-workflow.md`](file:///home/annguyen/master_projects/DDD-AiAgentFriendly-Capstone2/docs/3.%20The%20Cross-Boundary%20Workflow_cross-boundary-workflow.md)
-- REST API Spec: [`contracts/openapi/catalog-api.yaml`](file:///home/annguyen/master_projects/DDD-AiAgentFriendly-Capstone2/contracts/openapi/catalog-api.yaml)
-- Events Spec: [`contracts/asyncapi/catalog-events.yaml`](file:///home/annguyen/master_projects/DDD-AiAgentFriendly-Capstone2/contracts/asyncapi/catalog-events.yaml)
+- Master Codebase State & Progress Audit: [`docs/codebase-state-and-progress-audit.md`](./codebase-state-and-progress-audit.md)
+- Enterprise Cross-Domain Architecture Audit: [`docs/enterprise-cross-domain-audit.md`](./enterprise-cross-domain-audit.md)
+- Core Catalog Design & Gap Review: [`docs/core-catalog-design-review.md`](./core-catalog-design-review.md)
+- Detailed Cross-Boundary Blueprint: [`docs/3. The Cross-Boundary Workflow_cross-boundary-workflow.md`](./cross-boundary-workflow.md)
+- REST API Spec: [`contracts/openapi/catalog-api.yaml`](../contracts/openapi/catalog-api.yaml)
+- Events Spec: [`contracts/asyncapi/catalog-events.yaml`](../contracts/asyncapi/catalog-events.yaml)
