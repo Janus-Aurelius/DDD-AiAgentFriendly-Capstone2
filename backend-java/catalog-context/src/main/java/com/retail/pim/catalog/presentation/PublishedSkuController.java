@@ -1,6 +1,7 @@
 package com.retail.pim.catalog.presentation;
 
 import com.retail.pim.catalog.application.services.PublishedSkuQuery;
+import java.util.Locale;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,9 +20,10 @@ public class PublishedSkuController {
 
     @GetMapping("/api/v1/catalog/published-skus")
     public ResponseEntity<PublishedSkuQuery.PublishedSku> getPublishedSku(@RequestParam String sku) {
-        if (sku.isBlank() || sku.length() > 100) {
+        String normalizedSku = sku.trim().toUpperCase(Locale.ROOT);
+        if (normalizedSku.isEmpty() || normalizedSku.length() > 100) {
             return ResponseEntity.badRequest().build();
         }
-        return ResponseEntity.of(query.find(sku));
+        return ResponseEntity.of(query.find(normalizedSku));
     }
 }

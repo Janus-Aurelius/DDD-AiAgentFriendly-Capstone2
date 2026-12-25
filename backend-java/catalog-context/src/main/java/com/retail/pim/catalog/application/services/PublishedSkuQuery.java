@@ -6,6 +6,7 @@ import com.retail.pim.catalog.domain.enums.VariantLifecycleState;
 import com.retail.pim.catalog.domain.repository.ProductRepository;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -23,28 +24,33 @@ public class PublishedSkuQuery {
 
     @Transactional(readOnly = true)
     public Optional<PublishedSku> find(String sku) {
-        return products.findBySku(sku).map(family -> {
-            var variant = family.getVariantBySku(sku);
+        if (sku == null || sku.isBlank()) {
+            return Optional.empty();
+        }
+        String normalizedSku = sku.trim().toUpperCase(Locale.ROOT);
+        return products.findBySku(normalizedSku).map(family -> {
+            var variant = family.getVariantBySku(normalizedSku);
             var snapshot = family.getPublishedSnapshot();
             Instant now = Instant.now();
             if (variant == null || snapshot == null
                     || !(snapshot.get("publishedSkus") instanceof Collection<?> publishedSkus)
-                    || !publishedSkus.contains(sku)
+                    || !publishedSkus.contains(normalizedSku)
                     || family.getLifecycleState() != FamilyLifecycleState.FAMILY_PUBLISHED
                     || !family.getActiveSuspensionReasons().isEmpty()
                     || !variant.isActive()
-                    || variant.getAvailabilityStatus() == VariantAvailabilityStatus.DISCONTINUED
-                    || (variant.getLifecycleState() != VariantLifecycleState.SKU_ACTIVE
-                        && variant.getLifecycleState() != VariantLifecycleState.SKU_DRAFT)
+                    || variant.getAvailabilityStatus() != VariantAvailabilityStatus.AVAILABLE
+                    || variant.getLifecycleState() != VariantLifecycleState.SKU_ACTIVE
                     || !variant.getActiveSuspensionReasons().isEmpty()
                     || !variant.getSuspendedComponents().isEmpty()
-                    || !variant.getMarketComplianceMap().isEmpty()
-                    || variant.getChannelStatusMap().values().stream().anyMatch(status -> !"ACTIVE".equalsIgnoreCase(status))
+                    || variant.getMarketComplianceMap().keySet().stream()
+                            .anyMatch(region -> !variant.isRegionallyCompliant(region))
+                    || variant.getChannelStatusMap().values().stream()
+                            .anyMatch(status -> !"ACTIVE".equalsIgnoreCase(status))
                     || isFuture(variant.getEmbargoUntil(), now)
                     || isFuture(variant.getStreetDate(), now)) {
-                return new PublishedSku("NOT_PUBLISHED", sku, null, null, null, null);
+                return new PublishedSku("NOT_PUBLISHED", normalizedSku, null, null, null, null);
             }
-            return new PublishedSku("PUBLISHED", sku, family.getId(), text(snapshot, "name"),
+            return new PublishedSku("PUBLISHED", normalizedSku, family.getId(), text(snapshot, "name"),
                     text(snapshot, "description"), family.getCategoryId());
         });
     }

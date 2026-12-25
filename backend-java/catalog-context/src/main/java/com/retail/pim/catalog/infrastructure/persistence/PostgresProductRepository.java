@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -51,7 +52,10 @@ public class PostgresProductRepository implements ProductRepository {
 
     @Override
     public Optional<ProductFamily> findBySku(String sku) {
-        return jpaRepository.findBySku(sku).map(this::toDomain);
+        if (sku == null || sku.isBlank()) {
+            return Optional.empty();
+        }
+        return jpaRepository.findBySku(sku.trim().toUpperCase(Locale.ROOT)).map(this::toDomain);
     }
 
     @Override

@@ -5,11 +5,11 @@
 ## 1. Hợp đồng và hành vi
 
 - `GET /api/v1/catalog/published-skus?sku=...` đọc đúng SKU bằng repository. API trả 404 nếu SKU vắng, 400 nếu đầu vào không hợp lệ, 200 với `NOT_PUBLISHED` và các trường sản phẩm rỗng khi SKU tồn tại nhưng chưa thể hiển thị. Phần thông tin sản phẩm đã publish lấy từ snapshot. Taxonomy phản ánh danh mục hiện tại.
-- PIM kiểm tra snapshot membership, trạng thái family và SKU, hold, market/channel restriction, bundle suspension, embargo và street date trước khi trả dữ liệu. SKU legacy còn `SKU_DRAFT` chỉ đi qua nếu đã nằm trong published snapshot và qua các kiểm tra hiện hành khác.
+- PIM kiểm tra snapshot membership, trạng thái family và SKU (`SKU_ACTIVE`, `AVAILABLE`), hold, market/channel restriction, bundle suspension, embargo và street date trước khi trả dữ liệu.
 - `POST /api/v1/agent/pim/chat` nhận `{"prompt":"..."}`. Model trích SKU, controller xác nhận chuỗi được nêu trong câu hỏi và gọi tool đọc. Khi một phần dữ liệu vắng hoặc upstream lỗi, mã trạng thái và câu trả lời thể hiện phần đã xác minh.
 - Route PIM đọc theo SKU mặc định tắt và bật bằng `pim.agent.read-enabled=true`. Luồng thử nghiệm chạy trên loopback. Quyền triển khai cho dữ liệu thật nằm ngoài phạm vi demo. Các route detail UUID cũ giữ hợp đồng hiện tại.
 
-[PIM OpenAPI](../../contracts/openapi/catalog-api.yaml) · [Query](../../backend-java/catalog-context/src/main/java/com/retail/pim/catalog/application/services/PublishedSkuQuery.java) · [Agent controller](D:/DA2/springAI-CapstoneProject1/src/main/java/com/springagentic/springaiagent/adapters/web/PimDemoController.java) · [Fixture H2](pim-demo-h2.sql)
+[PIM OpenAPI](../../contracts/openapi/catalog-api.yaml) · [Query](../../backend-java/catalog-context/src/main/java/com/retail/pim/catalog/application/services/PublishedSkuQuery.java) · Agent controller (`springAI-CapstoneProject1/.../PimDemoController.java`) · [Fixture H2](pim-demo-h2.sql)
 
 ## 2. Ca chấp nhận
 

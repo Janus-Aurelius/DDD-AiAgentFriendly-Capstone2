@@ -31,3 +31,8 @@ spring:
   # Kafka Configuration
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+
+# Internal AI-agent read-only SKU lookup endpoint (disabled by default)
+pim:
+  agent:
+    read-enabled: ${PIM_AGENT_READ_ENABLED:false}
