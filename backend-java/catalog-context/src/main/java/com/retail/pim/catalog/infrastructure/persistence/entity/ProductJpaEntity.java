@@ -16,6 +16,9 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -46,6 +49,7 @@ public class ProductJpaEntity {
     private String description;
 
     @Convert(converter = JsonbConverters.LocalizedDescriptionsConverter.class)
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "localized_descriptions", columnDefinition = "jsonb", nullable = false)
     private Map<String, String> localizedDescriptions = new HashMap<>();
 
@@ -57,6 +61,7 @@ public class ProductJpaEntity {
     private ProductLifecycleState status = ProductLifecycleState.DRAFT;
 
     @Convert(converter = JsonbConverters.StringSetConverter.class)
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "active_suspension_reasons", columnDefinition = "jsonb", nullable = false)
     private Set<String> activeSuspensionReasons = new HashSet<>();
 
@@ -65,10 +70,12 @@ public class ProductJpaEntity {
     private FamilyLifecycleState lifecycleState = FamilyLifecycleState.FAMILY_DRAFT;
 
     @Convert(converter = JsonbConverters.AttributeMapConverter.class)
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "attributes", columnDefinition = "jsonb", nullable = false)
     private Map<String, AttributeValue> attributes = new HashMap<>();
 
     @Convert(converter = JsonbConverters.GenericMapConverter.class)
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "published_snapshot", columnDefinition = "jsonb")
     private Map<String, Object> publishedSnapshot;
 

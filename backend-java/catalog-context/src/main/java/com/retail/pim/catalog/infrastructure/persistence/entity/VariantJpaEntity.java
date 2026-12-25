@@ -18,6 +18,9 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 import java.math.BigDecimal;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -55,14 +58,17 @@ public class VariantJpaEntity {
     private String currency = "USD";
 
     @Convert(converter = JsonbConverters.DimensionsConverter.class)
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "dimensions", columnDefinition = "jsonb")
     private Dimensions dimensions;
 
     @Convert(converter = JsonbConverters.AttributeMapConverter.class)
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "attributes", columnDefinition = "jsonb", nullable = false)
     private Map<String, AttributeValue> attributes = new HashMap<>();
 
     @Convert(converter = JsonbConverters.DigitalAssetsConverter.class)
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "digital_assets", columnDefinition = "jsonb", nullable = false)
     private List<DigitalAsset> digitalAssets = new ArrayList<>();
 
@@ -79,18 +85,22 @@ public class VariantJpaEntity {
     private VariantLifecycleState lifecycleState = VariantLifecycleState.SKU_DRAFT;
 
     @Convert(converter = JsonbConverters.StringSetConverter.class)
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "active_suspension_reasons", columnDefinition = "jsonb", nullable = false)
     private Set<String> activeSuspensionReasons = new HashSet<>();
 
     @Convert(converter = JsonbConverters.StringMapConverter.class)
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "channel_status_map", columnDefinition = "jsonb", nullable = false)
     private Map<String, String> channelStatusMap = new HashMap<>();
 
     @Convert(converter = JsonbConverters.StringMapConverter.class)
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "market_compliance_map", columnDefinition = "jsonb", nullable = false)
     private Map<String, String> marketComplianceMap = new HashMap<>();
 
     @Convert(converter = JsonbConverters.StringSetConverter.class)
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "suspended_components", columnDefinition = "jsonb", nullable = false)
     private Set<String> suspendedComponents = new HashSet<>();
 

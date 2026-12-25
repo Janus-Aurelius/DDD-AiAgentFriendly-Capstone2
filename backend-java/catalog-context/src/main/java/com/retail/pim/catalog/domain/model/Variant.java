@@ -17,6 +17,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -57,6 +58,14 @@ public class Variant extends Entity<UUID> {
     public Variant(UUID id, String sku, String name, BigDecimal price, String currency,
                    Dimensions dimensions, Map<String, AttributeValue> attributes,
                    List<DigitalAsset> digitalAssets, VariantAvailabilityStatus availabilityStatus, boolean active) {
+        this(id, sku, name, price, currency, dimensions, attributes, digitalAssets, availabilityStatus, active,
+                Instant.now(), null);
+    }
+
+    private Variant(UUID id, String sku, String name, BigDecimal price, String currency,
+                    Dimensions dimensions, Map<String, AttributeValue> attributes,
+                    List<DigitalAsset> digitalAssets, VariantAvailabilityStatus availabilityStatus, boolean active,
+                    Instant createdAt, Instant updatedAt) {
         super(id != null ? id : UUID.randomUUID());
 
         if (sku == null || sku.trim().isEmpty()) {
@@ -84,9 +93,63 @@ public class Variant extends Entity<UUID> {
                 (hasWeightAndDimensions() && hasPrimaryImage() ? VariantAvailabilityStatus.AVAILABLE : VariantAvailabilityStatus.SKU_INCOMPLETE);
         this.active = active;
         this.lifecycleState = active ? VariantLifecycleState.SKU_ACTIVE : VariantLifecycleState.SKU_DRAFT;
-        this.createdAt = Instant.now();
-        this.updatedAt = this.createdAt;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt != null ? updatedAt : createdAt;
     }
+
+    public static Variant restore(StoredState state) {
+        var variant = new Variant(Objects.requireNonNull(state.id()), state.sku(), state.name(), state.price(),
+                state.currency(), state.dimensions(), state.attributes(), state.digitalAssets(),
+                state.availabilityStatus(), state.active(), Objects.requireNonNull(state.createdAt()),
+                Objects.requireNonNull(state.updatedAt()));
+        if (state.lifecycleState() != null) {
+            variant.lifecycleState = state.lifecycleState();
+        }
+        restoreKeys(variant.activeSuspensionReasons, state.activeSuspensionReasons());
+        restoreKeys(variant.suspendedComponents, state.suspendedComponents());
+        if (state.channelStatusMap() != null) {
+            state.channelStatusMap().forEach((channel, status) -> {
+                if (channel != null && !channel.isBlank() && status != null) {
+                    variant.channelStatusMap.put(channel.trim(), status.trim());
+                }
+            });
+        }
+        if (state.marketComplianceMap() != null) {
+            state.marketComplianceMap().forEach((region, label) -> {
+                String key = regionalMaskKey(region);
+                if (!isKnownMarketLabel(label) || variant.marketComplianceMap.keySet().stream().anyMatch(key::equalsIgnoreCase)) {
+                    throw new DomainException("Ambiguous stored market mask for SKU [" + state.sku() + "] and region [" + key + "]");
+                }
+                variant.marketComplianceMap.put(key, label);
+            });
+        }
+        variant.embargoUntil = state.embargoUntil();
+        variant.streetDate = state.streetDate();
+        variant.isBestseller = state.bestseller();
+        variant.displayPriority = state.displayPriority();
+        variant.publishedVersion = state.publishedVersion();
+        variant.gtin = state.gtin();
+        variant.fulfillmentMode = state.fulfillmentMode();
+        return variant;
+    }
+
+    private static void restoreKeys(Set<String> destination, Set<String> keys) {
+        if (keys != null) {
+            keys.stream()
+                    .filter(key -> key != null && !key.isBlank())
+                    .map(String::trim)
+                    .forEach(destination::add);
+        }
+    }
+
+    public record StoredState(UUID id, String sku, String name, BigDecimal price, String currency,
+                              Dimensions dimensions, Map<String, AttributeValue> attributes,
+                              List<DigitalAsset> digitalAssets, VariantAvailabilityStatus availabilityStatus,
+                              boolean active, VariantLifecycleState lifecycleState, Set<String> activeSuspensionReasons,
+                              Map<String, String> channelStatusMap, Map<String, String> marketComplianceMap,
+                              Set<String> suspendedComponents, Instant embargoUntil, Instant streetDate,
+                              boolean bestseller, int displayPriority, long publishedVersion,
+                              String gtin, String fulfillmentMode, Instant createdAt, Instant updatedAt) {}
 
     public Variant(UUID id, String sku, String name, BigDecimal price, String currency,
                    Dimensions dimensions, Map<String, AttributeValue> attributes,
@@ -130,12 +193,26 @@ public class Variant extends Entity<UUID> {
     // ==========================================================================
 
     public void applyRegionalMask(String region, RestrictionReason reason) {
+        String regionKey = regionalMaskKey(region);
+        String reasonStr = (reason != null ? reason.name() : RestrictionReason.RESTRICTED.name());
+        this.marketComplianceMap.put(regionKey, reasonStr);
+        this.updatedAt = Instant.now();
+    }
+
+    private static String regionalMaskKey(String region) {
         if (region == null || region.isBlank()) {
             throw new DomainException("Region code cannot be empty for regional mask");
         }
-        String reasonStr = (reason != null ? reason.name() : RestrictionReason.RESTRICTED.name());
-        this.marketComplianceMap.put(region.trim(), reasonStr);
-        this.updatedAt = Instant.now();
+        return region.trim();
+    }
+
+    private static boolean isKnownMarketLabel(String label) {
+        return isPositiveMarketLabel(label)
+                || java.util.Arrays.stream(RestrictionReason.values()).anyMatch(reason -> reason.name().equals(label));
+    }
+
+    private static boolean isPositiveMarketLabel(String label) {
+        return "COMPLIANT".equalsIgnoreCase(label) || "ACTIVE".equalsIgnoreCase(label);
     }
 
     public void clearRegionalMask(String region) {
@@ -149,11 +226,10 @@ public class Variant extends Entity<UUID> {
         if (region == null || region.isBlank()) {
             return true;
         }
-        String mask = this.marketComplianceMap.get(region.trim());
-        if (mask == null) {
-            return true;
-        }
-        return "COMPLIANT".equalsIgnoreCase(mask) || "ACTIVE".equalsIgnoreCase(mask);
+        String regionKey = region.trim();
+        return marketComplianceMap.entrySet().stream()
+                .filter(mask -> mask.getKey().equalsIgnoreCase(regionKey))
+                .allMatch(mask -> isPositiveMarketLabel(mask.getValue()));
     }
 
     public void applyChannelStatus(String channel, String status) {

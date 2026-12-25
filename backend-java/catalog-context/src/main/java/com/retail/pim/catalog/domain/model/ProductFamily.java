@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -62,28 +63,22 @@ public class ProductFamily extends AggregateRoot<UUID> {
     private final Instant createdAt;
     private Instant updatedAt;
 
-    /**
-     * Full reconstitution constructor (used by repository persistence adapter).
-     */
     public ProductFamily(UUID id, String code, String name, String description,
                          Map<String, String> localizedDescriptions, UUID categoryId,
                          ProductLifecycleState status, Map<String, AttributeValue> attributes,
                          Map<String, Object> publishedSnapshot, int revisionNumber,
                          Long version, Set<String> activeSuspensionReasons,
                          FamilyLifecycleState lifecycleState) {
-        this(id, code, name, description, localizedDescriptions, categoryId, status, attributes,
-                publishedSnapshot, revisionNumber, version, activeSuspensionReasons, lifecycleState, List.of());
+        this(id, code, name, description, localizedDescriptions, categoryId, status, attributes, publishedSnapshot,
+                revisionNumber, version, activeSuspensionReasons, lifecycleState, Instant.now(), null);
     }
 
-    /**
-     * Restores persisted variants without running the command guard for adding a new SKU.
-     */
-    public ProductFamily(UUID id, String code, String name, String description,
-                         Map<String, String> localizedDescriptions, UUID categoryId,
-                         ProductLifecycleState status, Map<String, AttributeValue> attributes,
-                         Map<String, Object> publishedSnapshot, int revisionNumber,
-                         Long version, Set<String> activeSuspensionReasons,
-                         FamilyLifecycleState lifecycleState, List<Variant> persistedVariants) {
+    private ProductFamily(UUID id, String code, String name, String description,
+                          Map<String, String> localizedDescriptions, UUID categoryId,
+                          ProductLifecycleState status, Map<String, AttributeValue> attributes,
+                          Map<String, Object> publishedSnapshot, int revisionNumber,
+                          Long version, Set<String> activeSuspensionReasons, FamilyLifecycleState lifecycleState,
+                          Instant createdAt, Instant updatedAt) {
         super(id != null ? id : UUID.randomUUID());
 
         if (code == null || code.trim().isEmpty()) {
@@ -117,9 +112,22 @@ public class ProductFamily extends AggregateRoot<UUID> {
                     ? FamilyLifecycleState.FAMILY_PUBLISHED
                     : FamilyLifecycleState.FAMILY_DRAFT;
         }
-        persistedVariants.forEach(this::attachVariant);
-        this.createdAt = Instant.now();
-        this.updatedAt = this.createdAt;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt != null ? updatedAt : createdAt;
+    }
+
+    public static ProductFamily restore(UUID id, String code, String name, String description,
+                                        Map<String, String> localizedDescriptions, UUID categoryId,
+                                        ProductLifecycleState status, Map<String, AttributeValue> attributes,
+                                        Map<String, Object> publishedSnapshot, int revisionNumber,
+                                        Long version, Set<String> activeSuspensionReasons,
+                                        FamilyLifecycleState lifecycleState, List<Variant> variants,
+                                        Instant createdAt, Instant updatedAt) {
+        var family = new ProductFamily(Objects.requireNonNull(id), code, name, description, localizedDescriptions,
+                categoryId, status, attributes, publishedSnapshot, revisionNumber, version, activeSuspensionReasons,
+                lifecycleState, Objects.requireNonNull(createdAt), Objects.requireNonNull(updatedAt));
+        variants.forEach(family::attachVariant);
+        return family;
     }
 
     public ProductFamily(UUID id, String code, String name, String description,

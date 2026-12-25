@@ -1,0 +1,57 @@
+name: Backend PostgreSQL verification
+
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  postgresql:
+    name: PostgreSQL 16 integration tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: pim_user
+          POSTGRES_PASSWORD: pim_test_fixture
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U pim_user -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Verify reactor with PostgreSQL
+        env:
+          PIM_TEST_POSTGRES_URL: jdbc:postgresql://127.0.0.1:${{ job.services.postgres.ports['5432'] }}/postgres
+          PIM_TEST_POSTGRES_USER: pim_user
+          PIM_TEST_POSTGRES_PASSWORD: pim_test_fixture
+        run: |
+          mvn -version
+          mvn -f backend-java/pom.xml -B -Ppostgresql-it clean verify
+
+      - name: Require PostgreSQL test results
+        run: |
+          python3 - <<'PY'
+          from xml.etree import ElementTree
+
+          summary = ElementTree.parse('backend-java/pim-bootstrap/target/failsafe-reports/failsafe-summary.xml')
+          completed = int(summary.findtext('completed'))
+          skipped = int(summary.findtext('skipped'))
+          print(f'PostgreSQL integration tests: {completed} total, {skipped} skipped')
+          if completed < 7 or skipped != 0:
+              raise SystemExit('Expected schema and Catalog persistence checks without skips')
+          PY

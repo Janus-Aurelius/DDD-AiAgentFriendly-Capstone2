@@ -139,6 +139,37 @@ docker compose up -d
 
 The database automatically initializes the `catalog` and `taxonomy` schemas and required PostgreSQL extensions (`uuid-ossp`, `pgcrypto`, `btree_gin`).
 
+### Isolated backend verification
+
+Use JDK 17 and Maven 3.10.1 from a clean checkout of the repository. The executable module is `pim-bootstrap`. Its jar starts `com.retail.pim.bootstrap.PimApplication`, which assembles the PIM contexts. `PimCatalogApplication` in `catalog-context` scans a narrower set of packages.
+
+```bash
+mvn -f backend-java/pom.xml -B clean verify
+docker compose -f infra/docker-compose.yml config --quiet
+```
+
+For a PostgreSQL startup check, provision a disposable PostgreSQL 16 database on loopback and apply `infra/db-init/01-create-schemas.sql`, `02-enable-jsonb.sql`, and `03-lifecycle-resilience.sql` in that order. Set `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` for the fixture database. The `prod` profile selects the existing PostgreSQL configuration and Hibernate schema validation. Use the following overrides to bind HTTP to loopback on a free port and keep Kafka consumers and Redis offline for this check.
+
+```bash
+DB_HOST=127.0.0.1 java -jar backend-java/pim-bootstrap/target/pim-bootstrap-1.0.0-SNAPSHOT.jar \
+  --spring.profiles.active=prod \
+  --server.address=127.0.0.1 --server.port=0 \
+  --spring.kafka.listener.auto-startup=false --kafka.compliance.listener.enabled=false \
+  --spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration,org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration \
+  --spring.datasource.hikari.connection-timeout=2000
+```
+
+Confirm the log reports PostgreSQL pool startup, JPA initialization, and `Started PimApplication`. Use the logged HTTP port to confirm the listener responds. Repeat with `DB_NAME` set to a nonexistent database in the same fixture instance and expect the process to exit before startup completes.
+
+The default `standalone` profile uses disposable H2, disables Kafka listener startup, and excludes Redis auto-configuration. It is the fast local path. Scheduled workers can still run in either profile, so use an isolated database and synthetic data. The existing DAM rendition worker simulates image processing. The startup check covers database initialization and HTTP startup. Kafka delivery and Redis-backed availability require their own runtime checks.
+
+The [PostgreSQL CI workflow](.github/workflows/postgresql.yml) runs the reactor with the `postgresql-it` Maven profile. For a local run, set `PIM_TEST_POSTGRES_URL` to the maintenance database JDBC URL on a disposable PostgreSQL 16 instance (for example, `jdbc:postgresql://127.0.0.1:55432/postgres`). Set `PIM_TEST_POSTGRES_USER=pim_user` to match the SQL grants and set `PIM_TEST_POSTGRES_PASSWORD` to the fixture password. The fixture account needs to create and drop databases and install the extensions in `infra/db-init`. The tests create and remove their own databases.
+
+```bash
+mvn -f backend-java/pom.xml -B -Ppostgresql-it clean verify
+mvn -f backend-java/pom.xml -B -pl pim-bootstrap -am -Ppostgresql-it clean verify
+```
+
 ---
 
 ## 🧩 Architectural Highlights
