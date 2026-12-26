@@ -387,6 +387,9 @@ public class ProductFamily extends AggregateRoot<UUID> {
         if (variant == null) {
             throw new DomainException("Variant cannot be null");
         }
+        if (this.lifecycleState == FamilyLifecycleState.FAMILY_ARCHIVED) {
+            throw new DomainException("Cannot add a variant to an archived product family");
+        }
         if (this.status == ProductLifecycleState.PUBLISHED && publishedSnapshot != null) {
             throw new DomainException("Cannot directly add variants to a live PUBLISHED product; call startDraftRevision() first");
         }
@@ -485,7 +488,7 @@ public class ProductFamily extends AggregateRoot<UUID> {
     }
 
     public Variant getVariantBySku(String sku) {
-        return variants.get(sku);
+        return sku == null ? null : variants.get(sku.trim().toUpperCase(java.util.Locale.ROOT));
     }
 
     /**
@@ -495,7 +498,8 @@ public class ProductFamily extends AggregateRoot<UUID> {
      */
     public Optional<Variant> resolveHeroVariant(String marketLocale) {
         return variants.values().stream()
-                .filter(v -> v.getLifecycleState() == VariantLifecycleState.SKU_ACTIVE || v.isActive())
+                .filter(v -> v.isActive() && v.getLifecycleState().isActive())
+                .filter(v -> v.getActiveSuspensionReasons().isEmpty() && v.getSuspendedComponents().isEmpty())
                 .filter(v -> marketLocale == null || marketLocale.isBlank() || v.isRegionallyCompliant(marketLocale))
                 .sorted(Comparator
                         .comparing(Variant::isBestseller).reversed()
@@ -583,7 +587,7 @@ public class ProductFamily extends AggregateRoot<UUID> {
 
     public int countActiveVariants() {
         return (int) variants.values().stream()
-                .filter(v -> v.getLifecycleState() == VariantLifecycleState.SKU_ACTIVE || v.isActive())
+                .filter(v -> v.isActive() && v.getLifecycleState().isActive())
                 .count();
     }
 

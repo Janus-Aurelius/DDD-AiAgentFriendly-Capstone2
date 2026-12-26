@@ -36,15 +36,15 @@ For example, let PIM decide whether a held SKU can expose product fields. The AI
 
 ## First work to coordinate
 
-At this snapshot the tracker records **7 DONE, 1 READY, 45 BLOCKED, 9 NOT_STARTED, and 16 DEFERRED**. The 55 unfinished M0–M5 tasks include work awaiting an owner decision or prior deliveries. Check the live tracker prerequisites before starting an assigned task. Use this short list to choose preparation with immediate value.
+The live tracker now records **16 DONE**, **3 READY**, **34 BLOCKED**, **1 IMPLEMENTED**, **8 NOT_STARTED**, **16 DEFERRED**. The inventory includes historical status rows and dated updates. Check the live tracker before starting a task.
 
 | PIM lead | AI integration lead | Result you can review together |
 | --- | --- | --- |
-| Bring `REC-SEC-001` to an exposure decision using the completed `REC-BASE-010` inventory. This is the only row currently marked READY and still needs owner acceptance. | Identify which demo endpoints and agent operations the proposed lab needs and which requests should be denied. | Approved lab isolation rules. With those recorded, the remaining dependency for `REC-SEC-002` clears. [Exposure task](tasks/m0.md#rec-sec-001) |
-| Resolve `REC-BASE-003` / DEC-07 with the relevant owners. Confirm synthetic-only or retained scope, compatibility obligations, rollback ownership, and retention. | Supply known client routes, tool assumptions, versions, and fixture/evidence needs. Record unknown deployments or consumers explicitly. | Compatibility and recovery decision. Its closure clears the remaining prerequisite for the PostgreSQL migration rehearsal `REC-DATA-003`. [DEC-07 task](tasks/m0.md#rec-base-003) |
-| Obtain authenticated BUS-SOT-PIM-2026 or an attributable disposition of the missing obligations in `REC-BASE-012`. Use that for the scope decision in `REC-BASE-002`. | Bring a brief description of the demonstrated read-only journey, candidate future changes, and which changes would need new PIM behavior. | A scoped recovery decision from which the field authority, version, holds, delivery, runtime, and evaluation decisions can proceed. [Business baseline and scope](tasks/m0.md#rec-base-012) · [Scope decision](tasks/m0.md#rec-base-002) |
+| Finish DEC-02 field authority and staging review under REC-BASE-004. | Pin the schema/proposal fixture and confirm visibility, version and denial behavior. | Local intake and protected-field authority ready for acceptance. [DEC-02](tasks/m0.md#rec-base-004) |
+| Close the remaining agent acceptance case for REC-SEC-002. PIM provider and isolated Compose verification passed. | Distinguish an absent recovery route from an unknown SKU, then rerun the pinned consumer checks. | Joint isolation acceptance. [REC-SEC-002](tasks/m1.md#rec-sec-002) |
+| Resolve DEC-05 delivery and DEC-06 agent runtime. | Identify the approved demo tool requirements and projection dependencies. | An approved delivery path and gated agent runtime. [REC-BASE-007](tasks/m0.md#rec-base-007) · [REC-BASE-008](tasks/m0.md#rec-base-008) |
 
-Keep the read-only demo version explicit. The PIM lookup exists on `feat/pim-read-only-sku` at `4f807ec`, with the route gated by `pim.agent.read-enabled`. The local `SRS.md` v0.1 mentions that branch and agent commit `6d69490` as demo references. The lookup is absent from the recovery checkout used for this handoff. The demo can supply examples and consumer assumptions. Integration into recovery belongs to the selected scope and compatibility decisions. [Activation inventory](tasks/m0.md#rec-base-010) · [Branch and endpoint evidence](../pim-agent-integration-readiness.md#runtime-endpoint-inventory)
+Keep the read-only demo version explicit. The published-SKU controller is in the current PIM checkout, and packaged recovery keeps that route absent even with its historical flag enabled. The Spring AI fixture at ac0894c maps an absent route to NOT_FOUND, so joint recovery acceptance still requires the fixture correction. [REC-SEC-002 evidence](tasks/m1.md#rec-sec-002)
 
 ## Tonight's agent restructuring discussion
 
@@ -65,7 +65,7 @@ A useful opening is, “I’ll walk you through the agent changes I’m consider
 | **DEC-01** recovery scope and historical obligations | PIM leads charter and scope reconciliation. AI integration contributes the current demo and proposed acceptance scenario. Requires the owner's disposition of the missing baseline where applicable. [REC-BASE-002](tasks/m0.md#rec-base-002) |
 | **DEC-02** field authority and intake | PIM defines the protected-field, schema and source boundaries with owners. AI integration lists proposed tool inputs, evidence needs and expected denials. [REC-BASE-004](tasks/m0.md#rec-base-004) |
 | **DEC-03** family, SKU and release versions | PIM proposes write and release semantics using the race evidence. AI integration checks which tokens the client can reliably pass and how it handles conflicts. [REC-BASE-005](tasks/m0.md#rec-base-005) |
-| **DEC-04** policy, holds and clearance | PIM proposes behavior with the relevant owners. AI integration tests withhold, unavailable and stale outcomes at the consumer boundary. [REC-BASE-006](tasks/m0.md#rec-base-006) |
+| **DEC-04** policy, holds and clearance | DEC-04 approved. PIM implements exact scoped holds and committed restriction facts once downstream prerequisites clear. AI integration owns pinned withheld, unavailable and stale-outcome checks. External express recall and PONR remain deferred. [REC-BASE-006](tasks/m0.md#rec-base-006) |
 | **DEC-05** delivery, deployment and first consumer | PIM prepares event, acknowledgement and recovery options with the consumer owner. AI integration flags whether a tool or demo actually depends on any derived view. [REC-BASE-007](tasks/m0.md#rec-base-007) |
 | **DEC-06** runtime, steward interface and extensions | AI integration prepares options and fixture/live-runtime trade-offs. PIM lead decides team scope with the required owners. [REC-BASE-008](tasks/m0.md#rec-base-008) |
 | **DEC-07** compatibility, data and rollback | PIM leads the owner decision. AI integration identifies dependent client versions and retention needs for agent-side evidence. [REC-BASE-003](tasks/m0.md#rec-base-003) |
@@ -98,7 +98,7 @@ Give the AI the selected task section, its live tracker row, and the relevant pr
 
 ## Full task inventory
 
-Every **task ID** links to its detailed specification. Every **status** shows the 14 Dec snapshot and links to that task's live master row, where you can check priority and dependencies before starting. **Joint review** means both people review the boundary or acceptance evidence. M6 leads are provisional if the capability is selected.
+Every **task ID** links to its detailed specification. Status links show the 14 Dec snapshot unless a dated update is noted, and lead to each task’s live master row, where you can check priority and dependencies before starting. **Joint review** means both people review the boundary or acceptance evidence. M6 leads are provisional if the capability is selected.
 
 ### M0 — Rebaseline and owner decisions
 
@@ -107,17 +107,17 @@ Establish scope, compatibility, exposure and evaluation decisions and retain the
 | Task | Work | Proposed lead | 14 Dec snapshot |
 | --- | --- | --- | --- |
 | [REC-BASE-001](tasks/m0.md#rec-base-001) | Pin and compare the recovery baseline | PIM | [DONE](remediation-tracker.md#rec-base-001) |
-| [REC-BASE-002](tasks/m0.md#rec-base-002) | Approve the recovery scope and historical obligations | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-base-002) |
-| [REC-BASE-003](tasks/m0.md#rec-base-003) | Agree compatibility, data handling and rollback ownership | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-base-003) |
-| [REC-BASE-004](tasks/m0.md#rec-base-004) | Pin domain ownership, field authority and intake boundary | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-base-004) |
-| [REC-BASE-005](tasks/m0.md#rec-base-005) | Decide family, SKU and release version semantics | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-base-005) |
-| [REC-BASE-006](tasks/m0.md#rec-base-006) | Decide scoped holds, eligibility and recall ordering | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-base-006) |
-| [REC-BASE-007](tasks/m0.md#rec-base-007) | Choose consumer, delivery guarantees and deployment shape | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-base-007) |
-| [REC-BASE-008](tasks/m0.md#rec-base-008) | Choose agent runtime, steward interface and extension scope | AI integration · joint review | [BLOCKED](remediation-tracker.md#rec-base-008) |
+| [REC-BASE-002](tasks/m0.md#rec-base-002) | Approve the recovery scope and historical obligations | PIM · joint review | [DONE](remediation-tracker.md#rec-base-002) · 26 Dec |
+| [REC-BASE-003](tasks/m0.md#rec-base-003) | Agree compatibility, data handling and rollback ownership | PIM · joint review | [DONE](remediation-tracker.md#rec-base-003) · 26 Dec |
+| [REC-BASE-004](tasks/m0.md#rec-base-004) | Pin domain ownership, field authority and intake boundary | PIM · joint review | [READY](remediation-tracker.md#rec-base-004) · 26 Dec |
+| [REC-BASE-005](tasks/m0.md#rec-base-005) | Decide family, SKU and release version semantics | PIM · joint review | [DONE](remediation-tracker.md#rec-base-005) · 26 Dec |
+| [REC-BASE-006](tasks/m0.md#rec-base-006) | Decide scoped holds, eligibility and recall ordering | PIM · joint review | [DONE](remediation-tracker.md#rec-base-006) · 26 Dec |
+| [REC-BASE-007](tasks/m0.md#rec-base-007) | Choose consumer, delivery guarantees and deployment shape | PIM · joint review | [READY](remediation-tracker.md#rec-base-007) · 26 Dec |
+| [REC-BASE-008](tasks/m0.md#rec-base-008) | Choose agent runtime, steward interface and extension scope | AI integration · joint review | [READY](remediation-tracker.md#rec-base-008) · 26 Dec |
 | [REC-BASE-009](tasks/m0.md#rec-base-009) | Approve thesis evaluation protocol and acceptance thresholds | AI integration · joint review | [BLOCKED](remediation-tracker.md#rec-base-009) |
-| [REC-SEC-001](tasks/m0.md#rec-sec-001) | Record and contain unsafe exposure during recovery | PIM · joint review | [READY](remediation-tracker.md#rec-sec-001) |
+| [REC-SEC-001](tasks/m0.md#rec-sec-001) | Record and contain unsafe exposure during recovery | PIM · joint review | [DONE](remediation-tracker.md#rec-sec-001) · 26 Dec |
 | [REC-BASE-010](tasks/m0.md#rec-base-010) | Trace enabled commands, workers and contract users | PIM · joint review | [DONE](remediation-tracker.md#rec-base-010) |
-| [REC-BASE-012](tasks/m0.md#rec-base-012) | Recover the business baseline referenced by the project charter | PIM | [BLOCKED](remediation-tracker.md#rec-base-012) |
+| [REC-BASE-012](tasks/m0.md#rec-base-012) | Recover the business baseline referenced by the project charter | PIM | [DONE](remediation-tracker.md#rec-base-012) · 26 Dec |
 
 ### M1 — Runtime and persistence
 
@@ -129,8 +129,8 @@ Verify the lab and CI, rehearse schema upgrades and rollback, and enforce the sa
 | [REC-TEST-001](tasks/m1.md#rec-test-001) | Require a real PostgreSQL CI verification lane | PIM | [DONE](remediation-tracker.md#rec-test-001) |
 | [REC-DATA-001](tasks/m1.md#rec-data-001) | Restore saved Catalog families and variants without replaying commands | PIM | [DONE](remediation-tracker.md#rec-data-001) |
 | [REC-DATA-002](tasks/m1.md#rec-data-002) | Round-trip typed attributes, legacy masks and child metadata | PIM | [DONE](remediation-tracker.md#rec-data-002) |
-| [REC-DATA-003](tasks/m1.md#rec-data-003) | Establish additive schema upgrades and rollback rehearsal | PIM | [BLOCKED](remediation-tracker.md#rec-data-003) |
-| [REC-SEC-002](tasks/m1.md#rec-sec-002) | Enforce internal-only or disabled recovery profile | PIM · joint review | [NOT_STARTED](remediation-tracker.md#rec-sec-002) |
+| [REC-DATA-003](tasks/m1.md#rec-data-003) | Verify fresh PostgreSQL boot for the disposable lab | PIM | [DONE](remediation-tracker.md#rec-data-003) · 26 Dec |
+| [REC-SEC-002](tasks/m1.md#rec-sec-002) | Enforce internal-only or disabled recovery profile | PIM · joint review | [IMPLEMENTED](remediation-tracker.md#rec-sec-002) · 26 Dec |
 
 ### M2 — Domain and access
 
@@ -139,8 +139,8 @@ Establish safe writes, clear context boundaries, attributable authority, and dur
 | Task | Work | Proposed lead | 14 Dec snapshot |
 | --- | --- | --- | --- |
 | [REC-DATA-004](tasks/m2.md#rec-data-004) | Measure Catalog write races and graph cost | PIM | [DONE](remediation-tracker.md#rec-data-004) |
-| [REC-DATA-005](tasks/m2.md#rec-data-005) | Prevent lost aggregate updates and surface commit conflicts | PIM | [BLOCKED](remediation-tracker.md#rec-data-005) |
-| [REC-DOM-001](tasks/m2.md#rec-dom-001) | Guard family and SKU authoring and activation transitions | PIM | [BLOCKED](remediation-tracker.md#rec-dom-001) |
+| [REC-DATA-005](tasks/m2.md#rec-data-005) | Prevent lost aggregate updates and surface commit conflicts | PIM | [DONE](remediation-tracker.md#rec-data-005) · 26 Dec |
+| [REC-DOM-001](tasks/m2.md#rec-dom-001) | Guard family and SKU authoring and activation transitions | PIM | [DONE](remediation-tracker.md#rec-dom-001) · 26 Dec |
 | [REC-SEC-003](tasks/m2.md#rec-sec-003) | Authenticate human and machine actors | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-sec-003) |
 | [REC-SEC-004](tasks/m2.md#rec-sec-004) | Enforce command permissions and attributable decisions | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-sec-004) |
 | [REC-ARCH-001](tasks/m2.md#rec-arch-001) | Replace private Catalog and Taxonomy reads with published ports | PIM | [BLOCKED](remediation-tracker.md#rec-arch-001) |

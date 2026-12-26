@@ -55,7 +55,7 @@ public class VariantRevisionService implements VariantRevisionUseCase {
         ProductFamily family = findFamilyBySku(sku);
         Variant variant = family.getVariantBySku(sku);
 
-        if (!variant.getLifecycleState().allowsRevision()) {
+        if (!variant.getLifecycleState().allowsRevision() || requiresInitialReview(variant)) {
             throw new DomainException(String.format("Cannot create working revision for SKU [%s] in state [%s]",
                     sku, variant.getLifecycleState()));
         }
@@ -114,6 +114,10 @@ public class VariantRevisionService implements VariantRevisionUseCase {
                 .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("Variant not found for ID: " + revision.getVariantId()));
 
+        if (requiresInitialReview(variant) || !variant.getLifecycleState().allowsRevision()) {
+            throw new DomainException("SKU cannot promote a working revision in state " + variant.getLifecycleState());
+        }
+
         // 1. Merge remediated attributes into live variant
         variant.applyAttributes(revision.getRemediatedAttributes());
 
@@ -122,9 +126,7 @@ public class VariantRevisionService implements VariantRevisionUseCase {
 
         // 3. Increment published version and restore active state if restricted
         variant.incrementPublishedVersion();
-        if (variant.getLifecycleState() == VariantLifecycleState.SKU_RESTRICTED ||
-            variant.getLifecycleState() == VariantLifecycleState.SKU_IN_REVIEW ||
-            variant.getLifecycleState() == VariantLifecycleState.SKU_DRAFT) {
+        if (variant.getLifecycleState() == VariantLifecycleState.SKU_RESTRICTED) {
             variant.transitionTo(VariantLifecycleState.SKU_ACTIVE);
         }
 
@@ -153,6 +155,11 @@ public class VariantRevisionService implements VariantRevisionUseCase {
                 revisionId, variant.getSku(), variant.getPublishedVersion());
 
         return savedRevision;
+    }
+
+    private boolean requiresInitialReview(Variant variant) {
+        return variant.getLifecycleState() == VariantLifecycleState.SKU_DRAFT
+                || variant.getLifecycleState() == VariantLifecycleState.SKU_IN_REVIEW;
     }
 
     public VariantRevision getRevision(UUID revisionId) {

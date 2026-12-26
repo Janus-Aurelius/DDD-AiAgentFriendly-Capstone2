@@ -78,7 +78,7 @@ public class Variant extends Entity<UUID> {
             throw new DomainException("Variant price must be non-negative");
         }
 
-        this.sku = sku.trim().toUpperCase();
+        this.sku = sku.trim().toUpperCase(java.util.Locale.ROOT);
         this.name = name.trim();
         this.price = price;
         this.currency = (currency != null && !currency.trim().isEmpty()) ? currency.trim().toUpperCase() : "USD";
@@ -172,14 +172,15 @@ public class Variant extends Entity<UUID> {
 
     public boolean isPublishable() {
         return active &&
-               (lifecycleState == VariantLifecycleState.SKU_ACTIVE || availabilityStatus == VariantAvailabilityStatus.AVAILABLE) &&
+               lifecycleState.isActive() && availabilityStatus == VariantAvailabilityStatus.AVAILABLE &&
+               activeSuspensionReasons.isEmpty() && suspendedComponents.isEmpty() &&
                hasWeightAndDimensions() &&
                hasPrimaryImage();
     }
 
     public void evaluateAvailability() {
         if (this.availabilityStatus != VariantAvailabilityStatus.DISCONTINUED) {
-            if (hasWeightAndDimensions() && hasPrimaryImage()) {
+            if (active && lifecycleState.isActive() && hasWeightAndDimensions() && hasPrimaryImage()) {
                 this.availabilityStatus = VariantAvailabilityStatus.AVAILABLE;
             } else {
                 this.availabilityStatus = VariantAvailabilityStatus.SKU_INCOMPLETE;
@@ -258,6 +259,9 @@ public class Variant extends Entity<UUID> {
             this.availabilityStatus = VariantAvailabilityStatus.DISCONTINUED;
         } else if (newState == VariantLifecycleState.SKU_RECALLED_LOT_HOLD || newState == VariantLifecycleState.SKU_SUSPENDED) {
             this.active = false;
+        } else if (newState == VariantLifecycleState.SKU_DRAFT || newState == VariantLifecycleState.SKU_IN_REVIEW) {
+            this.active = false;
+            this.availabilityStatus = VariantAvailabilityStatus.SKU_INCOMPLETE;
         } else if (newState == VariantLifecycleState.SKU_ACTIVE) {
             this.active = true;
             this.availabilityStatus = VariantAvailabilityStatus.AVAILABLE;
@@ -409,21 +413,7 @@ public class Variant extends Entity<UUID> {
     }
 
     public void markDiscontinued() {
-        this.availabilityStatus = VariantAvailabilityStatus.DISCONTINUED;
-        this.lifecycleState = VariantLifecycleState.SKU_DISCONTINUED;
-        this.active = false;
-        this.updatedAt = Instant.now();
-    }
-
-    public void activate() {
-        this.active = true;
-        this.lifecycleState = VariantLifecycleState.SKU_ACTIVE;
-        evaluateAvailability();
-    }
-
-    public void deactivate() {
-        this.active = false;
-        this.updatedAt = Instant.now();
+        transitionTo(VariantLifecycleState.SKU_DISCONTINUED);
     }
 
     public void incrementPublishedVersion() {

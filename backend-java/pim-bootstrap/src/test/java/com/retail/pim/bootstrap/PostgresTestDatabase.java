@@ -5,6 +5,7 @@ import org.springframework.beans.factory.support.BeanDefinitionRegistry;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.test.util.TestPropertyValues;
+import org.springframework.context.ApplicationContextInitializer;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.scheduling.config.TaskManagementConfigUtils;
@@ -23,6 +24,10 @@ record PostgresTestDatabase(String name, PGSimpleDataSource maintenance, PGSimpl
     static final String LIFECYCLE_SCHEMA = "03-lifecycle-resilience.sql";
 
     ConfigurableApplicationContext startApplication() {
+        return startApplication(context -> {});
+    }
+
+    ConfigurableApplicationContext startApplication(ApplicationContextInitializer<ConfigurableApplicationContext> fixture) {
         return new SpringApplicationBuilder(PimTestConfiguration.class)
                 .web(WebApplicationType.NONE)
                 .initializers(context -> {
@@ -36,6 +41,7 @@ record PostgresTestDatabase(String name, PGSimpleDataSource maintenance, PGSimpl
                             ((BeanDefinitionRegistry) factory).removeBeanDefinition(
                                     TaskManagementConfigUtils.SCHEDULED_ANNOTATION_PROCESSOR_BEAN_NAME));
                 })
+                .initializers(fixture)
                 .run("--spring.profiles.active=prod",
                         "--spring.jpa.hibernate.ddl-auto=validate",
                         "--spring.kafka.listener.auto-startup=false",

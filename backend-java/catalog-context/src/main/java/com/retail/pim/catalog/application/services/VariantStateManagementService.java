@@ -29,8 +29,7 @@ public class VariantStateManagementService {
      * Executes a state transition on a variant and automatically checks if parent family
      * active variant count has dropped to 0 or recovered.
      */
-    @Transactional
-    public Variant transitionVariantState(String sku, VariantLifecycleState targetState) {
+    private Variant transitionVariantState(String sku, VariantLifecycleState targetState) {
         ProductFamily family = productRepository.findBySku(sku)
                 .orElseThrow(() -> new DomainException("Product family not found for variant SKU: " + sku));
 
@@ -85,7 +84,9 @@ public class VariantStateManagementService {
         }
 
         variant.removeSuspensionReason(reason);
-        if (variant.getActiveSuspensionReasons().isEmpty()) {
+        if (variant.getActiveSuspensionReasons().isEmpty()
+                && variant.getLifecycleState() != VariantLifecycleState.SKU_DRAFT
+                && variant.getLifecycleState() != VariantLifecycleState.SKU_IN_REVIEW) {
             return transitionVariantState(sku, VariantLifecycleState.SKU_ACTIVE);
         }
 

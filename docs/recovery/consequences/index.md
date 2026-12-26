@@ -54,15 +54,45 @@ The owner replaced the upgrade and restore prerequisite with fresh PostgreSQL 16
 
 ### REC-BASE-002
 
+The revised owner direction adds complete governed lifecycle coverage, one minimal second-category end-to-end path, happy and adverse historical cases, a gated live-agent experiment and a synthetic forecasting experiment. The PIM owner approved these additions, including a required forecasting demonstration with a separate acceptance gate. DEC-01 is final under the supervisor’s delegation as reported by the PIM owner. Core recovery and forecast grading have separate gates.
+
 | Area | Expected effect | Owner and follow-up | Evidence or closure criteria |
 | --- | --- | --- | --- |
-| PIM and agent scope | Drinkware is a demonstration fixture. Category schemas define typed attributes and applicable units, while shared PIM models and contracts remain category-independent. Agent integration stays fixture-only pending its separate gate. | PIM owner and supervisor with AI integration review · [DEC-01 scope selection](../tasks/m0.md#rec-base-002) | Owner selected one synthetic Vietnam online channel and one durable projection. Open for supervisor concurrence on historical deferrals and AI review. Verify schema reuse with a second synthetic category through the same discovery, validation and storage path. No second end-to-end journey is required. |
+| PIM and agent scope | Drinkware is a demonstration fixture. Category schemas define typed attributes and applicable units, while shared PIM models and contracts remain category-independent. Agent integration stays fixture-only pending its separate gate. | PIM owner and supervisor with AI integration review · [DEC-01 scope selection](../tasks/m0.md#rec-base-002) | Owner selected one synthetic Vietnam online channel and one durable projection. Open for supervisor concurrence on historical deferrals and AI review. Use the [two-category fixture](../fixtures/rec-base-002.json) to verify reuse across discovery, validation and storage. Static fixture checks passed; runtime verification is open. The revised scope adds a minimal second-category end-to-end journey. Approve the live-agent and forecast evaluation scope before enabling those paths. |
 
 ### REC-BASE-004
 
 | Area | Expected effect | Owner and follow-up | Evidence or closure criteria |
 | --- | --- | --- | --- |
-| PIM and agent authority | Proposed local staging preserves source evidence. Versioned Taxonomy schemas drive validation. Catalog remains the canonical writer after authorized review. Agent confidence and supplier assertions confer no approval authority. | PIM owner and data steward with AI integration review · [DEC-02 preparation](../tasks/m0.md#rec-base-004) | PIM direction approved. After REC-BASE-002 concurrence, the data steward confirms field authority. The AI lead pins a fixture revision and reviews version, typed unit, evidence, visibility and denial expectations with PIM. Keep live access disabled. See [AI integration actions](../tasks/m0.md#rec-base-004). |
+| PIM and agent authority | Proposed local staging preserves source evidence. Versioned Taxonomy schemas drive validation. Catalog remains the canonical writer after authorized review. Agent confidence and supplier assertions confer no approval authority. | PIM owner and data steward with AI integration review · [DEC-02 preparation](../tasks/m0.md#rec-base-004) | PIM direction approved. REC-BASE-002 is complete. The data steward confirms protected-field precedence, human review and traceable corrections. The AI lead pins a fixture revision and reviews version, typed unit, evidence, visibility and denial expectations with PIM. Keep live access disabled. See [AI integration actions](../tasks/m0.md#rec-base-004). |
+
+### REC-BASE-005
+
+| Area | Expected effect | Owner and follow-up | Evidence or closure criteria |
+| --- | --- | --- | --- |
+| PIM writes and releases | Proposed family-level conflict boundary prevents silent child overwrites and can reject disjoint concurrent edits. Immutable releases keep exact membership; effective visibility remains subject to current restrictions. | PIM owner and architecture review · [DEC-03](../tasks/m0.md#rec-base-005) | Open. Owner approved the version semantics. See [REC-DATA-005](#rec-data-005) for PostgreSQL evidence. |
+| Agent | Stale proposals require refreshed context and review. Working revisions and released content carry separate identity and visibility expectations. | AI integration lead · pinned fixture review | Open. Verify revision/schema tokens and stale conflict behavior without automatic retry. |
+
+### REC-DATA-005
+
+| Area | Effect | Owner and follow-up | Evidence or closure criteria |
+| --- | --- | --- | --- |
+| PIM write conflicts | Every save through the Catalog aggregate repository advances the checked root write token. Stale same-family edits can conflict, including edits on disjoint SKUs. A conflict rolls back the transaction and the caller can reload before retrying. | PIM lead · [REC-DATA-005 evidence](../tasks/m2.md#rec-data-005) | Passed independent PostgreSQL sessions, hold preservation, last-SKU retirement, fresh retry and the Catalog HTTP 409 response. The deferred bundle SQL path remains gated. |
+| AI consumer | Future write-capable consumers must handle HTTP 409 by refreshing context and requesting review where needed. The current fixture-only agent and its published SKU read contract retain their existing behavior. No new permission is granted. | AI integration lead · REC-AI-003 and REC-API-001 review | Verify conflict handling against a pinned consumer fixture before enabling write tools. |
+
+### REC-DOM-001
+
+| Area | Expected effect | Owner and follow-up | Evidence or closure criteria |
+| --- | --- | --- | --- |
+| PIM authoring and release | New SKUs start in draft, gain eligibility through governed review, and remain outside publication until the relevant checks pass. Historical data continues through the restore path. | PIM lead · [Lifecycle plan](../tasks/m2.md#rec-dom-001) | Draft, review and activation passed on PostgreSQL 16. Only the test fixture supplies trusted activation evidence. Deployed Compliance and media integrations remain gated. |
+| AI integration | Draft and ineligible SKUs can be withheld by the published lookup. The existing tool payload is retained and live recovery access remains gated. | AI integration lead · provider/consumer review | Open. Confirm pinned published, withheld, and prior-release outcomes. |
+
+### REC-BASE-006
+
+| Area | Expected effect | Owner and follow-up | Evidence or closure criteria |
+| --- | --- | --- | --- |
+| Holds, publication and recall | Exact hold clearance preserves independent restrictions. Release requires current scoped evidence. The lab emits committed restriction facts; external urgent alerts and PONR are fixture-only. | Compliance/product owner and PIM lead · [DEC-04 approval](../tasks/m0.md#rec-base-006) | Decision complete. Verify two-hold clearance, policy-only invalidation, real transaction races and replay when the assigned tasks are eligible. |
+| AI and consumer visibility | Withhold details when current scope or eligibility is unknown. Agent fixture has no authority to publish or clear holds. | AI integration lead with PIM review | Open. Pin withheld, unavailable and stale result cases and verify no cached details, stale resurrection or route fallback. |
 
 ## Task index
 
@@ -71,11 +101,11 @@ The owner replaced the upgrade and restore prerequisite with fresh PostgreSQL 16
 | Task | Title | Consequences |
 | --- | --- | --- |
 | [REC-BASE-001](../tasks/m0.md#rec-base-001) | Pin and compare the recovery baseline | Pending assessment |
-| [REC-BASE-002](../tasks/m0.md#rec-base-002) | Approve the recovery scope and historical obligations | [Owner selected scope, concurrence pending](#rec-base-002) |
-| [REC-BASE-003](../tasks/m0.md#rec-base-003) | Agree compatibility, data handling and rollback ownership | [Synthetic scope decided, rehearsal open](#rec-base-003) |
+| [REC-BASE-002](../tasks/m0.md#rec-base-002) | Approve the recovery scope and historical obligations | [DEC-01 complete](#rec-base-002) |
+| [REC-BASE-003](../tasks/m0.md#rec-base-003) | Agree compatibility, data handling and rollback ownership | [Disposable lab scope decided](#rec-base-003) |
 | [REC-BASE-004](../tasks/m0.md#rec-base-004) | Pin domain ownership, field authority and intake boundary | [PIM approved, joint review pending](#rec-base-004) |
-| [REC-BASE-005](../tasks/m0.md#rec-base-005) | Decide family, SKU and release version semantics | Pending assessment |
-| [REC-BASE-006](../tasks/m0.md#rec-base-006) | Decide scoped holds, eligibility and recall ordering | Pending assessment |
+| [REC-BASE-005](../tasks/m0.md#rec-base-005) | Decide family, SKU and release version semantics | [Version semantics approved](#rec-base-005) |
+| [REC-BASE-006](../tasks/m0.md#rec-base-006) | Decide scoped holds, eligibility and recall ordering | [DEC-04 approved, implementation gated](#rec-base-006) |
 | [REC-BASE-007](../tasks/m0.md#rec-base-007) | Choose consumer, delivery guarantees and deployment shape | Pending assessment |
 | [REC-BASE-008](../tasks/m0.md#rec-base-008) | Choose agent runtime, steward interface and extension scope | Pending assessment |
 | [REC-BASE-009](../tasks/m0.md#rec-base-009) | Approve thesis evaluation protocol and acceptance thresholds | Pending assessment |
@@ -91,7 +121,7 @@ The owner replaced the upgrade and restore prerequisite with fresh PostgreSQL 16
 | [REC-TEST-001](../tasks/m1.md#rec-test-001) | Require a real PostgreSQL CI verification lane | Pending assessment |
 | [REC-DATA-001](../tasks/m1.md#rec-data-001) | Restore saved Catalog families and variants without replaying commands | Pending assessment |
 | [REC-DATA-002](../tasks/m1.md#rec-data-002) | Round-trip typed attributes, legacy masks and child metadata | Pending assessment |
-| [REC-DATA-003](../tasks/m1.md#rec-data-003) | Establish additive schema upgrades and rollback rehearsal | [Fresh-boot gate satisfied](#rec-data-003) |
+| [REC-DATA-003](../tasks/m1.md#rec-data-003) | Verify fresh PostgreSQL boot for the disposable lab | [Fresh-boot gate satisfied](#rec-data-003) |
 | [REC-SEC-002](../tasks/m1.md#rec-sec-002) | Enforce internal-only or disabled recovery profile | [PIM verified, agent review pending](#rec-sec-002) |
 
 ### M2
@@ -99,8 +129,8 @@ The owner replaced the upgrade and restore prerequisite with fresh PostgreSQL 16
 | Task | Title | Consequences |
 | --- | --- | --- |
 | [REC-DATA-004](../tasks/m2.md#rec-data-004) | Measure Catalog write races and graph cost | Pending assessment |
-| [REC-DATA-005](../tasks/m2.md#rec-data-005) | Prevent lost aggregate updates and surface commit conflicts | Pending assessment |
-| [REC-DOM-001](../tasks/m2.md#rec-dom-001) | Guard family and SKU authoring and activation transitions | Pending assessment |
+| [REC-DATA-005](../tasks/m2.md#rec-data-005) | Prevent lost aggregate updates and surface commit conflicts | [Write guard verified](#rec-data-005) |
+| [REC-DOM-001](../tasks/m2.md#rec-dom-001) | Guard family and SKU authoring and activation transitions | [Verified in isolated lab](#rec-dom-001) |
 | [REC-SEC-003](../tasks/m2.md#rec-sec-003) | Authenticate human and machine actors | Pending assessment |
 | [REC-SEC-004](../tasks/m2.md#rec-sec-004) | Enforce command permissions and attributable decisions | Pending assessment |
 | [REC-ARCH-001](../tasks/m2.md#rec-arch-001) | Replace private Catalog and Taxonomy reads with published ports | Pending assessment |

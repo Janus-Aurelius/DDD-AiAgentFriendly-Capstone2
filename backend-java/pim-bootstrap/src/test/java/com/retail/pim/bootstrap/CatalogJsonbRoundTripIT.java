@@ -76,8 +76,8 @@ class CatalogJsonbRoundTripIT {
                 assertThat(sku.getPublishedVersion()).isEqualTo(7);
                 assertThat(sku.getGtin()).isEqualTo("01234567890123");
                 assertThat(sku.getFulfillmentMode()).isEqualTo("STANDARD");
-                assertThat(loaded.resolveHeroVariant("US_CA")).contains(sku);
-                assertThat(loaded.resolveHeroVariant("US_TX")).contains(sku);
+                assertThat(loaded.resolveHeroVariant("US_CA")).isEmpty();
+                assertThat(loaded.resolveHeroVariant("US_TX")).isEmpty();
                 assertThat(loaded.resolveHeroVariant("US_NY")).isEmpty();
                 var empty = loaded.getVariantBySku("EMPTY-SKU");
                 assertThat(empty.getAttributes()).isEmpty();

@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -36,7 +37,13 @@ public class PostgresProductRepository implements ProductRepository {
     @Transactional
     public ProductFamily save(ProductFamily domain) {
         ProductJpaEntity entity = toJpaEntity(domain);
-        ProductJpaEntity saved = jpaRepository.save(entity);
+        jpaRepository.findById(domain.getId()).ifPresent(current -> {
+            // A child-only save must dirty the root so Hibernate checks its version at flush.
+            Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
+            Instant next = current.getUpdatedAt().truncatedTo(ChronoUnit.MICROS).plus(1, ChronoUnit.MICROS);
+            entity.setUpdatedAt(now.isAfter(next) ? now : next);
+        });
+        ProductJpaEntity saved = jpaRepository.saveAndFlush(entity);
         return toDomain(saved);
     }
 

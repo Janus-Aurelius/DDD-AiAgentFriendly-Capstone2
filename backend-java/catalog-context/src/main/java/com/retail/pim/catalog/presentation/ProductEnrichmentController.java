@@ -5,11 +5,15 @@ import com.retail.pim.catalog.application.commands.PublishProductCommand;
 import com.retail.pim.catalog.application.services.ProductLifecycleService;
 import com.retail.pim.catalog.domain.enums.FamilyLifecycleState;
 import com.retail.pim.catalog.domain.enums.ProductLifecycleState;
+import com.retail.pim.catalog.domain.enums.VariantAvailabilityStatus;
+import com.retail.pim.catalog.domain.enums.VariantLifecycleState;
 import com.retail.pim.catalog.domain.model.ProductFamily;
 import com.retail.pim.catalog.domain.model.Variant;
 import com.retail.pim.catalog.domain.valueobjects.AttributeValue;
 import com.retail.pim.catalog.domain.valueobjects.DigitalAsset;
 import com.retail.pim.catalog.domain.valueobjects.Dimensions;
+import com.retail.pim.shared.exceptions.DomainException;
+import com.retail.pim.shared.exceptions.ResourceNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -70,7 +75,8 @@ public class ProductEnrichmentController {
             BigDecimal height,
             BigDecimal weight,
             String unit,
-            List<DigitalAssetDto> digitalAssets
+            List<DigitalAssetDto> digitalAssets,
+            String gtin
     ) {}
 
     public record DigitalAssetDto(
@@ -112,8 +118,9 @@ public class ProductEnrichmentController {
             String currency,
             Dimensions dimensions,
             List<DigitalAsset> digitalAssets,
-            com.retail.pim.catalog.domain.enums.VariantAvailabilityStatus availabilityStatus,
-            boolean active
+            VariantAvailabilityStatus availabilityStatus,
+            boolean active,
+            VariantLifecycleState lifecycleState
     ) {}
 
     // --------------------------------------------------------------------------
@@ -250,11 +257,24 @@ public class ProductEnrichmentController {
                 dims,
                 Map.of(),
                 assets,
-                true
+                VariantAvailabilityStatus.SKU_INCOMPLETE,
+                false
         );
+        variant.setGtin(request.gtin());
 
         ProductFamily updated = lifecycleService.addVariant(id, variant);
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(updated));
+    }
+
+    @PostMapping("/{id}/variants/{sku}/submit")
+    public ResponseEntity<ProductResponse> submitSkuForReview(@PathVariable UUID id, @PathVariable String sku) {
+        try {
+            return ResponseEntity.ok(toResponse(lifecycleService.submitSkuForReview(id, sku)));
+        } catch (ResourceNotFoundException missing) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, missing.getMessage());
+        } catch (DomainException invalid) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, invalid.getMessage());
+        }
     }
 
     @GetMapping("/{id}")
@@ -289,7 +309,8 @@ public class ProductEnrichmentController {
                         v.getDimensions(),
                         v.getDigitalAssets(),
                         v.getAvailabilityStatus(),
-                        v.isActive()
+                        v.isActive(),
+                        v.getLifecycleState()
                 ))
                 .toList();
 

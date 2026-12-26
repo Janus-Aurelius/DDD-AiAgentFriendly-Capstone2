@@ -8,6 +8,7 @@ import com.retail.pim.catalog.domain.model.ProductFamily;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -35,7 +36,7 @@ class AdministrativeHoldControllerTest {
     void setUp() {
         holdUseCase = mock(FamilyHoldUseCase.class);
         AdministrativeHoldController controller = new AdministrativeHoldController(holdUseCase);
-        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new CatalogWriteConflictHandler()).build();
         objectMapper = new ObjectMapper();
     }
 
@@ -94,5 +95,19 @@ class AdministrativeHoldControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray())
                 .andExpect(jsonPath("$.length()").value(2));
+    }
+
+    @Test
+    void returnsConflictWhenFamilyWriteLosesTheRace() throws Exception {
+        when(holdUseCase.applyHold(familyId, "LEGAL", 1L))
+                .thenThrow(new OptimisticLockingFailureException("database details"));
+        mockMvc.perform(post("/api/v1/catalog/families/{id}/holds", familyId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("If-Match", "1")
+                        .content("{\"reason\":\"LEGAL\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.detail").value(
+                        "The product changed during this operation. Reload it before submitting a new command."));
     }
 }

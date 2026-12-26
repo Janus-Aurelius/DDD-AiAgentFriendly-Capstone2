@@ -107,7 +107,9 @@ class CompliancePublishGateTest {
                 null,         // outbox publisher optional
                 null,         // mock event publisher
                 publishGate,  // wire the hard gate
-                null          // compliance policy optional in unit test
+                null,         // compliance policy optional in unit test
+                null,         // no SKU review command in this fixture
+                Optional.empty()
         );
     }
 

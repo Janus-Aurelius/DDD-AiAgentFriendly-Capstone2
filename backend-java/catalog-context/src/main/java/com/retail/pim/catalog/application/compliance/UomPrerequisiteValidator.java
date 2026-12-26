@@ -38,6 +38,13 @@ public class UomPrerequisiteValidator {
      * Asserts that all mandatory logistics and UOM prerequisites are satisfied.
      * Throws DomainException with comprehensive diagnostics if any prerequisite is violated.
      */
+    public void validateReviewPrerequisites(Variant variant) {
+        validatePrerequisites(variant);
+        if (!variant.getGtin().trim().matches("[0-9]{12}")) {
+            throw new DomainException(String.format("SKU [%s] requires GTIN-12 for review", variant.getSku()));
+        }
+    }
+
     public void validatePrerequisites(Variant variant) {
         if (variant == null) {
             throw new DomainException("Variant cannot be null for UOM prerequisite validation");

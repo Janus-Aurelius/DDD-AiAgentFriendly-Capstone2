@@ -1,0 +1,89 @@
+{
+  "purpose": "Synthetic acceptance inputs for the course scope and field authority reviews",
+  "schemas": [
+    {
+      "categoryId": "drinkware",
+      "schemaVersion": 1,
+      "protectedAttribute": {
+        "id": "capacity",
+        "type": "integer",
+        "unit": "mL",
+        "minimum": 1,
+        "required": true
+      }
+    },
+    {
+      "categoryId": "desk-lamps",
+      "schemaVersion": 1,
+      "protectedAttribute": {
+        "id": "ratedPower",
+        "type": "integer",
+        "unit": "W",
+        "minimum": 1,
+        "required": true
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "drinkware-proposal",
+      "target": "DEMO-BTL-750",
+      "baseRevision": 2,
+      "categoryId": "drinkware",
+      "schemaVersion": 1,
+      "attributeId": "capacity",
+      "value": 750,
+      "unit": "mL",
+      "evidenceRef": "synthetic:supplier-bottle-spec",
+      "expected": "pending authorized review"
+    },
+    {
+      "id": "second-category-reuse",
+      "target": "DEMO-LAMP-012",
+      "baseRevision": 1,
+      "categoryId": "desk-lamps",
+      "schemaVersion": 1,
+      "attributeId": "ratedPower",
+      "value": 12,
+      "unit": "W",
+      "evidenceRef": "synthetic:supplier-lamp-spec",
+      "expected": "pending authorized review"
+    },
+    {
+      "id": "cross-category-attribute",
+      "basedOn": "second-category-reuse",
+      "override": {"attributeId": "capacity", "value": 750, "unit": "mL"},
+      "expected": "reject attribute outside the target schema"
+    },
+    {
+      "id": "unit-mismatch",
+      "basedOn": "drinkware-proposal",
+      "override": {"unit": "W"},
+      "expected": "reject unit outside the target attribute definition"
+    },
+    {
+      "id": "missing-evidence",
+      "basedOn": "drinkware-proposal",
+      "override": {"evidenceRef": null},
+      "expected": "reject unsupported protected-field proposal"
+    },
+    {
+      "id": "stale-target",
+      "basedOn": "drinkware-proposal",
+      "override": {"baseRevision": 1},
+      "expected": "reject stale target without changing canonical state"
+    },
+    {
+      "id": "agent-approval",
+      "basedOn": "drinkware-proposal",
+      "attempt": "approve as agent",
+      "expected": "deny approval and leave proposal pending"
+    },
+    {
+      "id": "agent-release",
+      "basedOn": "drinkware-proposal",
+      "attempt": "release as agent",
+      "expected": "deny release and preserve the current published snapshot"
+    }
+  ]
+}
