@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-@SpringBootTest(classes = PimApplication.class)
+@SpringBootTest(classes = PimTestConfiguration.class)
 @ActiveProfiles("standalone")
 class PimApplicationContextTest {
 
@@ -33,7 +33,7 @@ class PimApplicationContextTest {
     private ComplianceRuleRepository complianceRuleRepository;
 
     @Test
-    @DisplayName("PimApplication should boot cleanly under standalone H2 profile and wire all primary beans")
+    @DisplayName("Full test context should boot cleanly under standalone H2 profile and wire all primary beans")
     void contextLoadsUnderStandaloneProfile() {
         assertNotNull(applicationContext);
         assertInstanceOf(PostgresComplianceReportRepository.class, complianceReportRepository);

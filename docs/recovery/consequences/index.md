@@ -1,0 +1,180 @@
+# PIM recovery consequences index
+
+Use the [master tracker](../remediation-tracker.md) for task status, priority, dependencies and approvals. Use this index to track effects of each task on PIM and the agent, carry open issues forward and consolidate them before recovery acceptance.
+
+## Recording and resolving consequences
+
+- Start with the task's proposed solution. Confirm prerequisites and any required approval in the task record before proceeding.
+- For each task worked, record expected effects and observed outcomes for each system. At shared boundaries, check reachability, payloads, permissions, visibility, IDs, versions, errors and fallback behavior where applicable. Mark an unaffected side explicitly after review and link the supporting evidence.
+- For each open consequence or unexpected error, record the responsible role, follow-up task or decision, and the check required to close it. Record checks that passed, failed or were skipped in the linked implementation record. Keep unresolved items visible across milestones and reconcile them before REC-BASE-011 acceptance.
+- **Pending assessment** means this index has no impact review for the task yet. It carries no implication about implementation status or applicability.
+
+## Recorded consequences
+
+### REC-SEC-001
+
+The [approved decision](../tasks/m0.md#rec-sec-001) selects Option A, with the PIM lead operating the isolated synthetic lab and an empty human business HTTP allowlist. The effects below describe the target boundary.
+
+| Area | Expected effect | Owner and follow-up | Evidence or closure criteria |
+| --- | --- | --- | --- |
+| PIM access | Business HTTP is unavailable to the agent and to manual smoke clients under the default recovery profiles. Human verification uses isolated fixtures. Any manual business HTTP access requires a separately approved method and path. | PIM lead · [REC-SEC-002](../tasks/m1.md#rec-sec-002) | Packaged fixture checks passed. Business routes, including the SKU route, were absent and the recovery runtime registered no JPA repositories. |
+| PIM background work and dependencies | Deferred routes and workers, simulated dispatch and unnecessary dependency listeners remain off in the recovery profile. Unknown storefront state cannot produce an available result. | PIM lead · [REC-SEC-002](../tasks/m1.md#rec-sec-002) | The recovery worker checks and failed database startup check passed. Compose configuration validation passed. Isolated Compose reachability passed. |
+| AI integration | Use a pinned synthetic client fixture. Live SKU lookups, Taxonomy reads and mutation tools are outside the approved boundary. Access changes affect reachability. The decision adds no API or tool payload, ID, version or error-code changes. | AI integration lead · joint review with PIM in [REC-SEC-002](../tasks/m1.md#rec-sec-002) | Open. Pin the fixture or consumer and verify published, withheld, unknown and unavailable outcomes. For disabled or unreachable PIM, report unavailable, suppress cached product details and avoid fallback to another PIM route. A live demo requires a separate owner decision and joint review. |
+
+### REC-SEC-002
+
+| Area | Expected effect | Owner and follow-up | Evidence or closure criteria |
+| --- | --- | --- | --- |
+| PIM runtime | Recovery startup exposes limited local health metadata, with business HTTP and background integrations gated. Existing persistence tests need isolated full-context assembly. | PIM lead · [REC-SEC-002 evidence](../tasks/m1.md#rec-sec-002) | Passed packaged profiles, direct Catalog rejection, dependency failure, restart and seven PostgreSQL 16 cases. Isolated Compose reachability passed. |
+| AI integration | Live PIM access stays disabled in recovery. Agent work uses a pinned synthetic fixture and treats the live backend as unavailable. | AI integration lead · joint review with PIM | Provider route absence verified. At agent revision ac0894c, a fixture probe found route-absent HTTP 404 reported as NOT_FOUND. Connection failure reported UNAVAILABLE. The probe found no stale product details or route fallback. Open with the AI integration lead. Use explicit recovery or fixture context to distinguish a disabled backend from an enabled synthetic lookup. Rerun the pinned cases and capture tool results and requests. Close when disabled and unreachable return UNAVAILABLE, an enabled unknown SKU returns NOT_FOUND, and unavailable results expose no cached fields or fallback calls. [Fixture cases](../tasks/m1.md#rec-sec-002) |
+
+### REC-BASE-003
+
+| Area | Expected effect | Owner and follow-up | Evidence or closure criteria |
+| --- | --- | --- | --- |
+| PIM compatibility and rollback | Versioned additive upgrades preserve legacy identities and pending records. Keep a pre-change backup and restore to an isolated copy on failure. Missing retained-data and consumer manifests limit the decision to synthetic fixtures. | PIM lead · [REC-DATA-003](../tasks/m1.md#rec-data-003) | Open. Compare fresh and upgraded PostgreSQL 16 schemas, rerun the upgrade, inject an interruption and reconcile restored IDs, holds, checksums and pending outbox records. |
+| AI integration | Consumers use pinned synthetic expectations for IDs, versions, visibility, error behavior and unavailable PIM. Live PIM access remains disabled. | AI integration lead · joint review with PIM | Open. Verify affected fixture expectations during downstream contract work and document consumers before any proposed live compatibility window. |
+
+[DEC-07 decision](../tasks/m0.md#rec-base-003)
+
+### REC-DATA-003
+
+The owner replaced the upgrade and restore prerequisite with fresh PostgreSQL 16 boot verification for the disposable lab. The fresh-boot gate passed.
+
+| Area | Expected effect | Owner and follow-up | Evidence or closure criteria |
+| --- | --- | --- | --- |
+| PIM | Keep existing SQL initialization for the empty PostgreSQL lab. Retained-data adoption would require a separate decision. | PIM lead · [Migration plan](../tasks/m1.md#rec-data-003) | Passed fresh SQL install, mapped schema validation, seeded rule read and packaged PostgreSQL readiness. Live Compose startup remains unverified. |
+| AI integration | Preserve IDs, versions, visibility and errors for legacy reads in synthetic fixtures. Live agent access stays disabled. | AI integration lead · joint review | Open. Check pinned consumer fixture expectations for affected reads. |
+
+### REC-BASE-012
+
+| Area | Effect | Owner and follow-up | Evidence or closure criteria |
+| --- | --- | --- | --- |
+| PIM and AI scope | The supplied English v0.2 proposal anchors the course scope review. Exact obligations from the missing charter source remain unverified. The AI runtime and live access require their own decisions. | PIM owner and supervisor · [REC-BASE-002](../tasks/m0.md#rec-base-002). AI integration lead reviews shared scope. | Owner source choice recorded and file fingerprint matched. Open for explicit disposition of historical obligations and approval of demonstration and evaluation scope. |
+
+### REC-BASE-002
+
+| Area | Expected effect | Owner and follow-up | Evidence or closure criteria |
+| --- | --- | --- | --- |
+| PIM and agent scope | Drinkware is a demonstration fixture. Category schemas define typed attributes and applicable units, while shared PIM models and contracts remain category-independent. Agent integration stays fixture-only pending its separate gate. | PIM owner and supervisor with AI integration review · [DEC-01 scope selection](../tasks/m0.md#rec-base-002) | Owner selected one synthetic Vietnam online channel and one durable projection. Open for supervisor concurrence on historical deferrals and AI review. Verify schema reuse with a second synthetic category through the same discovery, validation and storage path. No second end-to-end journey is required. |
+
+### REC-BASE-004
+
+| Area | Expected effect | Owner and follow-up | Evidence or closure criteria |
+| --- | --- | --- | --- |
+| PIM and agent authority | Proposed local staging preserves source evidence. Versioned Taxonomy schemas drive validation. Catalog remains the canonical writer after authorized review. Agent confidence and supplier assertions confer no approval authority. | PIM owner and data steward with AI integration review · [DEC-02 preparation](../tasks/m0.md#rec-base-004) | PIM direction approved. After REC-BASE-002 concurrence, the data steward confirms field authority. The AI lead pins a fixture revision and reviews version, typed unit, evidence, visibility and denial expectations with PIM. Keep live access disabled. See [AI integration actions](../tasks/m0.md#rec-base-004). |
+
+## Task index
+
+### M0
+
+| Task | Title | Consequences |
+| --- | --- | --- |
+| [REC-BASE-001](../tasks/m0.md#rec-base-001) | Pin and compare the recovery baseline | Pending assessment |
+| [REC-BASE-002](../tasks/m0.md#rec-base-002) | Approve the recovery scope and historical obligations | [Owner selected scope, concurrence pending](#rec-base-002) |
+| [REC-BASE-003](../tasks/m0.md#rec-base-003) | Agree compatibility, data handling and rollback ownership | [Synthetic scope decided, rehearsal open](#rec-base-003) |
+| [REC-BASE-004](../tasks/m0.md#rec-base-004) | Pin domain ownership, field authority and intake boundary | [PIM approved, joint review pending](#rec-base-004) |
+| [REC-BASE-005](../tasks/m0.md#rec-base-005) | Decide family, SKU and release version semantics | Pending assessment |
+| [REC-BASE-006](../tasks/m0.md#rec-base-006) | Decide scoped holds, eligibility and recall ordering | Pending assessment |
+| [REC-BASE-007](../tasks/m0.md#rec-base-007) | Choose consumer, delivery guarantees and deployment shape | Pending assessment |
+| [REC-BASE-008](../tasks/m0.md#rec-base-008) | Choose agent runtime, steward interface and extension scope | Pending assessment |
+| [REC-BASE-009](../tasks/m0.md#rec-base-009) | Approve thesis evaluation protocol and acceptance thresholds | Pending assessment |
+| [REC-SEC-001](../tasks/m0.md#rec-sec-001) | Record and contain unsafe exposure during recovery | [Decision recorded, runtime checks open](#rec-sec-001) |
+| [REC-BASE-010](../tasks/m0.md#rec-base-010) | Trace enabled commands, workers and contract users | Pending assessment |
+| [REC-BASE-012](../tasks/m0.md#rec-base-012) | Recover the business baseline referenced by the project charter | [Owner selected v0.2 baseline](#rec-base-012) |
+
+### M1
+
+| Task | Title | Consequences |
+| --- | --- | --- |
+| [REC-OPS-001](../tasks/m1.md#rec-ops-001) | Make the isolated runtime and build reproducible | Pending assessment |
+| [REC-TEST-001](../tasks/m1.md#rec-test-001) | Require a real PostgreSQL CI verification lane | Pending assessment |
+| [REC-DATA-001](../tasks/m1.md#rec-data-001) | Restore saved Catalog families and variants without replaying commands | Pending assessment |
+| [REC-DATA-002](../tasks/m1.md#rec-data-002) | Round-trip typed attributes, legacy masks and child metadata | Pending assessment |
+| [REC-DATA-003](../tasks/m1.md#rec-data-003) | Establish additive schema upgrades and rollback rehearsal | [Fresh-boot gate satisfied](#rec-data-003) |
+| [REC-SEC-002](../tasks/m1.md#rec-sec-002) | Enforce internal-only or disabled recovery profile | [PIM verified, agent review pending](#rec-sec-002) |
+
+### M2
+
+| Task | Title | Consequences |
+| --- | --- | --- |
+| [REC-DATA-004](../tasks/m2.md#rec-data-004) | Measure Catalog write races and graph cost | Pending assessment |
+| [REC-DATA-005](../tasks/m2.md#rec-data-005) | Prevent lost aggregate updates and surface commit conflicts | Pending assessment |
+| [REC-DOM-001](../tasks/m2.md#rec-dom-001) | Guard family and SKU authoring and activation transitions | Pending assessment |
+| [REC-SEC-003](../tasks/m2.md#rec-sec-003) | Authenticate human and machine actors | Pending assessment |
+| [REC-SEC-004](../tasks/m2.md#rec-sec-004) | Enforce command permissions and attributable decisions | Pending assessment |
+| [REC-ARCH-001](../tasks/m2.md#rec-arch-001) | Replace private Catalog and Taxonomy reads with published ports | Pending assessment |
+| [REC-ARCH-002](../tasks/m2.md#rec-arch-002) | Enforce real module and schema ownership in CI | Pending assessment |
+| [REC-HOLD-001](../tasks/m2.md#rec-hold-001) | Persist hold reasons through placement and restoration | Pending assessment |
+| [REC-HOLD-002](../tasks/m2.md#rec-hold-002) | Identify scoped holds and authorize exact clearance | Pending assessment |
+| [REC-POL-001](../tasks/m2.md#rec-pol-001) | Evaluate one authoritative scoped policy for revisions and release | Pending assessment |
+| [REC-POL-002](../tasks/m2.md#rec-pol-002) | Invalidate stale clearance and recheck holds at release | Pending assessment |
+| [REC-TAX-002](../tasks/m2.md#rec-tax-002) | Maintain or deliberately restrict category hierarchy mutations | Pending assessment |
+| [REC-FIN-001](../tasks/m2.md#rec-fin-001) | Align active product-owned logistics and commercial attributes | Pending assessment |
+
+### M3
+
+| Task | Title | Consequences |
+| --- | --- | --- |
+| [REC-TAX-001](../tasks/m3.md#rec-tax-001) | Publish immutable category schemas and validate typed values | Pending assessment |
+| [REC-INT-001](../tasks/m3.md#rec-int-001) | Stage raw supplier evidence and quarantine invalid records | Pending assessment |
+| [REC-INT-002](../tasks/m3.md#rec-int-002) | Promote validated staged facts to a governed Catalog draft | Pending assessment |
+| [REC-AI-001](../tasks/m3.md#rec-ai-001) | Persist typed revision-bound proposals and evidence | Pending assessment |
+| [REC-AI-002](../tasks/m3.md#rec-ai-002) | Enforce protected-field precedence and attributable review | Pending assessment |
+| [REC-AI-003](../tasks/m3.md#rec-ai-003) | Make stale or repeated promotion conflict atomically | Pending assessment |
+| [REC-DOM-002](../tasks/m3.md#rec-dom-002) | Persist immutable releases and exact family/SKU history | Pending assessment |
+| [REC-EVT-001](../tasks/m3.md#rec-evt-001) | Specify public event facts, identity and ordering | Pending assessment |
+| [REC-EVT-002](../tasks/m3.md#rec-evt-002) | Commit release, restriction and covered event rows atomically | Pending assessment |
+| [REC-API-001](../tasks/m3.md#rec-api-001) | Reconcile enabled HTTP contracts and domain error responses | Pending assessment |
+| [REC-API-002](../tasks/m3.md#rec-api-002) | Expose scoped product, proposal and historical release discovery | Pending assessment |
+| [REC-TEST-002](../tasks/m3.md#rec-test-002) | Prove supplier-to-release through the governed API | Pending assessment |
+
+### M4
+
+| Task | Title | Consequences |
+| --- | --- | --- |
+| [REC-EVT-003](../tasks/m4.md#rec-evt-003) | Deliver outbox rows through one acknowledged recovery path | Pending assessment |
+| [REC-EVT-004](../tasks/m4.md#rec-evt-004) | Provision message routing and independent subscription identities | Pending assessment |
+| [REC-EVT-005](../tasks/m4.md#rec-evt-005) | Commit consumer receipt and effect together | Pending assessment |
+| [REC-READ-001](../tasks/m4.md#rec-read-001) | Persist one downstream projection or Bronze receipt with a cursor | Pending assessment |
+| [REC-READ-002](../tasks/m4.md#rec-read-002) | Rebuild downstream state and reconcile from a watermark | Pending assessment |
+| [REC-SAFE-001](../tasks/m4.md#rec-safe-001) | Prevent stale or unknown downstream eligibility from becoming available | Pending assessment |
+| [REC-OPS-002](../tasks/m4.md#rec-ops-002) | Expose readiness, lag, failed messages and bounded dependency behavior | Pending assessment |
+| [REC-OPS-003](../tasks/m4.md#rec-ops-003) | Rehearse deployment, backup restore and read-side recovery | Pending assessment |
+| [REC-TEST-003](../tasks/m4.md#rec-test-003) | Prove full delivery and recovery against PostgreSQL and Kafka | Pending assessment |
+
+### M5
+
+| Task | Title | Consequences |
+| --- | --- | --- |
+| [REC-UI-001](../tasks/m5.md#rec-ui-001) | Demonstrate one steward journey using the approved interface | Pending assessment |
+| [REC-AI-004](../tasks/m5.md#rec-ai-004) | Connect the approved external agent runtime when selected | Pending assessment |
+| [REC-TEST-004](../tasks/m5.md#rec-test-004) | Measure accepted lab workload and resource envelope | Pending assessment |
+| [REC-RES-001](../tasks/m5.md#rec-res-001) | Evaluate agent understanding and recovery with matched safeguards | Pending assessment |
+| [REC-RES-002](../tasks/m5.md#rec-res-002) | Compare human-only and AI-assisted steward outcomes | Pending assessment |
+| [REC-DATA-006](../tasks/m5.md#rec-data-006) | Cut over working data, contracts and retained release history safely | Pending assessment |
+| [REC-MAINT-001](../tasks/m5.md#rec-maint-001) | Retire superseded relay, state and adapter paths after cutover | Pending assessment |
+| [REC-MAINT-002](../tasks/m5.md#rec-maint-002) | Align onboarding and historical progress references with verified behavior | Pending assessment |
+| [REC-SEC-005](../tasks/m5.md#rec-sec-005) | Verify safe exposure of the approved recovery slice | Pending assessment |
+| [REC-BASE-011](../tasks/m5.md#rec-base-011) | Accept resumption of normal feature development | Pending assessment |
+
+### M6
+
+| Task | Title | Consequences |
+| --- | --- | --- |
+| [REC-SAFE-002](../tasks/m6.md#rec-safe-002) | Deliver retained recall QoS and external PONR interoperability | Pending assessment |
+| [REC-BND-001](../tasks/m6.md#rec-bnd-001) | Repair bundle cascade SQL and bound parent updates | Pending assessment |
+| [REC-SAFE-003](../tasks/m6.md#rec-safe-003) | Enforce authoritative bundle masking and optional cache hydration | Pending assessment |
+| [REC-CHAN-001](../tasks/m6.md#rec-chan-001) | Bind marketplace feedback to exact submitted release and channel | Pending assessment |
+| [REC-CHAN-002](../tasks/m6.md#rec-chan-002) | Integrate external price and stock into durable readiness | Pending assessment |
+| [REC-CHAN-003](../tasks/m6.md#rec-chan-003) | Make embargo, outbound delivery and cache invalidation durable | Pending assessment |
+| [REC-DAM-001](../tasks/m6.md#rec-dam-001) | Restore asset identity and license state across storage and scans | Pending assessment |
+| [REC-DAM-002](../tasks/m6.md#rec-dam-002) | Carry stable licensed asset IDs into Catalog release and expiry | Pending assessment |
+| [REC-DAM-003](../tasks/m6.md#rec-dam-003) | Align binary storage and truthful rendition processing | Pending assessment |
+| [REC-LOC-001](../tasks/m6.md#rec-loc-001) | Restore regional items and release one locale override reliably | Pending assessment |
+| [REC-FIN-002](../tasks/m6.md#rec-fin-002) | Verify temporal financial and logistics history under concurrency | Pending assessment |
+| [REC-REL-001](../tasks/m6.md#rec-rel-001) | Define and add approved merchandising relationships | Pending assessment |
+| [REC-ANL-001](../tasks/m6.md#rec-anl-001) | Add independent Bronze ingestion for an approved additional analytics consumer | Pending assessment |
+| [REC-ANL-002](../tasks/m6.md#rec-anl-002) | Assess larger analytics, search and deployment only against measured needs | Pending assessment |
+| [REC-INT-003](../tasks/m6.md#rec-int-003) | Version and review reusable supplier mappings if retained | Pending assessment |
+| [REC-ANL-003](../tasks/m6.md#rec-anl-003) | Validate forecasting and decision support if retained | Pending assessment |

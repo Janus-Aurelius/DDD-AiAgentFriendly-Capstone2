@@ -1,22 +1,38 @@
 package com.retail.pim.bootstrap;
 
-import org.springframework.boot.SpringApplication;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
-import org.springframework.scheduling.annotation.EnableScheduling;
+import java.net.InetAddress;
 
-/**
- * PIM Modular Monolith Application Bootstrap.
- * Single deployable runtime hosting hexagonal contexts.
- */
-@SpringBootApplication(scanBasePackages = "com.retail.pim")
-@EntityScan(basePackages = "com.retail.pim")
-@EnableJpaRepositories(basePackages = "com.retail.pim")
-@EnableScheduling
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.SpringBootConfiguration;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration;
+import org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration;
+import org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration;
+import org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration;
+import org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration;
+import org.springframework.boot.web.server.ConfigurableWebServerFactory;
+import org.springframework.boot.web.server.WebServerFactoryCustomizer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+
+@SpringBootConfiguration
+@EnableAutoConfiguration(exclude = {
+        HibernateJpaAutoConfiguration.class,
+        JpaRepositoriesAutoConfiguration.class,
+        KafkaAutoConfiguration.class,
+        RedisAutoConfiguration.class,
+        RedisRepositoriesAutoConfiguration.class
+})
+// Recovery opts in to its health endpoint without discovering business components.
+@Import(RecoveryHealth.class)
 public class PimApplication {
 
     public static void main(String[] args) {
         SpringApplication.run(PimApplication.class, args);
+    }
+
+    @Bean
+    WebServerFactoryCustomizer<ConfigurableWebServerFactory> recoveryListener() {
+        return factory -> factory.setAddress(InetAddress.getLoopbackAddress());
     }
 }

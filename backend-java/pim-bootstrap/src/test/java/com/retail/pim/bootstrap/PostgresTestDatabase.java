@@ -23,7 +23,7 @@ record PostgresTestDatabase(String name, PGSimpleDataSource maintenance, PGSimpl
     static final String LIFECYCLE_SCHEMA = "03-lifecycle-resilience.sql";
 
     ConfigurableApplicationContext startApplication() {
-        return new SpringApplicationBuilder(PimApplication.class)
+        return new SpringApplicationBuilder(PimTestConfiguration.class)
                 .web(WebApplicationType.NONE)
                 .initializers(context -> {
                     TestPropertyValues.of(Map.of(
