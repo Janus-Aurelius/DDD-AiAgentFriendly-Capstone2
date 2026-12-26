@@ -105,7 +105,8 @@ An enterprise-grade Product Information Management (PIM) platform built with **D
 │   └── db-init/
 │       ├── 01-create-schemas.sql         # Creates domain DB schemas
 │       ├── 02-enable-jsonb.sql           # Postgres JSONB, Outbox & Closure Table DDL
-│       └── 03-lifecycle-resilience.sql   # Context outboxes, FSM states, review queue & temporal tables
+│       ├── 03-lifecycle-resilience.sql   # Context outboxes, FSM states, review queue & temporal tables
+│       └── 04-optional-commercial-observations.sql
 │
 └── docs/
     ├── context-map.md                    # Progressive-discovery knowledge & bounded-context map
@@ -148,7 +149,7 @@ mvn -f backend-java/pom.xml -B clean verify
 docker compose -f infra/docker-compose.yml config --quiet
 ```
 
-For a PostgreSQL startup check, provision a disposable PostgreSQL 16 database on loopback and apply `infra/db-init/01-create-schemas.sql`, `02-enable-jsonb.sql`, and `03-lifecycle-resilience.sql` in that order. Set `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` for the fixture database. The `prod` profile selects PostgreSQL.
+For a PostgreSQL startup check, provision a disposable PostgreSQL 16 database on loopback and apply `infra/db-init/01-create-schemas.sql`, `02-enable-jsonb.sql`, `03-lifecycle-resilience.sql`, and `04-optional-commercial-observations.sql` in that order. Set `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` for the fixture database. The `prod` profile selects PostgreSQL.
 
 ```bash
 DB_HOST=127.0.0.1 java -jar backend-java/pim-bootstrap/target/pim-bootstrap-1.0.0-SNAPSHOT.jar \

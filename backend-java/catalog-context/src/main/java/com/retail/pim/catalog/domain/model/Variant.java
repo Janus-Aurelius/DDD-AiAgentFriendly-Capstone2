@@ -74,14 +74,15 @@ public class Variant extends Entity<UUID> {
         if (name == null || name.trim().isEmpty()) {
             throw new DomainException("Variant name cannot be empty");
         }
-        if (price == null || price.compareTo(BigDecimal.ZERO) < 0) {
+        if (price != null && price.signum() < 0) {
             throw new DomainException("Variant price must be non-negative");
         }
 
         this.sku = sku.trim().toUpperCase(java.util.Locale.ROOT);
         this.name = name.trim();
         this.price = price;
-        this.currency = (currency != null && !currency.trim().isEmpty()) ? currency.trim().toUpperCase() : "USD";
+        this.currency = currency == null || currency.isBlank() ? (price == null ? null : "USD")
+                : currency.trim().toUpperCase(java.util.Locale.ROOT);
         this.dimensions = dimensions;
         if (attributes != null) {
             this.attributes.putAll(attributes);

@@ -94,6 +94,34 @@ The revised owner direction adds complete governed lifecycle coverage, one minim
 | Holds, publication and recall | Exact hold clearance preserves independent restrictions. Release requires current scoped evidence. The lab emits committed restriction facts; external urgent alerts and PONR are fixture-only. | Compliance/product owner and PIM lead · [DEC-04 approval](../tasks/m0.md#rec-base-006) | Decision complete. Verify two-hold clearance, policy-only invalidation, real transaction races and replay when the assigned tasks are eligible. |
 | AI and consumer visibility | Withhold details when current scope or eligibility is unknown. Agent fixture has no authority to publish or clear holds. | AI integration lead with PIM review | Open. Pin withheld, unavailable and stale result cases and verify no cached details, stale resurrection or route fallback. |
 
+### REC-FIN-001
+
+| Area | Effect | Owner and follow-up | Evidence or closure criteria |
+| --- | --- | --- | --- |
+| Catalog authoring | Missing ERP price/currency does not block authoring or activation. Stored observations stay readable. Submission requires an effective EACH record and positive dimensions. | PIM lead · [REC-FIN-001](../tasks/m2.md#rec-fin-001) | Verified nullable observations, preservation of stored values and currently effective logistics on PostgreSQL 16. Clients supplying an observation must supply both value and currency. |
+| Agent integration | Current read-only tool still exposes no selling price. Future proposed fields must distinguish typed product facts from external price or stock observations. | AI integration lead with PIM | Keep live access gated. Review future field proposals and client null handling with the relevant API work. |
+
+### REC-BASE-007
+
+| Area | Proposed consequence and action |
+| --- | --- |
+| PIM delivery | One acknowledged poller and one durable relational channel projection. Preserve per-context outboxes and reconcile via the same sender. Verify broker outage, duplicates, ordering and rebuild with PostgreSQL and Kafka after approval. |
+| Agent and analytics | Channel state is derived and can lag. Agent fixtures must surface stale or unavailable results. Forecasting retains a separate analytics gate. [DEC-05 brief](../tasks/m0.md#rec-base-007) |
+
+### REC-BASE-008
+
+| Area | Proposed consequence and action |
+| --- | --- |
+| Agent runtime | The separate Spring AI service becomes the gated live lab runtime. Resolve REC-SEC-002 unavailable handling and pin consumer, provider and model revisions before the live run. |
+| PIM and steward authority | Thin HTTP tools operate within approved permissions. Canonical approval and release stay in PIM; live asset and locale extensions stay gated. [DEC-06 brief](../tasks/m0.md#rec-base-008) |
+
+### REC-EVT-001
+
+| Area | Effect and next check |
+| --- | --- |
+| PIM and channel projection | Draft v1 facts preserve family ordering, exact release membership and independent restriction identity. Unknown versions, conflicts and gaps need replay or a trusted checkpoint before availability. Candidate schema fixtures passed. Runtime compatibility, ordering and delivery remain open. [Event task](../tasks/m3.md#rec-evt-001) |
+| Agent | The event stream carries no supplier evidence or additional agent authority. Derived state remains subject to freshness and PIM visibility rules. Review the candidate with the downstream consumer before adoption. |
+
 ## Task index
 
 ### M0
@@ -103,11 +131,11 @@ The revised owner direction adds complete governed lifecycle coverage, one minim
 | [REC-BASE-001](../tasks/m0.md#rec-base-001) | Pin and compare the recovery baseline | Pending assessment |
 | [REC-BASE-002](../tasks/m0.md#rec-base-002) | Approve the recovery scope and historical obligations | [DEC-01 complete](#rec-base-002) |
 | [REC-BASE-003](../tasks/m0.md#rec-base-003) | Agree compatibility, data handling and rollback ownership | [Disposable lab scope decided](#rec-base-003) |
-| [REC-BASE-004](../tasks/m0.md#rec-base-004) | Pin domain ownership, field authority and intake boundary | [PIM approved, joint review pending](#rec-base-004) |
+| [REC-BASE-004](../tasks/m0.md#rec-base-004) | Pin domain ownership, field authority and intake boundary | [DEC-02 approved](#rec-base-004) |
 | [REC-BASE-005](../tasks/m0.md#rec-base-005) | Decide family, SKU and release version semantics | [Version semantics approved](#rec-base-005) |
 | [REC-BASE-006](../tasks/m0.md#rec-base-006) | Decide scoped holds, eligibility and recall ordering | [DEC-04 approved, implementation gated](#rec-base-006) |
-| [REC-BASE-007](../tasks/m0.md#rec-base-007) | Choose consumer, delivery guarantees and deployment shape | Pending assessment |
-| [REC-BASE-008](../tasks/m0.md#rec-base-008) | Choose agent runtime, steward interface and extension scope | Pending assessment |
+| [REC-BASE-007](../tasks/m0.md#rec-base-007) | Choose consumer, delivery guarantees and deployment shape | [DEC-05 approved](#rec-base-007) |
+| [REC-BASE-008](../tasks/m0.md#rec-base-008) | Choose agent runtime, steward interface and extension scope | [DEC-06 approved](#rec-base-008) |
 | [REC-BASE-009](../tasks/m0.md#rec-base-009) | Approve thesis evaluation protocol and acceptance thresholds | Pending assessment |
 | [REC-SEC-001](../tasks/m0.md#rec-sec-001) | Record and contain unsafe exposure during recovery | [Decision recorded, runtime checks open](#rec-sec-001) |
 | [REC-BASE-010](../tasks/m0.md#rec-base-010) | Trace enabled commands, workers and contract users | Pending assessment |
@@ -140,7 +168,7 @@ The revised owner direction adds complete governed lifecycle coverage, one minim
 | [REC-POL-001](../tasks/m2.md#rec-pol-001) | Evaluate one authoritative scoped policy for revisions and release | Pending assessment |
 | [REC-POL-002](../tasks/m2.md#rec-pol-002) | Invalidate stale clearance and recheck holds at release | Pending assessment |
 | [REC-TAX-002](../tasks/m2.md#rec-tax-002) | Maintain or deliberately restrict category hierarchy mutations | Pending assessment |
-| [REC-FIN-001](../tasks/m2.md#rec-fin-001) | Align active product-owned logistics and commercial attributes | Pending assessment |
+| [REC-FIN-001](../tasks/m2.md#rec-fin-001) | Align active product-owned logistics and commercial attributes | [Ownership repair verified](#rec-fin-001) |
 
 ### M3
 
@@ -153,7 +181,7 @@ The revised owner direction adds complete governed lifecycle coverage, one minim
 | [REC-AI-002](../tasks/m3.md#rec-ai-002) | Enforce protected-field precedence and attributable review | Pending assessment |
 | [REC-AI-003](../tasks/m3.md#rec-ai-003) | Make stale or repeated promotion conflict atomically | Pending assessment |
 | [REC-DOM-002](../tasks/m3.md#rec-dom-002) | Persist immutable releases and exact family/SKU history | Pending assessment |
-| [REC-EVT-001](../tasks/m3.md#rec-evt-001) | Specify public event facts, identity and ordering | Pending assessment |
+| [REC-EVT-001](../tasks/m3.md#rec-evt-001) | Specify public event facts, identity and ordering | [Candidate schema validated](#rec-evt-001) |
 | [REC-EVT-002](../tasks/m3.md#rec-evt-002) | Commit release, restriction and covered event rows atomically | Pending assessment |
 | [REC-API-001](../tasks/m3.md#rec-api-001) | Reconcile enabled HTTP contracts and domain error responses | Pending assessment |
 | [REC-API-002](../tasks/m3.md#rec-api-002) | Expose scoped product, proposal and historical release discovery | Pending assessment |

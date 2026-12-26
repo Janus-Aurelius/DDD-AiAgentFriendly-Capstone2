@@ -8,6 +8,7 @@ import com.retail.pim.shared.exceptions.DomainException;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -39,13 +40,14 @@ public class UomPrerequisiteValidator {
      * Throws DomainException with comprehensive diagnostics if any prerequisite is violated.
      */
     public void validateReviewPrerequisites(Variant variant) {
-        validatePrerequisites(variant);
-        if (!variant.getGtin().trim().matches("[0-9]{12}")) {
-            throw new DomainException(String.format("SKU [%s] requires GTIN-12 for review", variant.getSku()));
-        }
+        validatePrerequisites(variant, true);
     }
 
     public void validatePrerequisites(Variant variant) {
+        validatePrerequisites(variant, false);
+    }
+
+    private void validatePrerequisites(Variant variant, boolean forReview) {
         if (variant == null) {
             throw new DomainException("Variant cannot be null for UOM prerequisite validation");
         }
@@ -59,6 +61,8 @@ public class UomPrerequisiteValidator {
         } else if (!GTIN_PATTERN.matcher(gtin.trim()).matches()) {
             errors.add(String.format("SKU [%s] has invalid GTIN barcode [%s]: Must be 12 to 14 numeric digits",
                     variant.getSku(), gtin));
+        } else if (forReview && gtin.trim().length() != 12) {
+            errors.add(String.format("SKU [%s] requires GTIN-12 for review", variant.getSku()));
         }
 
         // 2. Physical Variant Dimensions Verification
@@ -81,9 +85,9 @@ public class UomPrerequisiteValidator {
         }
 
         // 3. Base UOM Tier ("EACH") Existence Check
-        Optional<FinancialAttributeHistory> baseUomRecord = financialAuditRepository.findCurrentActive(
-                variant.getSku(), BASE_UOM_TIER
-        );
+        Optional<FinancialAttributeHistory> baseUomRecord = forReview
+                ? financialAuditRepository.findHistoricalSnapshot(variant.getSku(), BASE_UOM_TIER, Instant.now())
+                : financialAuditRepository.findCurrentActive(variant.getSku(), BASE_UOM_TIER);
         if (baseUomRecord.isEmpty()) {
             errors.add(String.format("SKU [%s] lacks mandatory Base UOM tier [%s] in temporal financial registry",
                     variant.getSku(), BASE_UOM_TIER));

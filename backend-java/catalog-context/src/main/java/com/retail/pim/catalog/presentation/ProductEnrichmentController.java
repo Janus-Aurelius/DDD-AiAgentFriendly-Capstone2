@@ -229,6 +229,7 @@ public class ProductEnrichmentController {
             @PathVariable UUID id,
             @RequestBody AddVariantRequest request) {
 
+        validateCommercialObservation(request);
         Dimensions dims = null;
         if (request.length() != null && request.width() != null &&
             request.height() != null && request.weight() != null) {
@@ -264,6 +265,16 @@ public class ProductEnrichmentController {
 
         ProductFamily updated = lifecycleService.addVariant(id, variant);
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(updated));
+    }
+
+    private void validateCommercialObservation(AddVariantRequest request) {
+        boolean hasCurrency = request.currency() != null && !request.currency().isBlank();
+        if ((request.price() != null) != hasCurrency
+                || (hasCurrency && (!request.currency().trim().matches("[A-Za-z]{3}")
+                || request.price().signum() < 0))) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
+                    "Supply both a non-negative observed price and a three-letter currency, or omit both");
+        }
     }
 
     @PostMapping("/{id}/variants/{sku}/submit")

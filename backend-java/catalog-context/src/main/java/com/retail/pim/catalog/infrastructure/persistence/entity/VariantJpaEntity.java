@@ -51,10 +51,10 @@ public class VariantJpaEntity {
     @Column(name = "name", nullable = false, length = 255)
     private String name;
 
-    @Column(name = "price", nullable = false, precision = 12, scale = 2)
+    @Column(name = "price", precision = 12, scale = 2)
     private BigDecimal price;
 
-    @Column(name = "currency", nullable = false, length = 3)
+    @Column(name = "currency", length = 3)
     private String currency = "USD";
 
     @Convert(converter = JsonbConverters.DimensionsConverter.class)

@@ -378,7 +378,6 @@ components:
       required:
         - sku
         - name
-        - price
       properties:
         sku:
           type: string
@@ -389,9 +388,12 @@ components:
         price:
           type: number
           format: double
+          nullable: true
+          description: Optional commercial observation. Supply currency when a price is supplied.
           example: 1299.99
         currency:
           type: string
+          nullable: true
           example: "USD"
         dimensions:
           $ref: '#/components/schemas/DimensionsDto'
@@ -475,8 +477,10 @@ components:
           type: string
         price:
           type: number
+          nullable: true
         currency:
           type: string
+          nullable: true
         dimensions:
           $ref: '#/components/schemas/DimensionsDto'
         attributes:

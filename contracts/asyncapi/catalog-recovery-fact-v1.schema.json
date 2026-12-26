@@ -1,0 +1,275 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Proposed Catalog recovery fact v1",
+  "description": "Synthetic recovery contract candidate. Kafka key is familyId. Facts are emitted only after the owning transaction and outbox row commit.",
+  "type": "object",
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "type": {
+      "enum": [
+        "ReleasePublished",
+        "RestrictionChanged",
+        "SkuRetired"
+      ]
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "familyId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "correlationId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "data": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "eventId",
+    "type",
+    "schemaVersion",
+    "occurredAt",
+    "familyId",
+    "sequence",
+    "data"
+  ],
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "properties": {
+        "type": {
+          "const": "ReleasePublished"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "scope": {
+              "$ref": "#/definitions/scope"
+            },
+            "releaseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "releaseVersion": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "skus": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "skuId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "sku": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "contentRevision": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "skuId",
+                  "sku",
+                  "contentRevision"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "scope",
+            "releaseId",
+            "releaseVersion",
+            "skus"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "RestrictionChanged"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "scope": {
+              "$ref": "#/definitions/scope"
+            },
+            "holdId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "holdVersion": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "skuId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "state": {
+              "enum": [
+                "WITHHELD",
+                "RECHECK_REQUIRED"
+              ]
+            }
+          },
+          "required": [
+            "scope",
+            "holdId",
+            "holdVersion",
+            "state"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "SkuRetired"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "scope": {
+              "$ref": "#/definitions/scope"
+            },
+            "skuId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "scope",
+            "skuId"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  ],
+  "definitions": {
+    "scope": {
+      "type": "object",
+      "properties": {
+        "market": {
+          "type": "string",
+          "minLength": 1
+        },
+        "channel": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "market",
+        "channel"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "examples": [
+    {
+      "eventId": "10000000-0000-4000-8000-000000000011",
+      "type": "ReleasePublished",
+      "schemaVersion": 1,
+      "occurredAt": "2026-12-26T12:00:01Z",
+      "familyId": "10000000-0000-4000-8000-000000000001",
+      "sequence": 1,
+      "correlationId": "10000000-0000-4000-8000-000000000002",
+      "data": {
+        "scope": {
+          "market": "VN",
+          "channel": "ONLINE"
+        },
+        "releaseId": "10000000-0000-4000-8000-000000000003",
+        "releaseVersion": 1,
+        "skus": [
+          {
+            "skuId": "10000000-0000-4000-8000-000000000005",
+            "sku": "LAB-BOTTLE",
+            "contentRevision": 2
+          }
+        ]
+      }
+    },
+    {
+      "eventId": "10000000-0000-4000-8000-000000000012",
+      "type": "RestrictionChanged",
+      "schemaVersion": 1,
+      "occurredAt": "2026-12-26T12:00:02Z",
+      "familyId": "10000000-0000-4000-8000-000000000001",
+      "sequence": 2,
+      "correlationId": "10000000-0000-4000-8000-000000000002",
+      "data": {
+        "scope": {
+          "market": "VN",
+          "channel": "ONLINE"
+        },
+        "holdId": "10000000-0000-4000-8000-000000000004",
+        "holdVersion": 1,
+        "skuId": "10000000-0000-4000-8000-000000000005",
+        "state": "WITHHELD"
+      }
+    },
+    {
+      "eventId": "10000000-0000-4000-8000-000000000013",
+      "type": "RestrictionChanged",
+      "schemaVersion": 1,
+      "occurredAt": "2026-12-26T12:00:03Z",
+      "familyId": "10000000-0000-4000-8000-000000000001",
+      "sequence": 3,
+      "correlationId": "10000000-0000-4000-8000-000000000002",
+      "data": {
+        "scope": {
+          "market": "VN",
+          "channel": "ONLINE"
+        },
+        "holdId": "10000000-0000-4000-8000-000000000004",
+        "holdVersion": 2,
+        "skuId": "10000000-0000-4000-8000-000000000005",
+        "state": "RECHECK_REQUIRED"
+      }
+    },
+    {
+      "eventId": "10000000-0000-4000-8000-000000000014",
+      "type": "SkuRetired",
+      "schemaVersion": 1,
+      "occurredAt": "2026-12-26T12:00:04Z",
+      "familyId": "10000000-0000-4000-8000-000000000001",
+      "sequence": 4,
+      "correlationId": "10000000-0000-4000-8000-000000000002",
+      "data": {
+        "scope": {
+          "market": "VN",
+          "channel": "ONLINE"
+        },
+        "skuId": "10000000-0000-4000-8000-000000000005"
+      }
+    }
+  ]
+}

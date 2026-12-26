@@ -42,7 +42,7 @@ class CatalogSkuAuthoringIT {
                 var root = "/api/v1/catalog/products/{id}/variants";
 
                 http.perform(post(root, id).contentType(MediaType.APPLICATION_JSON).content("""
-                        {"sku":"LAB-BOTTLE","name":"Bottle","price":1,"currency":"USD",
+                        {"sku":"LAB-BOTTLE","name":"Bottle",
                          "length":4,"width":4,"height":10,"weight":1,"gtin":"01234567890123",
                          "digitalAssets":[{"url":"https://example.invalid/bottle.png","type":"IMAGE","isPrimaryImage":true}]}
                         """)).andExpect(status().isCreated())
@@ -51,6 +51,21 @@ class CatalogSkuAuthoringIT {
                 var draft = products.findById(id).orElseThrow().getVariantBySku("LAB-BOTTLE");
                 assertThat(draft.getLifecycleState()).isEqualTo(VariantLifecycleState.SKU_DRAFT);
                 assertThat(draft.isActive()).isFalse();
+                assertThat(draft.getPrice()).isNull();
+                assertThat(draft.getCurrency()).isNull();
+                assertThat(draft.getDimensions().getWeight()).isEqualByComparingTo("1");
+
+                http.perform(post(root, id).contentType(MediaType.APPLICATION_JSON).content("""
+                        {"sku":"OBSERVED-SKU","name":"Observed","price":15.25,"currency":"vnd"}
+                        """)).andExpect(status().isCreated());
+                var observed = products.findById(id).orElseThrow().getVariantBySku("OBSERVED-SKU");
+                assertThat(observed.getPrice()).isEqualByComparingTo("15.25");
+                assertThat(observed.getCurrency()).isEqualTo("VND");
+                assertThat(observed.getDimensions()).isNull();
+
+                http.perform(post(root, id).contentType(MediaType.APPLICATION_JSON).content("""
+                        {"sku":"INCOMPLETE-OBSERVATION","name":"Incomplete","price":15.25}
+                        """)).andExpect(status().isUnprocessableEntity());
 
                 http.perform(post(root + "/{sku}/submit", id, "missing")).andExpect(status().isNotFound());
                 http.perform(post(root + "/{sku}/submit", id, "lab-bottle"))
@@ -62,12 +77,18 @@ class CatalogSkuAuthoringIT {
                         INSERT INTO catalog.financial_attribute_history
                           (sku, uom_tier, length_cm, width_cm, height_cm, gross_weight_kg,
                            tax_band, customs_hsn_code, effective_from)
-                        VALUES ('LAB-BOTTLE', 'EACH', 4, 4, 10, 1, 'DEMO', '1234', NOW() - INTERVAL '1 day')
+                        VALUES ('LAB-BOTTLE', 'EACH', 4, 4, 10, 1, 'DEMO', '1234', NOW() + INTERVAL '1 day')
                         """);
                 http.perform(post(root + "/{sku}/submit", id, "lab-bottle"))
                         .andExpect(status().isUnprocessableEntity());
                 application.getBean(JdbcTemplate.class).update(
                         "UPDATE catalog.product_variant SET gtin = ? WHERE sku = ?", "012345678905", "LAB-BOTTLE");
+                http.perform(post(root + "/{sku}/submit", id, "lab-bottle"))
+                        .andExpect(status().isUnprocessableEntity());
+                application.getBean(JdbcTemplate.class).update("""
+                        UPDATE catalog.financial_attribute_history SET effective_from = NOW() - INTERVAL '1 day'
+                        WHERE sku = 'LAB-BOTTLE' AND uom_tier = 'EACH'
+                        """);
                 http.perform(post(root + "/{sku}/submit", id, "lab-bottle"))
                         .andExpect(status().isOk())
                         .andExpect(jsonPath("$.variants[0].lifecycleState").value("SKU_IN_REVIEW"));
@@ -109,6 +130,7 @@ class CatalogSkuAuthoringIT {
                 assertThat(published.getVariantBySku("LAB-BOTTLE").getLifecycleState())
                         .isEqualTo(VariantLifecycleState.SKU_ACTIVE);
                 assertThat(published.getPublishedSnapshot()).containsEntry("publishedSkus", List.of("LAB-BOTTLE"));
+                assertThat(published.getVariantBySku("OBSERVED-SKU").getPrice()).isEqualByComparingTo("15.25");
                 assertThat(application.getBean(JdbcTemplate.class).queryForObject(
                         "SELECT count(*) FROM catalog.outbox_event WHERE aggregate_id = ? AND event_type = 'ProductPublished'",
                         Long.class, id)).isEqualTo(1L);

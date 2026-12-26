@@ -75,6 +75,7 @@ record PostgresTestDatabase(String name, PGSimpleDataSource maintenance, PGSimpl
     void installSchema() throws SQLException, IOException {
         installBaseSchema();
         applyScript(LIFECYCLE_SCHEMA);
+        applyScript("04-optional-commercial-observations.sql");
     }
 
     void installBaseSchema() throws SQLException, IOException {
