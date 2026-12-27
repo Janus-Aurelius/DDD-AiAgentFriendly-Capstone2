@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Proposed Catalog recovery fact v1",
-  "description": "Synthetic recovery contract candidate. Kafka key is familyId. Facts are emitted only after the owning transaction and outbox row commit.",
+  "title": "Catalog recovery fact v1",
+  "description": "Approved contract for the isolated Vietnam online channel projection. Kafka key is familyId. Facts are emitted only after the owning transaction and outbox row commit.",
   "type": "object",
   "properties": {
     "eventId": {

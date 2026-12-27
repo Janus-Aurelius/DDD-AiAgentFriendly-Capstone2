@@ -119,22 +119,53 @@ The revised owner direction adds complete governed lifecycle coverage, one minim
 
 | Area | Effect and next check |
 | --- | --- |
-| PIM and channel projection | Draft v1 facts preserve family ordering, exact release membership and independent restriction identity. Unknown versions, conflicts and gaps need replay or a trusted checkpoint before availability. Candidate schema fixtures passed. Runtime compatibility, ordering and delivery remain open. [Event task](../tasks/m3.md#rec-evt-001) |
+| PIM and channel projection | Approved v1 facts preserve family ordering, exact release membership and independent restriction identity. Unknown versions, conflicts and gaps need replay or a trusted checkpoint before availability. Candidate schema fixtures passed. Runtime compatibility, ordering and delivery remain open. [Event task](../tasks/m3.md#rec-evt-001) |
 | Agent | The event stream carries no supplier evidence or additional agent authority. Derived state remains subject to freshness and PIM visibility rules. Review the candidate with the downstream consumer before adoption. |
+
+The owner approved v1 for the isolated Vietnam online projection. Applying the gap policy can temporarily withhold a whole family in the channel. Replay or a trusted checkpoint must include restrictions and retirements before visibility resumes. Existing legacy consumers remain on their configured topic. Producer and projection validation must enforce SKU membership and event identity beyond JSON Schema.
 
 ### REC-ARCH-001
 
 | Area | Effect and next action |
 | --- | --- |
-| PIM module ownership | Compliance evaluation reads working Catalog facts through a Catalog-owned interface. PostgreSQL parity and the reactor passed for the Catalog read. Taxonomy rule data and the deferred Redis initializer remain follow-up slices. [Implementation record](../tasks/m2.md#rec-arch-001) |
+| PIM module ownership | Compliance reads working Catalog facts and scoped Taxonomy rule facts through owner ports. PostgreSQL verified matching and persisted report parity. The deferred Redis startup query was removed. A future cache activation needs a rebuild from an approved owner feed. [Implementation record](../tasks/m2.md#rec-arch-001) |
 | Agent interaction | No public HTTP or tool contract, permission or visibility changes. The internal read boundary stays independent of the later semantic layer and transport decision. |
 
 ### REC-SEC-003
 
 | Area | Proposed consequence and action |
 | --- | --- |
-| PIM | Added a disposable signing-key fixture and Spring JWT boundary for human and machine access tokens. Real Keycloak client and readiness checks remain open. Use trusted principal identity for attribution. Keep packaged readiness and business route isolation. Loopback fixture passed expiry, spoofed body actor, cross-role access, signing-key rotation and rejection of an unknown key during outage. [Identity decision](../tasks/m2.md#rec-sec-003) |
+| PIM | Added a disposable signing-key fixture and Spring JWT boundary for human and machine access tokens. Disposable Keycloak verified human and service issuance, rotation and issuer outage handling. Provisioning must include the `basic` scope or equivalent subject mapper, the explicit PIM audience and separate mapped clients. Use trusted principal identity for attribution. Keep packaged readiness and business route isolation. Loopback fixture passed expiry, spoofed body actor, cross-role access, signing-key rotation and rejection of an unknown key during outage. [Identity decision](../tasks/m2.md#rec-sec-003) |
 | AI and future transports | No agent credentials or live routes are introduced. A future semantic/GraphQL implementation can reuse the authenticated actor model after separate review. Command authorization remains with REC-SEC-004. |
+
+### REC-EVT-004
+
+| Area | Effect and next action |
+| --- | --- |
+| PIM and operations | The isolated broker uses explicit v1 routing, separate relay and projection ACLs, and one group per effect. The former global override no longer changes legacy listener group IDs. If a retained environment used that override, reconcile each effect before any offset transfer. Replicas share the same group and should use committed checkpoints. [Implementation record](../tasks/m4.md#rec-evt-004) |
+| AI and projection | The verification group is a disposable fixture. Agent access stays gated and carries no broker credentials or new permissions. REC-EVT-005 owns transactional receipt and effect. REC-OPS-002 owns operational listener readiness and lag. |
+
+### REC-BASE-009
+
+| Area | Consequence and next action |
+| --- | --- |
+| PIM and grading | Core safety outcomes remain hard gates. Latency is a lab target, with misses reported against the recorded environment. Forecast grading requires a reproducible comparison, even if synthetic lift is absent. |
+| AI and research | Match authority and inputs across adapters. Keep live execution gated and distinguish fixture results and single-participant feasibility from broader claims. Retain synthetic traces and pin model and fixture revisions. [Approved DEC-08 protocol](../tasks/m0.md#rec-base-009) |
+
+### REC-SEC-004
+
+| Area | Consequence and next action |
+| --- | --- |
+| PIM authority | Approved per-command grants bind actors to the actual resource, fields and scope. Distinct submitter and reviewer identities require separate synthetic fixture accounts. Paths lacking exact hold, reviewed revision or policy bindings stay gated. [Decision brief](../tasks/m2.md#rec-sec-004) |
+| Audit and operations | The manual draft journal shares the write transaction. PostgreSQL verified stored attribution and rollback when the audit insert fails. This first slice logs denials with a sanitized reason. Evidence-linked and durable failed-attempt records are open. |
+| AI and consumer | Proposal submission conveys no review, publish or clearance power. Existing fixture-only access stays gated. Shared error and evidence visibility contracts require AI integration review before adoption. |
+
+### REC-ARCH-002
+
+| Area | Consequence and next action |
+| --- | --- |
+| PIM and CI | Cross-context private Java references, new domain framework dependencies, qualified foreign SQL and cross-schema foreign keys fail the CI verification lane. Existing named exceptions preserve compatibility and carry review points. [Implementation record](../tasks/m2.md#rec-arch-002) |
+| Agent integration | Published ports and event types remain available under their existing gates. The architecture checks add no permissions or payload changes. |
 
 ## Task index
 
@@ -150,7 +181,7 @@ The revised owner direction adds complete governed lifecycle coverage, one minim
 | [REC-BASE-006](../tasks/m0.md#rec-base-006) | Decide scoped holds, eligibility and recall ordering | [DEC-04 approved, implementation gated](#rec-base-006) |
 | [REC-BASE-007](../tasks/m0.md#rec-base-007) | Choose consumer, delivery guarantees and deployment shape | [DEC-05 approved](#rec-base-007) |
 | [REC-BASE-008](../tasks/m0.md#rec-base-008) | Choose agent runtime, steward interface and extension scope | [DEC-06 approved](#rec-base-008) |
-| [REC-BASE-009](../tasks/m0.md#rec-base-009) | Approve thesis evaluation protocol and acceptance thresholds | Pending assessment |
+| [REC-BASE-009](../tasks/m0.md#rec-base-009) | Approve thesis evaluation protocol and acceptance thresholds | [Evaluation protocol approved](#rec-base-009) |
 | [REC-SEC-001](../tasks/m0.md#rec-sec-001) | Record and contain unsafe exposure during recovery | [Decision recorded, runtime checks open](#rec-sec-001) |
 | [REC-BASE-010](../tasks/m0.md#rec-base-010) | Trace enabled commands, workers and contract users | Pending assessment |
 | [REC-BASE-012](../tasks/m0.md#rec-base-012) | Recover the business baseline referenced by the project charter | [Owner selected v0.2 baseline](#rec-base-012) |
@@ -173,10 +204,10 @@ The revised owner direction adds complete governed lifecycle coverage, one minim
 | [REC-DATA-004](../tasks/m2.md#rec-data-004) | Measure Catalog write races and graph cost | Pending assessment |
 | [REC-DATA-005](../tasks/m2.md#rec-data-005) | Prevent lost aggregate updates and surface commit conflicts | [Write guard verified](#rec-data-005) |
 | [REC-DOM-001](../tasks/m2.md#rec-dom-001) | Guard family and SKU authoring and activation transitions | [Verified in isolated lab](#rec-dom-001) |
-| [REC-SEC-003](../tasks/m2.md#rec-sec-003) | Authenticate human and machine actors | [JWT fixture verified, Keycloak open](#rec-sec-003) |
-| [REC-SEC-004](../tasks/m2.md#rec-sec-004) | Enforce command permissions and attributable decisions | Pending assessment |
-| [REC-ARCH-001](../tasks/m2.md#rec-arch-001) | Replace private Catalog and Taxonomy reads with published ports | [Catalog read moved to owner interface](#rec-arch-001) |
-| [REC-ARCH-002](../tasks/m2.md#rec-arch-002) | Enforce real module and schema ownership in CI | Pending assessment |
+| [REC-SEC-003](../tasks/m2.md#rec-sec-003) | Authenticate human and machine actors | [JWT fixture and Keycloak verified](#rec-sec-003) |
+| [REC-SEC-004](../tasks/m2.md#rec-sec-004) | Enforce command permissions and attributable decisions | [Grant matrix approved, implementation in progress](#rec-sec-004) |
+| [REC-ARCH-001](../tasks/m2.md#rec-arch-001) | Replace private Catalog and Taxonomy reads with published ports | [Catalog and Taxonomy owner reads verified](#rec-arch-001) |
+| [REC-ARCH-002](../tasks/m2.md#rec-arch-002) | Enforce real module and schema ownership in CI | [CI guardrails verified](#rec-arch-002) |
 | [REC-HOLD-001](../tasks/m2.md#rec-hold-001) | Persist hold reasons through placement and restoration | Pending assessment |
 | [REC-HOLD-002](../tasks/m2.md#rec-hold-002) | Identify scoped holds and authorize exact clearance | Pending assessment |
 | [REC-POL-001](../tasks/m2.md#rec-pol-001) | Evaluate one authoritative scoped policy for revisions and release | Pending assessment |
@@ -195,7 +226,7 @@ The revised owner direction adds complete governed lifecycle coverage, one minim
 | [REC-AI-002](../tasks/m3.md#rec-ai-002) | Enforce protected-field precedence and attributable review | Pending assessment |
 | [REC-AI-003](../tasks/m3.md#rec-ai-003) | Make stale or repeated promotion conflict atomically | Pending assessment |
 | [REC-DOM-002](../tasks/m3.md#rec-dom-002) | Persist immutable releases and exact family/SKU history | Pending assessment |
-| [REC-EVT-001](../tasks/m3.md#rec-evt-001) | Specify public event facts, identity and ordering | [Candidate schema validated](#rec-evt-001) |
+| [REC-EVT-001](../tasks/m3.md#rec-evt-001) | Specify public event facts, identity and ordering | [Approved v1 contract](#rec-evt-001) |
 | [REC-EVT-002](../tasks/m3.md#rec-evt-002) | Commit release, restriction and covered event rows atomically | Pending assessment |
 | [REC-API-001](../tasks/m3.md#rec-api-001) | Reconcile enabled HTTP contracts and domain error responses | Pending assessment |
 | [REC-API-002](../tasks/m3.md#rec-api-002) | Expose scoped product, proposal and historical release discovery | Pending assessment |
@@ -206,7 +237,7 @@ The revised owner direction adds complete governed lifecycle coverage, one minim
 | Task | Title | Consequences |
 | --- | --- | --- |
 | [REC-EVT-003](../tasks/m4.md#rec-evt-003) | Deliver outbox rows through one acknowledged recovery path | Pending assessment |
-| [REC-EVT-004](../tasks/m4.md#rec-evt-004) | Provision message routing and independent subscription identities | Pending assessment |
+| [REC-EVT-004](../tasks/m4.md#rec-evt-004) | Provision message routing and independent subscription identities | [Verified isolated Kafka routing](#rec-evt-004) |
 | [REC-EVT-005](../tasks/m4.md#rec-evt-005) | Commit consumer receipt and effect together | Pending assessment |
 | [REC-READ-001](../tasks/m4.md#rec-read-001) | Persist one downstream projection or Bronze receipt with a cursor | Pending assessment |
 | [REC-READ-002](../tasks/m4.md#rec-read-002) | Rebuild downstream state and reconcile from a watermark | Pending assessment |

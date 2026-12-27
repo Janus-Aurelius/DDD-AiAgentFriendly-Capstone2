@@ -32,7 +32,7 @@ public class SyndicationEventsListener {
 
     @KafkaListener(
             topics = "${kafka.topics.regional-events:localization.regional.events}",
-            groupId = "${spring.kafka.consumer.group-id:pim-syndication-consumer}"
+            groupId = "pim-syndication-consumer"
     )
     public void onRegionalItemPublished(String message) {
         try {
@@ -62,7 +62,7 @@ public class SyndicationEventsListener {
 
     @KafkaListener(
             topics = "${kafka.topics.dam-events:dam.asset.events}",
-            groupId = "${spring.kafka.consumer.group-id:pim-syndication-dam-consumer}"
+            groupId = "pim-syndication-dam-consumer"
     )
     public void onDamAssetEvent(String message) {
         try {
@@ -91,7 +91,7 @@ public class SyndicationEventsListener {
 
     @KafkaListener(
             topics = "${kafka.topics.compliance-events:compliance.report.events}",
-            groupId = "${spring.kafka.consumer.group-id:pim-syndication-compliance-consumer}"
+            groupId = "pim-syndication-compliance-consumer"
     )
     public void onComplianceEvaluated(String message) {
         try {

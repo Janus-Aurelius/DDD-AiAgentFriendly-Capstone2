@@ -43,9 +43,10 @@ jobs:
           mvn -version
           mvn -f backend-java/pom.xml -B -Ppostgresql-it clean verify
 
-      - name: Require PostgreSQL test results
+      - name: Require PostgreSQL and architecture test results
         run: |
           python3 - <<'PY'
+          from pathlib import Path
           from xml.etree import ElementTree
 
           summary = ElementTree.parse('backend-java/pim-bootstrap/target/failsafe-reports/failsafe-summary.xml')
@@ -54,4 +55,22 @@ jobs:
           print(f'PostgreSQL integration tests: {completed} total, {skipped} skipped')
           if completed < 7 or skipped != 0:
               raise SystemExit('Expected schema and Catalog persistence checks without skips')
+
+          reports = Path('backend-java/pim-bootstrap/target')
+          required = {
+              'surefire-reports': (
+                  'architecture.ArchUnitBoundaryTest',
+                  'architecture.BoundaryRuleRegressionTest',
+                  'architecture.SchemaOwnershipTest',
+              ),
+              'failsafe-reports': ('SchemaForeignKeysIT',),
+          }
+          for lane, suites in required.items():
+              for name in suites:
+                  report = reports / lane / f'TEST-com.retail.pim.bootstrap.{name}.xml'
+                  result = ElementTree.parse(report).getroot()
+                  if int(result.attrib['tests']) == 0 or any(
+                      int(result.attrib[key]) for key in ('failures', 'errors', 'skipped')
+                  ):
+                      raise SystemExit(f'Expected passing architecture checks in {report}')
           PY

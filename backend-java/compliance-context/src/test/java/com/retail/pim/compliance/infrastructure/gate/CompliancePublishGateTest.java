@@ -10,12 +10,13 @@ import com.retail.pim.catalog.domain.valueobjects.AttributeValue;
 import com.retail.pim.catalog.domain.valueobjects.DigitalAsset;
 import com.retail.pim.catalog.domain.valueobjects.Dimensions;
 import com.retail.pim.compliance.domain.repository.ComplianceReportRepository;
-import com.retail.pim.compliance.domain.service.ComplianceEngine;
+import com.retail.pim.compliance.application.services.ComplianceEngine;
 import com.retail.pim.compliance.domain.service.RuleEvaluator;
 import com.retail.pim.compliance.infrastructure.evaluator.SpElRuleEvaluator;
 import com.retail.pim.compliance.infrastructure.persistence.InMemoryComplianceReportRepository;
 import com.retail.pim.shared.exceptions.DomainException;
-import com.retail.pim.taxonomy.domain.repository.ComplianceRuleRepository;
+import com.retail.pim.taxonomy.application.facades.TaxonomyRuleFactsReader;
+import com.retail.pim.taxonomy.domain.repository.CategoryRepository;
 import com.retail.pim.taxonomy.infrastructure.persistence.InMemoryComplianceRuleRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -29,11 +30,11 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
 
 @DisplayName("CompliancePublishGate Hard Gate & Read-Through Tests")
 class CompliancePublishGateTest {
 
-    private ComplianceRuleRepository ruleRepository;
     private RuleEvaluator ruleEvaluator;
     private ComplianceReportRepository reportRepository;
     private ComplianceEngine complianceEngine;
@@ -95,10 +96,11 @@ class CompliancePublishGateTest {
 
     @BeforeEach
     void setUp() {
-        ruleRepository = new InMemoryComplianceRuleRepository();
         ruleEvaluator = new SpElRuleEvaluator();
         reportRepository = new InMemoryComplianceReportRepository();
-        complianceEngine = new ComplianceEngine(ruleRepository, ruleEvaluator, reportRepository, null, null);
+        var taxonomy = new TaxonomyRuleFactsReader(mock(CategoryRepository.class),
+                new InMemoryComplianceRuleRepository());
+        complianceEngine = new ComplianceEngine(taxonomy, ruleEvaluator, reportRepository, null);
         publishGate = new CompliancePublishGate(reportRepository, complianceEngine);
         productRepository = new MockProductRepository();
 

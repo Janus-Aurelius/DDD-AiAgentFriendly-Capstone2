@@ -1,0 +1,50 @@
+package com.retail.pim.bootstrap;
+
+import java.sql.SQLException;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class SchemaForeignKeysIT {
+    @Test
+    void freshSchemaKeepsForeignKeysWithinTheirOwningContext() throws Exception {
+        try (var database = PostgresTestDatabase.create()) {
+            database.installSchema();
+            database.applyScript("05-catalog-draft-audit.sql");
+            assertThat(foreignKeys(database)).isEmpty();
+
+            database.execute("""
+                    CREATE TABLE syndication.foreign_key_fixture (
+                        product_id UUID REFERENCES catalog.product_family(id)
+                    )
+                    """);
+            assertThat(foreignKeys(database))
+                    .containsExactlyEntriesOf(Map.of("syndication.foreign_key_fixture", "catalog.product_family"));
+        }
+    }
+
+    private static Map<String, String> foreignKeys(PostgresTestDatabase database) throws SQLException {
+        try (var connection = database.dataSource().getConnection();
+             var query = connection.prepareStatement("""
+                     SELECT source_schema.nspname || '.' || source.relname,
+                            target_schema.nspname || '.' || target.relname
+                     FROM pg_constraint fk
+                     JOIN pg_class source ON source.oid = fk.conrelid
+                     JOIN pg_class target ON target.oid = fk.confrelid
+                     JOIN pg_namespace source_schema ON source_schema.oid = source.relnamespace
+                     JOIN pg_namespace target_schema ON target_schema.oid = target.relnamespace
+                     WHERE fk.contype = 'f'
+                       AND source_schema.nspname IN ('catalog','taxonomy','compliance','syndication','localization','dam')
+                       AND source.relnamespace <> target.relnamespace
+                     """);
+             var rows = query.executeQuery()) {
+            var references = new LinkedHashMap<String, String>();
+            while (rows.next()) {
+                references.put(rows.getString(1), rows.getString(2));
+            }
+            return references;
+        }
+    }
+}

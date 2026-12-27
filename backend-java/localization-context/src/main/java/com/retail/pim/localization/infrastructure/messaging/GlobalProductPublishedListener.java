@@ -29,7 +29,7 @@ public class GlobalProductPublishedListener {
 
     @KafkaListener(
             topics = "${kafka.topics.catalog-events:catalog.product.events}",
-            groupId = "${spring.kafka.consumer.group-id:pim-localization-consumer}"
+            groupId = "pim-localization-consumer"
     )
     public void onGlobalProductPublished(String rawMessage) {
         try {

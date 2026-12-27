@@ -2,12 +2,14 @@ package com.retail.pim.compliance.domain.service;
 
 import com.retail.pim.catalog.domain.events.ProductAttributesUpdatedEvent;
 import com.retail.pim.catalog.domain.valueobjects.AttributeValue;
+import com.retail.pim.compliance.application.services.ComplianceEngine;
 import com.retail.pim.compliance.domain.events.ComplianceEvaluatedEvent;
 import com.retail.pim.compliance.domain.model.ComplianceReport;
 import com.retail.pim.compliance.domain.repository.ComplianceReportRepository;
 import com.retail.pim.compliance.infrastructure.evaluator.SpElRuleEvaluator;
 import com.retail.pim.compliance.infrastructure.messaging.ProductAttributesUpdatedListener;
 import com.retail.pim.compliance.infrastructure.persistence.InMemoryComplianceReportRepository;
+import com.retail.pim.taxonomy.application.facades.TaxonomyRuleFactsReader;
 import com.retail.pim.taxonomy.domain.model.CategoryNode;
 import com.retail.pim.taxonomy.domain.model.compliance.ComplianceRule;
 import com.retail.pim.taxonomy.domain.model.compliance.RuleScope;
@@ -84,11 +86,10 @@ class ComplianceEngineTest {
         categoryRepository = new MockCategoryRepository();
 
         complianceEngine = new ComplianceEngine(
-                ruleRepository,
+                new TaxonomyRuleFactsReader(categoryRepository, ruleRepository),
                 ruleEvaluator,
                 reportRepository,
-                eventPublisher,
-                categoryRepository
+                eventPublisher
         );
     }
 

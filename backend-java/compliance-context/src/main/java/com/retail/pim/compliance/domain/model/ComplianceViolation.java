@@ -1,6 +1,6 @@
 package com.retail.pim.compliance.domain.model;
 
-import com.retail.pim.taxonomy.domain.model.compliance.RuleSeverity;
+import com.retail.pim.taxonomy.application.facades.TaxonomyRuleFacts.Severity;
 
 import java.io.Serializable;
 import java.util.Objects;
@@ -13,16 +13,16 @@ public final class ComplianceViolation implements Serializable {
 
     private final String ruleId;
     private final String message;
-    private final RuleSeverity severity;
+    private final Severity severity;
 
-    public ComplianceViolation(String ruleId, String message, RuleSeverity severity) {
+    public ComplianceViolation(String ruleId, String message, Severity severity) {
         this.ruleId = ruleId != null ? ruleId.trim() : "UNKNOWN_RULE";
         this.message = message != null ? message.trim() : "";
-        this.severity = severity != null ? severity : RuleSeverity.BLOCKING;
+        this.severity = severity != null ? severity : Severity.BLOCKING;
     }
 
     public ComplianceViolation(String ruleId, String message) {
-        this(ruleId, message, RuleSeverity.BLOCKING);
+        this(ruleId, message, Severity.BLOCKING);
     }
 
     public String getRuleId() {
@@ -33,20 +33,20 @@ public final class ComplianceViolation implements Serializable {
         return message;
     }
 
-    public RuleSeverity getSeverity() {
+    public Severity getSeverity() {
         return severity;
     }
 
     public boolean isBlocking() {
-        return severity == RuleSeverity.BLOCKING;
+        return severity == Severity.BLOCKING;
     }
 
     public boolean isWarning() {
-        return severity == RuleSeverity.WARNING;
+        return severity == Severity.WARNING;
     }
 
     public boolean isInfo() {
-        return severity == RuleSeverity.INFO;
+        return severity == Severity.INFO;
     }
 
     @Override

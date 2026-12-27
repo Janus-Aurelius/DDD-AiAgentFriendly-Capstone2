@@ -5,7 +5,7 @@ import com.retail.pim.catalog.domain.service.PublishabilityGate;
 import com.retail.pim.compliance.domain.model.ComplianceReport;
 import com.retail.pim.compliance.domain.model.ComplianceViolation;
 import com.retail.pim.compliance.domain.repository.ComplianceReportRepository;
-import com.retail.pim.compliance.domain.service.ComplianceEngine;
+import com.retail.pim.compliance.application.services.ComplianceEngine;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;

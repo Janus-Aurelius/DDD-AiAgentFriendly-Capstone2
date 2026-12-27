@@ -35,7 +35,7 @@ public class AssetLicenseExpiredListener {
 
     @KafkaListener(
             topics = "${kafka.topics.dam-events:dam.asset.events}",
-            groupId = "${spring.kafka.consumer.group-id:pim-catalog-dam-consumer}"
+            groupId = "pim-catalog-dam-consumer"
     )
     @Transactional
     public void onAssetEventReceived(String rawMessage) {

@@ -1,193 +1,118 @@
 package com.retail.pim.bootstrap.architecture;
 
+import com.tngtech.archunit.core.domain.Dependency;
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
+import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
+
+import java.util.Map;
+import java.util.Set;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
-/**
- * Guardrail 2: ArchUnit Boundary Enforcement across Hexagonal Layers & Bounded Contexts.
- * Enforces:
- * 1. Pure Java Shared Kernel (zero Spring, JPA, or Redis dependencies).
- * 2. Domain layers depend on nothing outside their package and shared-kernel.
- * 3. Zero direct cross-context imports into another context's infrastructure or presentation layers.
- */
+/** Guardrails for the backend's context and layer boundaries. */
 @AnalyzeClasses(packages = "com.retail.pim", importOptions = {ImportOption.DoNotIncludeTests.class})
 public class ArchUnitBoundaryTest {
+    private static final String PIM = "com.retail.pim.";
+    static final Set<String> CONTEXTS = Set.of("catalog", "compliance", "dam", "localization", "syndication", "taxonomy");
 
-    /**
-     * Shared Kernel must remain 100% pure Java.
-     */
+    // Preserve current wiring annotations only. Framework API calls still violate the rule.
+    private static final Map<String, Set<String>> DOMAIN_WIRING = Map.of(
+            PIM + "catalog.domain.compliance.ApparelCompliancePolicy", Set.of("org.springframework.stereotype.Component"),
+            PIM + "catalog.domain.compliance.ElectronicsCompliancePolicy", Set.of("org.springframework.stereotype.Component"),
+            PIM + "catalog.domain.compliance.CompositeCategoryCompliancePolicy",
+                    Set.of("org.springframework.stereotype.Component", "org.springframework.context.annotation.Primary"),
+            PIM + "localization.domain.service.RegionRuleRegistry", Set.of("org.springframework.stereotype.Component"),
+            PIM + "localization.domain.service.UomConverter", Set.of("org.springframework.stereotype.Service"),
+            PIM + "syndication.domain.service.CategoryMappingTemplateRegistry", Set.of("org.springframework.stereotype.Component"));
+
     @ArchTest
     static final ArchRule sharedKernelMustBePureJava = classes()
             .that().resideInAPackage("com.retail.pim.shared..")
             .should().onlyDependOnClassesThat()
-            .resideInAnyPackage(
-                    "java..",
-                    "javax..",
-                    "jakarta.validation..",
-                    "com.retail.pim.shared.."
-            );
+            .resideInAnyPackage("java..", "jakarta.validation..", "com.retail.pim.shared..");
 
-    /**
-     * Domain layers must not depend on infrastructure or presentation layers.
-     */
     @ArchTest
     static final ArchRule domainMustNotDependOnInfrastructureOrPresentation = noClasses()
             .that().resideInAPackage("..domain..")
             .should().dependOnClassesThat()
             .resideInAnyPackage("..infrastructure..", "..presentation..");
 
-    /**
-     * Cross-context infrastructure isolation rules.
-     */
     @ArchTest
-    static final ArchRule catalogInfrastructureIsolated = noClasses()
-            .that().resideInAnyPackage(
-                    "com.retail.pim.compliance..",
-                    "com.retail.pim.dam..",
-                    "com.retail.pim.localization..",
-                    "com.retail.pim.syndication..",
-                    "com.retail.pim.taxonomy.."
-            )
+    static final ArchRule applicationDoesNotDependOnPresentation = noClasses()
+            .that().resideInAPackage("..application..")
             .should().dependOnClassesThat()
-            .resideInAPackage("com.retail.pim.catalog.infrastructure..");
+            .resideInAPackage("..presentation..");
 
     @ArchTest
-    static final ArchRule complianceInfrastructureIsolated = noClasses()
-            .that().resideInAnyPackage(
-                    "com.retail.pim.catalog..",
-                    "com.retail.pim.dam..",
-                    "com.retail.pim.localization..",
-                    "com.retail.pim.syndication..",
-                    "com.retail.pim.taxonomy.."
-            )
-            .should().dependOnClassesThat()
-            .resideInAPackage("com.retail.pim.compliance.infrastructure..");
+    static final ArchRule domainFrameworkBoundary = classes()
+            .that().resideInAPackage("com.retail.pim..domain..")
+            .should(new ArchCondition<>("avoid framework dependencies in domain classes") {
+                @Override
+                public void check(JavaClass type, ConditionEvents events) {
+                    for (Dependency dependency : type.getDirectDependenciesFromSelf()) {
+                        String target = dependency.getTargetClass().getName();
+                        if (isFramework(target) && !DOMAIN_WIRING.getOrDefault(type.getName(), Set.of()).contains(target)) {
+                            events.add(SimpleConditionEvent.violated(type, dependency.getDescription()));
+                        }
+                    }
+                }
+            });
 
     @ArchTest
-    static final ArchRule damInfrastructureIsolated = noClasses()
-            .that().resideInAnyPackage(
-                    "com.retail.pim.catalog..",
-                    "com.retail.pim.compliance..",
-                    "com.retail.pim.localization..",
-                    "com.retail.pim.syndication..",
-                    "com.retail.pim.taxonomy.."
-            )
-            .should().dependOnClassesThat()
-            .resideInAPackage("com.retail.pim.dam.infrastructure..");
+    static final ArchRule contextApiBoundary = classes()
+            .that().resideInAnyPackage(CONTEXTS.stream().map(c -> PIM + c + "..").toArray(String[]::new))
+            .should(new ArchCondition<>("use published APIs across bounded contexts") {
+                @Override
+                public void check(JavaClass type, ConditionEvents events) {
+                    String owner = context(type.getPackageName());
+                    for (Dependency dependency : type.getDirectDependenciesFromSelf()) {
+                        JavaClass target = dependency.getTargetClass();
+                        String targetContext = context(target.getPackageName());
+                        if (CONTEXTS.contains(targetContext) && !owner.equals(targetContext)
+                                && !isPublished(type.getName(), target, targetContext)) {
+                            events.add(SimpleConditionEvent.violated(type, dependency.getDescription()));
+                        }
+                    }
+                }
+            });
 
     @ArchTest
-    static final ArchRule localizationInfrastructureIsolated = noClasses()
-            .that().resideInAnyPackage(
-                    "com.retail.pim.catalog..",
-                    "com.retail.pim.compliance..",
-                    "com.retail.pim.dam..",
-                    "com.retail.pim.syndication..",
-                    "com.retail.pim.taxonomy.."
-            )
+    static final ArchRule redisAdaptersDoNotReadRelationalStorage = noClasses()
+            .that().resideInAPackage("com.retail.pim.syndication.infrastructure.redis..")
             .should().dependOnClassesThat()
-            .resideInAPackage("com.retail.pim.localization.infrastructure..");
+            .resideInAnyPackage("org.springframework.jdbc..", "java.sql..", "javax.sql..", "jakarta.persistence..");
 
-    @ArchTest
-    static final ArchRule syndicationInfrastructureIsolated = noClasses()
-            .that().resideInAnyPackage(
-                    "com.retail.pim.catalog..",
-                    "com.retail.pim.compliance..",
-                    "com.retail.pim.dam..",
-                    "com.retail.pim.localization..",
-                    "com.retail.pim.taxonomy.."
-            )
-            .should().dependOnClassesThat()
-            .resideInAPackage("com.retail.pim.syndication.infrastructure..");
+    private static String context(String packageName) {
+        return packageName.startsWith(PIM) ? packageName.substring(PIM.length()).split("\\.", 2)[0] : "";
+    }
 
-    @ArchTest
-    static final ArchRule taxonomyInfrastructureIsolated = noClasses()
-            .that().resideInAnyPackage(
-                    "com.retail.pim.catalog..",
-                    "com.retail.pim.compliance..",
-                    "com.retail.pim.dam..",
-                    "com.retail.pim.localization..",
-                    "com.retail.pim.syndication.."
-            )
-            .should().dependOnClassesThat()
-            .resideInAPackage("com.retail.pim.taxonomy.infrastructure..");
+    private static boolean isFramework(String type) {
+        return type.startsWith("org.springframework.") || type.startsWith("org.hibernate.")
+                || type.startsWith("jakarta.persistence.") || type.startsWith("javax.persistence.")
+                || type.startsWith("jakarta.transaction.") || type.startsWith("javax.transaction.");
+    }
 
-    /**
-     * Cross-context presentation isolation rules.
-     */
-    @ArchTest
-    static final ArchRule catalogPresentationIsolated = noClasses()
-            .that().resideInAnyPackage(
-                    "com.retail.pim.compliance..",
-                    "com.retail.pim.dam..",
-                    "com.retail.pim.localization..",
-                    "com.retail.pim.syndication..",
-                    "com.retail.pim.taxonomy.."
-            )
-            .should().dependOnClassesThat()
-            .resideInAPackage("com.retail.pim.catalog.presentation..");
+    private static boolean isPublished(String caller, JavaClass target, String owner) {
+        String pkg = target.getPackageName();
+        String root = PIM + owner + ".";
+        return inPackage(pkg, root + "application.facades")
+                || inPackage(pkg, root + "application.ports")
+                || inPackage(pkg, root + "domain.events")
+                || target.getName().equals(PIM + "catalog.domain.valueobjects.AttributeValue")
+                || target.getName().equals(PIM + "catalog.domain.valueobjects.AttributeValue$AttributeType")
+                || (caller.equals(PIM + "compliance.infrastructure.gate.CompliancePublishGate")
+                    && Set.of(PIM + "catalog.domain.model.ProductFamily", PIM + "catalog.domain.service.PublishabilityGate")
+                            .contains(target.getName()));
+    }
 
-    @ArchTest
-    static final ArchRule compliancePresentationIsolated = noClasses()
-            .that().resideInAnyPackage(
-                    "com.retail.pim.catalog..",
-                    "com.retail.pim.dam..",
-                    "com.retail.pim.localization..",
-                    "com.retail.pim.syndication..",
-                    "com.retail.pim.taxonomy.."
-            )
-            .should().dependOnClassesThat()
-            .resideInAPackage("com.retail.pim.compliance.presentation..");
-
-    @ArchTest
-    static final ArchRule damPresentationIsolated = noClasses()
-            .that().resideInAnyPackage(
-                    "com.retail.pim.catalog..",
-                    "com.retail.pim.compliance..",
-                    "com.retail.pim.localization..",
-                    "com.retail.pim.syndication..",
-                    "com.retail.pim.taxonomy.."
-            )
-            .should().dependOnClassesThat()
-            .resideInAPackage("com.retail.pim.dam.presentation..");
-
-    @ArchTest
-    static final ArchRule localizationPresentationIsolated = noClasses()
-            .that().resideInAnyPackage(
-                    "com.retail.pim.catalog..",
-                    "com.retail.pim.compliance..",
-                    "com.retail.pim.dam..",
-                    "com.retail.pim.syndication..",
-                    "com.retail.pim.taxonomy.."
-            )
-            .should().dependOnClassesThat()
-            .resideInAPackage("com.retail.pim.localization.presentation..");
-
-    @ArchTest
-    static final ArchRule syndicationPresentationIsolated = noClasses()
-            .that().resideInAnyPackage(
-                    "com.retail.pim.catalog..",
-                    "com.retail.pim.compliance..",
-                    "com.retail.pim.dam..",
-                    "com.retail.pim.localization..",
-                    "com.retail.pim.taxonomy.."
-            )
-            .should().dependOnClassesThat()
-            .resideInAPackage("com.retail.pim.syndication.presentation..");
-
-    @ArchTest
-    static final ArchRule taxonomyPresentationIsolated = noClasses()
-            .that().resideInAnyPackage(
-                    "com.retail.pim.catalog..",
-                    "com.retail.pim.compliance..",
-                    "com.retail.pim.dam..",
-                    "com.retail.pim.localization..",
-                    "com.retail.pim.syndication.."
-            )
-            .should().dependOnClassesThat()
-            .resideInAPackage("com.retail.pim.taxonomy.presentation..");
+    private static boolean inPackage(String actual, String root) {
+        return actual.equals(root) || actual.startsWith(root + ".");
+    }
 }

@@ -1,14 +1,12 @@
-package com.retail.pim.compliance.domain.service;
+package com.retail.pim.compliance.application.services;
 
 import com.retail.pim.catalog.domain.valueobjects.AttributeValue;
 import com.retail.pim.compliance.domain.events.ComplianceEvaluatedEvent;
 import com.retail.pim.compliance.domain.model.ComplianceReport;
 import com.retail.pim.compliance.domain.model.ComplianceViolation;
 import com.retail.pim.compliance.domain.repository.ComplianceReportRepository;
-import com.retail.pim.taxonomy.domain.model.CategoryNode;
-import com.retail.pim.taxonomy.domain.model.compliance.ComplianceRule;
-import com.retail.pim.taxonomy.domain.repository.CategoryRepository;
-import com.retail.pim.taxonomy.domain.repository.ComplianceRuleRepository;
+import com.retail.pim.compliance.domain.service.RuleEvaluator;
+import com.retail.pim.taxonomy.application.facades.TaxonomyRuleFacts;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,13 +15,12 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 /**
- * ComplianceEngine Domain Service (The Orchestrator):
+ * Compliance evaluation orchestrator.
  * Orchestrates additive rule stacking across category hierarchies (closure table ancestors),
  * sandboxed rule evaluation, severity-aware completeness scoring, and report generation.
  */
@@ -35,22 +32,19 @@ public class ComplianceEngine {
     private static final List<String> DEFAULT_TARGET_LOCALES = List.of("US", "EU");
     private static final String DEFAULT_CHANNEL = "ALL";
 
-    private final ComplianceRuleRepository ruleRepository;
+    private final TaxonomyRuleFacts taxonomy;
     private final RuleEvaluator ruleEvaluator;
     private final ComplianceReportRepository reportRepository;
     private final ApplicationEventPublisher eventPublisher;
-    private final CategoryRepository categoryRepository;
 
-    public ComplianceEngine(ComplianceRuleRepository ruleRepository,
+    public ComplianceEngine(TaxonomyRuleFacts taxonomy,
                             RuleEvaluator ruleEvaluator,
                             ComplianceReportRepository reportRepository,
-                            @Autowired(required = false) ApplicationEventPublisher eventPublisher,
-                            @Autowired(required = false) CategoryRepository categoryRepository) {
-        this.ruleRepository = ruleRepository;
+                            @Autowired(required = false) ApplicationEventPublisher eventPublisher) {
+        this.taxonomy = taxonomy;
         this.ruleEvaluator = ruleEvaluator;
         this.reportRepository = reportRepository;
         this.eventPublisher = eventPublisher;
-        this.categoryRepository = categoryRepository;
     }
 
     public List<ComplianceReport> evaluateProduct(UUID productId, Long productVersion, UUID categoryId,
@@ -90,29 +84,23 @@ public class ComplianceEngine {
         for (String locale : locales) {
             String normLocale = locale.trim().toUpperCase();
 
-            // 2. Fetch applicable rules stacking across the entire category hierarchy
-            List<ComplianceRule> applicableRules = ruleRepository.findApplicableRules(categoryHierarchy, List.of(normLocale), channel);
-
-            // 3. Sort rules by priority ascending
-            applicableRules = applicableRules.stream()
-                    .sorted(Comparator.comparingInt(ComplianceRule::getPriority))
-                    .toList();
+            var applicableRules = taxonomy.applicableRules(categoryHierarchy, normLocale, channel);
 
             log.debug("Found {} applicable rules for product [{}] in locale [{}]",
                     applicableRules.size(), productId, normLocale);
 
             // 4. Iterate rules and evaluate expression against product attributes
             List<ComplianceViolation> violations = new ArrayList<>();
-            for (ComplianceRule rule : applicableRules) {
-                boolean passed = ruleEvaluator.evaluate(rule.getExpression(), safeAttrs);
+            for (var rule : applicableRules) {
+                boolean passed = ruleEvaluator.evaluate(rule.expression(), safeAttrs);
                 if (!passed) {
                     violations.add(new ComplianceViolation(
-                            rule.getRuleId(),
-                            rule.getViolationMessage(),
-                            rule.getSeverity()
+                            rule.id(),
+                            rule.violationMessage(),
+                            rule.severity()
                     ));
                     log.debug("Rule [{}] ({}) failed for product [{}]: {}",
-                            rule.getRuleId(), rule.getSeverity(), productId, rule.getViolationMessage());
+                            rule.id(), rule.severity(), productId, rule.violationMessage());
                 }
             }
 
@@ -158,15 +146,10 @@ public class ComplianceEngine {
     private List<String> resolveCategoryHierarchy(UUID categoryId, String explicitCategoryCode, Map<String, AttributeValue> attributes) {
         List<String> hierarchy = new ArrayList<>();
 
-        if (categoryId != null && categoryRepository != null) {
+        if (categoryId != null) {
             try {
-                List<CategoryNode> ancestors = categoryRepository.findAncestors(categoryId);
-                if (ancestors != null && !ancestors.isEmpty()) {
-                    for (CategoryNode node : ancestors) {
-                        hierarchy.add(node.getCode().toLowerCase());
-                    }
-                } else {
-                    categoryRepository.findById(categoryId).ifPresent(n -> hierarchy.add(n.getCode().toLowerCase()));
+                for (String code : taxonomy.categoryPath(categoryId)) {
+                    hierarchy.add(code.toLowerCase());
                 }
             } catch (Exception e) {
                 log.debug("Failed to resolve closure table ancestors for category ID [{}]: {}", categoryId, e.getMessage());

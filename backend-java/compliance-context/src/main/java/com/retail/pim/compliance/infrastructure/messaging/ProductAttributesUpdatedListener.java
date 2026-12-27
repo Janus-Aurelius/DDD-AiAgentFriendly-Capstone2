@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.retail.pim.catalog.domain.events.ProductAttributesUpdatedEvent;
 import com.retail.pim.catalog.domain.valueobjects.AttributeValue;
-import com.retail.pim.compliance.domain.service.ComplianceEngine;
+import com.retail.pim.compliance.application.services.ComplianceEngine;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
@@ -57,7 +57,7 @@ public class ProductAttributesUpdatedListener {
      */
     @KafkaListener(
             topics = "${kafka.topics.catalog-events:catalog.product.events}",
-            groupId = "${spring.kafka.consumer.group-id:pim-compliance-consumer}",
+            groupId = "pim-compliance-consumer",
             autoStartup = "${kafka.compliance.listener.enabled:false}"
     )
     public void onKafkaMessageReceived(String rawMessage) {

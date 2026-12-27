@@ -55,7 +55,7 @@ public class VendorItemApprovedListener {
 
     @KafkaListener(
             topics = "${kafka.topics.vendor-item-approved:supplier.vendor-item.approved}",
-            groupId = "${spring.kafka.consumer.group-id:pim-catalog-core-consumer}"
+            groupId = "pim-catalog-core-consumer"
     )
     public void onVendorItemApproved(String rawMessage) {
         try {

@@ -6,7 +6,7 @@ import com.retail.pim.compliance.domain.model.ComplianceReport;
 import com.retail.pim.compliance.domain.model.ComplianceViolation;
 import com.retail.pim.compliance.domain.repository.ComplianceReportRepository;
 import com.retail.pim.compliance.infrastructure.persistence.entity.ComplianceReportJpaEntity;
-import com.retail.pim.taxonomy.domain.model.compliance.RuleSeverity;
+import com.retail.pim.taxonomy.application.facades.TaxonomyRuleFacts.Severity;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,7 +31,7 @@ public class PostgresComplianceReportRepository implements ComplianceReportRepos
         this.objectMapper = objectMapper;
     }
 
-    private record ViolationRecord(String ruleId, String message, RuleSeverity severity) {}
+    private record ViolationRecord(String ruleId, String message, Severity severity) {}
 
     @Override
     @Transactional

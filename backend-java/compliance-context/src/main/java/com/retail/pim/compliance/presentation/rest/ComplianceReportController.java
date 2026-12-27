@@ -4,7 +4,7 @@ import com.retail.pim.catalog.application.facades.CatalogProductFacts;
 import com.retail.pim.compliance.domain.model.ComplianceReport;
 import com.retail.pim.compliance.domain.model.ComplianceViolation;
 import com.retail.pim.compliance.domain.repository.ComplianceReportRepository;
-import com.retail.pim.compliance.domain.service.ComplianceEngine;
+import com.retail.pim.compliance.application.services.ComplianceEngine;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;

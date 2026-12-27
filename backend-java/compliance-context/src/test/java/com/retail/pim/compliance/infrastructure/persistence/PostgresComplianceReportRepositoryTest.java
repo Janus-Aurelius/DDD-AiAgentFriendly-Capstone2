@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.retail.pim.compliance.domain.model.ComplianceReport;
 import com.retail.pim.compliance.domain.model.ComplianceViolation;
 import com.retail.pim.compliance.infrastructure.persistence.entity.ComplianceReportJpaEntity;
-import com.retail.pim.taxonomy.domain.model.compliance.RuleSeverity;
+import com.retail.pim.taxonomy.application.facades.TaxonomyRuleFacts.Severity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -44,7 +44,7 @@ class PostgresComplianceReportRepositoryTest {
                 "EU",
                 "AMAZON",
                 2,
-                List.of(new ComplianceViolation("RULE_1", "Voltage missing", RuleSeverity.BLOCKING))
+                List.of(new ComplianceViolation("RULE_1", "Voltage missing", Severity.BLOCKING))
         );
 
         when(jpaRepository.save(any(ComplianceReportJpaEntity.class)))
@@ -67,7 +67,7 @@ class PostgresComplianceReportRepositoryTest {
         assertEquals("AMAZON", found.get().getTargetChannel());
         assertEquals(1, found.get().getViolations().size());
         assertEquals("RULE_1", found.get().getViolations().get(0).getRuleId());
-        assertEquals(RuleSeverity.BLOCKING, found.get().getViolations().get(0).getSeverity());
+        assertEquals(Severity.BLOCKING, found.get().getViolations().get(0).getSeverity());
     }
 
     @Test

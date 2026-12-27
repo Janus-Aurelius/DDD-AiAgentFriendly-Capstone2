@@ -1,7 +1,7 @@
 package com.retail.pim.compliance.domain.model;
 
 import com.retail.pim.shared.domain.AggregateRoot;
-import com.retail.pim.taxonomy.domain.model.compliance.RuleSeverity;
+import com.retail.pim.taxonomy.application.facades.TaxonomyRuleFacts.Severity;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -70,9 +70,9 @@ public class ComplianceReport extends AggregateRoot<UUID> {
         int infoCount = 0;
 
         for (ComplianceViolation v : safeViolations) {
-            if (v.getSeverity() == RuleSeverity.BLOCKING) {
+            if (v.getSeverity() == Severity.BLOCKING) {
                 blockingCount++;
-            } else if (v.getSeverity() == RuleSeverity.WARNING) {
+            } else if (v.getSeverity() == Severity.WARNING) {
                 warningCount++;
             } else {
                 infoCount++;
