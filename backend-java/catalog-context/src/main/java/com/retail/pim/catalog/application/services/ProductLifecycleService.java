@@ -155,8 +155,13 @@ public class ProductLifecycleService {
      * Enforces primary image on publishable SKUs and writes ProductPublished domain event to Outbox table.
      */
     public ProductFamily publishProduct(PublishProductCommand command) {
-        restrictionGuard.ifPresent(guard ->
-                guard.requireReleasePermitted(command.productId(), command.targetLocale(), command.targetChannel()));
+        restrictionGuard.ifPresent(guard -> {
+            if (scopedPolicy.isPresent()) {
+                guard.requireReleaseWithFreshAssessment(command.productId(), command.targetLocale(), command.targetChannel());
+            } else {
+                guard.requireReleasePermitted(command.productId(), command.targetLocale(), command.targetChannel());
+            }
+        });
         if (scopedPolicy.isPresent() && restrictionGuard.isEmpty()) {
             throw new DomainException("Release restriction guard is unavailable");
         }

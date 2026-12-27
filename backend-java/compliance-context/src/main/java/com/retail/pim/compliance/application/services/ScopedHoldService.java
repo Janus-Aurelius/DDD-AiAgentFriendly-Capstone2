@@ -6,7 +6,9 @@ import com.retail.pim.compliance.domain.model.ScopedHold.Actor;
 import com.retail.pim.compliance.domain.model.ScopedHold.Scope;
 import com.retail.pim.compliance.domain.repository.ScopedHoldRepository;
 import com.retail.pim.shared.exceptions.DomainException;
+import java.util.List;
 import java.util.Objects;
+import com.retail.pim.compliance.domain.repository.ScopedHoldRepository.HoldVersion;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -79,6 +81,19 @@ public class ScopedHoldService {
         if (lockTarget(scope).legacyWithheld() || holds.hasOverlap(scope, true)) {
             throw new DomainException("Release requires current restriction clearance");
         }
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void requireNoActiveRestriction(Scope scope) {
+        if (lockTarget(scope).legacyWithheld() || holds.hasOverlap(scope, false)) {
+            throw new DomainException("Release has an active or unresolved restriction");
+        }
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<HoldVersion> releaseVersions(Scope scope) {
+        requireNoActiveRestriction(scope);
+        return holds.overlappingVersions(scope);
     }
 
     private CatalogHoldTargetFacts.Target lockTarget(Scope scope) {

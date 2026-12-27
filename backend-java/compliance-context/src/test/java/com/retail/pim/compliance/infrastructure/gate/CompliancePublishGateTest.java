@@ -9,6 +9,7 @@ import com.retail.pim.catalog.domain.repository.ProductRepository;
 import com.retail.pim.catalog.domain.valueobjects.AttributeValue;
 import com.retail.pim.catalog.domain.valueobjects.DigitalAsset;
 import com.retail.pim.catalog.domain.valueobjects.Dimensions;
+import com.retail.pim.compliance.domain.model.ComplianceReport;
 import com.retail.pim.compliance.domain.repository.ComplianceReportRepository;
 import com.retail.pim.compliance.application.services.ComplianceEngine;
 import com.retail.pim.compliance.domain.service.RuleEvaluator;
@@ -31,6 +32,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 @DisplayName("CompliancePublishGate Hard Gate & Read-Through Tests")
 class CompliancePublishGateTest {
@@ -196,5 +198,18 @@ class CompliancePublishGateTest {
 
         // Verify report was dynamically generated and stored
         assertFalse(reportRepository.findByProductId(product.getId()).isEmpty());
+    }
+    @Test
+    void futureOrWrongScopeReportCannotAuthorizeWithoutFreshDecision() {
+        var family = ProductFamily.createDraft("SCOPE-FIXTURE", "Scope fixture", null, null, Map.of());
+        var repository = mock(ComplianceReportRepository.class);
+        var engine = mock(ComplianceEngine.class);
+        var gate = new CompliancePublishGate(repository, engine);
+        var future = ComplianceReport.create(family.getId(), family.getVersion() + 1, null, "VN", "ONLINE", 1, List.of());
+        var mismatched = ComplianceReport.create(family.getId(), family.getVersion(), null, "GLOBAL", "ONLINE", 1, List.of());
+        when(repository.findLatestByProductIdAndTarget(family.getId(), "VN", "ONLINE"))
+                .thenReturn(Optional.of(future), Optional.of(mismatched));
+        assertFalse(gate.canPublish(family, "VN", "ONLINE"));
+        assertFalse(gate.canPublish(family, "VN", "ONLINE"));
     }
 }

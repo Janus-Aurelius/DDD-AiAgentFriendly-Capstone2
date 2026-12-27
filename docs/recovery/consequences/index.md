@@ -188,6 +188,27 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | PIM and policy | The proposed shared assessment requires explicit scope and exact subject. Preserve the verified capabilities of the existing engine with a guarded compatibility profile. Scope-less revisions and unsupported mandatory rules may withhold eligibility until reviewed. Assessment and human approval remain separately attributable. [Decision brief](../tasks/m2.md#rec-pol-001) |
 | Agent and downstream | No live permission, transport or payload change. Future consumers need to preserve unavailable, blocked and stale outcomes. REC-POL-002 retains policy freshness and release recheck. |
 
+### REC-POL-002
+
+| Area | Consequence and next action |
+| --- | --- |
+| PIM | Guarded release holds shared Taxonomy locks through commit. Policy writes can wait for an in-flight release. Historical reports require exact subject, version and scope. Previously cleared targets stay gated pending immutable schema and hold evidence. [Implementation record](../tasks/m2.md#rec-pol-002) |
+| Agent and downstream | No payload or permission change. Consumers must continue to treat absent or stale eligibility as unavailable. |
+
+### REC-TAX-002
+
+| Area | Consequence and next action |
+| --- | --- |
+| PIM and Taxonomy | Subtree moves update all paths and levels atomically. Concurrent writers serialize on existing category rows. Physical deletion stays disabled to protect category references. [Implementation record](../tasks/m2.md#rec-tax-002) |
+| Compliance and agent | Existing category IDs and ancestry readers are preserved. Versioned category schemas belong to REC-TAX-001, and no new route or agent permission is exposed. |
+
+### REC-TAX-001
+
+| Area | Consequence and next action |
+| --- | --- |
+| PIM | New schema publications append one version and retain older definitions. Revalidate against the new exact schema before using stored values in a current decision. REC-POL-002 and REC-DOM-002 can use the versioned owner port. [Implementation record](../tasks/m3.md#rec-tax-001) |
+| AI integration | Future proposals must identify category and schema version, and preserve typed values, units and stable validation outcomes. No transport, live data visibility or write permission was added. Review the external mapping during the applicable integration task. |
+
 ## Task index
 
 ### M0
@@ -232,15 +253,15 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | [REC-HOLD-001](../tasks/m2.md#rec-hold-001) | Persist hold reasons through placement and restoration | [PostgreSQL hold repair verified](#rec-hold-001) |
 | [REC-HOLD-002](../tasks/m2.md#rec-hold-002) | Identify scoped holds and authorize exact clearance | [Scoped hold and clearance verified](#rec-hold-002) |
 | [REC-POL-001](../tasks/m2.md#rec-pol-001) | Evaluate one authoritative scoped policy for revisions and release | [Guarded policy commands verified](#rec-pol-001) |
-| [REC-POL-002](../tasks/m2.md#rec-pol-002) | Invalidate stale clearance and recheck holds at release | Pending assessment |
-| [REC-TAX-002](../tasks/m2.md#rec-tax-002) | Maintain or deliberately restrict category hierarchy mutations | Pending assessment |
+| [REC-POL-002](../tasks/m2.md#rec-pol-002) | Invalidate stale clearance and recheck holds at release | [Policy recheck verified, schema binding open](#rec-pol-002) |
+| [REC-TAX-002](../tasks/m2.md#rec-tax-002) | Maintain or deliberately restrict category hierarchy mutations | [Hierarchy repair verified](#rec-tax-002) |
 | [REC-FIN-001](../tasks/m2.md#rec-fin-001) | Align active product-owned logistics and commercial attributes | [Ownership repair verified](#rec-fin-001) |
 
 ### M3
 
 | Task | Title | Consequences |
 | --- | --- | --- |
-| [REC-TAX-001](../tasks/m3.md#rec-tax-001) | Publish immutable category schemas and validate typed values | Pending assessment |
+| [REC-TAX-001](../tasks/m3.md#rec-tax-001) | Publish immutable category schemas and validate typed values | [Verified internal schema versions](#rec-tax-001) |
 | [REC-INT-001](../tasks/m3.md#rec-int-001) | Stage raw supplier evidence and quarantine invalid records | Pending assessment |
 | [REC-INT-002](../tasks/m3.md#rec-int-002) | Promote validated staged facts to a governed Catalog draft | Pending assessment |
 | [REC-AI-001](../tasks/m3.md#rec-ai-001) | Persist typed revision-bound proposals and evidence | Pending assessment |

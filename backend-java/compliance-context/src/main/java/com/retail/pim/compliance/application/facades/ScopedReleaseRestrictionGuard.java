@@ -18,10 +18,19 @@ public class ScopedReleaseRestrictionGuard implements ReleaseRestrictionGuard {
     }
 
     @Override
+    public void requireReleaseWithFreshAssessment(UUID familyId, String market, String channel) {
+        holds.requireNoActiveRestriction(releaseScope(familyId, market, channel));
+    }
+
+    @Override
     public void requireReleasePermitted(UUID familyId, String market, String channel) {
         // The legacy command defaults denote unqualified scope.
-        holds.requireReleasePermitted(new Scope(familyId, null, null,
+        holds.requireReleasePermitted(releaseScope(familyId, market, channel));
+    }
+
+    private static Scope releaseScope(UUID familyId, String market, String channel) {
+        return new Scope(familyId, null, null,
                 "GLOBAL".equalsIgnoreCase(market) ? null : market,
-                "ALL".equalsIgnoreCase(channel) ? null : channel));
+                "ALL".equalsIgnoreCase(channel) ? null : channel);
     }
 }

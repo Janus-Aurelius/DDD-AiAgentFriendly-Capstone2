@@ -6,6 +6,7 @@ import com.retail.pim.compliance.domain.model.ComplianceReport;
 import com.retail.pim.compliance.domain.model.ComplianceViolation;
 import com.retail.pim.compliance.domain.repository.ComplianceReportRepository;
 import com.retail.pim.compliance.application.services.ComplianceEngine;
+import com.retail.pim.taxonomy.application.facades.TaxonomyRuleFacts.Severity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -53,7 +54,7 @@ public class CompliancePublishGate implements PublishabilityGate {
         Optional<ComplianceReport> opt = reportRepository.findLatestByProductIdAndTarget(product.getId(), locale, channel);
 
         // If report exists and matches current aggregate version, return it
-        if (opt.isPresent() && opt.get().isUpToDateFor(product.getVersion())) {
+        if (opt.isPresent() && matches(opt.get(), product, locale, channel)) {
             return opt.get();
         }
 
@@ -71,7 +72,14 @@ public class CompliancePublishGate implements PublishabilityGate {
                 channel
         );
 
-        return evaluated.stream().findFirst()
-                .orElseGet(() -> ComplianceReport.create(product.getId(), product.getVersion(), product.getCode(), locale, channel, 0, List.of()));
+        return evaluated.stream().filter(report -> matches(report, product, locale, channel)).findFirst()
+                .orElseGet(() -> ComplianceReport.create(product.getId(), product.getVersion(), product.getCode(), locale, channel, 1, List.of(new ComplianceViolation("ASSESSMENT_UNAVAILABLE",
+                        "Current compliance assessment is unavailable",
+                        Severity.BLOCKING))));
+    }
+
+    private static boolean matches(ComplianceReport report, ProductFamily product, String locale, String channel) {
+        return product.getId().equals(report.getProductId()) && report.isUpToDateFor(product.getVersion())
+                && locale.equalsIgnoreCase(report.getTargetLocale()) && channel.equalsIgnoreCase(report.getTargetChannel());
     }
 }

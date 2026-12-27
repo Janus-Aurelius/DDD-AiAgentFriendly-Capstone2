@@ -2,40 +2,111 @@ package com.retail.pim.compliance.application.facades;
 
 import com.retail.pim.catalog.application.ports.ScopedPolicyPort;
 import com.retail.pim.compliance.application.services.ComplianceEngine;
+import com.retail.pim.compliance.application.services.ScopedHoldService;
+import com.retail.pim.compliance.domain.model.ScopedHold.Scope;
+import com.retail.pim.compliance.domain.repository.ScopedHoldRepository.HoldVersion;
+import com.retail.pim.taxonomy.application.facades.CategorySchemas;
+import com.retail.pim.taxonomy.application.facades.TaxonomyReleaseReadGuard;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ScopedPolicyAssessment implements ScopedPolicyPort {
+    public record ReleaseEvidence(long schemaVersion, List<HoldVersion> holds) {
+        public ReleaseEvidence {
+            holds = List.copyOf(holds);
+        }
+    }
+
     public interface Journal {
-        void record(UUID id, Request request, ComplianceEngine.Assessment assessment);
+        void record(UUID id, Request request, ComplianceEngine.Assessment assessment, ReleaseEvidence release);
     }
 
     private final ComplianceEngine engine;
     private final Journal journal;
+    private final TaxonomyReleaseReadGuard releaseReadGuard;
+    private final CategorySchemas schemas;
+    private final ScopedHoldService holds;
 
-    public ScopedPolicyAssessment(ComplianceEngine engine, Journal journal) {
+    public ScopedPolicyAssessment(ComplianceEngine engine, Journal journal, TaxonomyReleaseReadGuard releaseReadGuard,
+                                  CategorySchemas schemas, ScopedHoldService holds) {
         this.engine = engine;
         this.journal = journal;
+        this.releaseReadGuard = releaseReadGuard;
+        this.schemas = schemas;
+        this.holds = holds;
     }
 
     @Override
     @Transactional
     public Decision assess(Request request) {
+        var normalized = normalize(request);
+        return normalized == null ? unavailable() : evaluateAndRecord(normalized, null);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Decision assessForReleaseCommit(Request request) {
+        var target = normalize(request);
+        if (target == null || target.kind() != Kind.RELEASE || target.skuId() == null || target.skuVersion() == null
+                || !target.skuId().equals(target.subjectId())) {
+            return unavailable();
+        }
+
+        // Keep lock ordering consistent with the command's family-level restriction check.
+        var holdVersions = holds.releaseVersions(new Scope(target.familyId(), target.skuId(), null,
+                target.market(), target.channel()));
+        releaseReadGuard.pinCurrentPolicy();
+        var schema = schemas.current(target.categoryId()).orElse(null);
+        if (schema == null) {
+            return unavailable();
+        }
+        var values = new HashMap<String, CategorySchemas.Value>();
+        for (var entry : target.attributes().entrySet()) {
+            var value = entry.getValue();
+            Object raw = value.getValue();
+            boolean recognized = switch (value.getType()) {
+                case STRING -> raw instanceof String;
+                case NUMBER -> raw instanceof Number;
+                case BOOLEAN -> raw instanceof Boolean;
+                case JSON, LOCALIZED_STRING -> false;
+            };
+            if (!recognized) {
+                return unavailable();
+            }
+            values.put(entry.getKey(), new CategorySchemas.Value(raw, value.getUnit()));
+        }
+        if (!schemas.validateCurrent(target.categoryId(), schema.version(), values).isEmpty()) {
+            return new Decision(null, Outcome.BLOCKED);
+        }
+        return evaluateAndRecord(target, new ReleaseEvidence(schema.version(), holdVersions));
+    }
+
+    private Decision evaluateAndRecord(Request target, ReleaseEvidence release) {
+        var assessment = engine.assessScoped(target);
+        UUID id = UUID.randomUUID();
+        journal.record(id, target, assessment, release);
+        return new Decision(id, assessment.outcome());
+    }
+
+    private static Request normalize(Request request) {
         String market = scope(request.market());
         String channel = scope(request.channel());
         if (request.kind() == null || request.familyId() == null || request.subjectId() == null
                 || request.categoryId() == null || request.contentVersion() < 0 || market == null || channel == null) {
-            return new Decision(null, Outcome.UNAVAILABLE);
+            return null;
         }
-        var normalized = new Request(request.kind(), request.familyId(), request.subjectId(), request.categoryId(),
+        return new Request(request.kind(), request.familyId(), request.subjectId(), request.categoryId(),
                 request.contentVersion(), request.skuId(), request.skuVersion(), market, channel, request.attributes());
-        var assessment = engine.assessScoped(normalized);
-        UUID id = UUID.randomUUID();
-        journal.record(id, normalized, assessment);
-        return new Decision(id, assessment.outcome());
+    }
+
+    private static Decision unavailable() {
+        return new Decision(null, Outcome.UNAVAILABLE);
     }
 
     private static String scope(String value) {

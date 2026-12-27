@@ -7,6 +7,13 @@ import com.retail.pim.catalog.application.services.ProductLifecycleService;
 import com.retail.pim.catalog.application.services.VariantRevisionService;
 import com.retail.pim.catalog.domain.enums.RevisionState;
 import com.retail.pim.catalog.domain.valueobjects.Dimensions;
+import com.retail.pim.compliance.application.services.ScopedHoldService;
+import com.retail.pim.compliance.domain.model.ScopedHold.Actor;
+import com.retail.pim.compliance.domain.model.ScopedHold.Scope;
+import com.retail.pim.taxonomy.application.facades.CategorySchemas.Definition;
+import com.retail.pim.taxonomy.application.facades.CategorySchemas.Type;
+import com.retail.pim.taxonomy.application.services.CategorySchemaService;
+import java.util.Set;
 import com.retail.pim.catalog.domain.valueobjects.DigitalAsset;
 import com.retail.pim.shared.exceptions.DomainException;
 import org.springframework.boot.test.util.TestPropertyValues;
@@ -30,6 +37,12 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -40,6 +53,7 @@ class ScopedPolicyAssessmentIT {
         try (var database = PostgresTestDatabase.create()) {
             database.installSchema();
             database.applyScript("07-scoped-policy-assessment.sql");
+            database.applyScript("09-release-eligibility-evidence.sql");
             try (var app = database.startApplication()) {
                 var rules = app.getBean(ComplianceRuleRepository.class);
                 rules.findAll().forEach(rule -> rules.deleteById(rule.getRuleId()));
@@ -99,7 +113,9 @@ class ScopedPolicyAssessmentIT {
         try (var database = PostgresTestDatabase.create()) {
             database.installSchema();
             database.applyScript("06-scoped-compliance-holds.sql");
+            database.applyScript("08-category-schema-versions.sql");
             database.applyScript("07-scoped-policy-assessment.sql");
+            database.applyScript("09-release-eligibility-evidence.sql");
             try (var app = database.startApplication(context -> TestPropertyValues.of(
                     "pim.recovery.scoped-policy=true", "pim.recovery.scoped-holds=true").applyTo(context))) {
                 var rules = app.getBean(ComplianceRuleRepository.class);
@@ -134,16 +150,76 @@ class ScopedPolicyAssessmentIT {
                 assertThat(revisions.submitForScopedReview(revisionId, "VN", "ONLINE").getRevisionState())
                         .isEqualTo(RevisionState.IN_REVIEW);
                 assertThatThrownBy(() -> revisions.promoteRevision(revisionId)).isInstanceOf(DomainException.class);
+                var publish = new PublishProductCommand(familyId, "VN", "ONLINE", "fixture");
+                assertThatThrownBy(() -> catalog.publishProduct(publish)).isInstanceOf(DomainException.class);
+                var schemas = app.getBean(CategorySchemaService.class);
+                var approvedDefinition = new Definition(Type.BOOLEAN, null, true, null, Set.of());
+                var allowed = Map.of("approved", approvedDefinition);
+                schemas.publish(category, 0, allowed);
                 assertThatThrownBy(() -> catalog.publishProduct(new PublishProductCommand(familyId, "VN", "STORE", "fixture")))
                         .isInstanceOf(DomainException.class);
                 rules.save(rule("UNSUPPORTED", RuleSeverity.WARNING, """
                         {"or":[true,{">":[1,0]}]}
                         """));
-                var publish = new PublishProductCommand(familyId, "VN", "ONLINE", "fixture");
                 assertThatThrownBy(() -> catalog.publishProduct(publish)).isInstanceOf(DomainException.class);
                 assertThat(catalog.getProductById(familyId).getPublishedSnapshot()).isNull();
                 rules.deleteById("UNSUPPORTED");
-                var published = catalog.publishProduct(publish);
+                var holds = app.getBean(ScopedHoldService.class);
+                var scope = new Scope(familyId, skuId, null, "VN", "ONLINE");
+                var actor = new Actor("https://fixture.example.invalid", "steward");
+                UUID hold = UUID.randomUUID();
+                UUID otherHold = UUID.randomUUID();
+                holds.place(hold, scope, "SAFETY", UUID.randomUUID(), actor);
+                holds.place(otherHold, scope, "SAFETY", UUID.randomUUID(), actor);
+                holds.clear(hold, scope, 1, UUID.randomUUID(), actor);
+                assertThatThrownBy(() -> catalog.publishProduct(publish)).isInstanceOf(DomainException.class);
+                holds.clear(otherHold, scope, 1, UUID.randomUUID(), actor);
+                schemas.publish(category, 1, Map.of("approved", approvedDefinition, "extra", approvedDefinition));
+                assertThatThrownBy(() -> catalog.publishProduct(publish)).isInstanceOf(DomainException.class);
+                assertThat(catalog.getProductById(familyId).getPublishedSnapshot()).isNull();
+                schemas.publish(category, 2, allowed);
+                var checks = app.getBean(ScopedPolicyChecks.class);
+                assertThat(checks.assessFamilyRelease(familyId, "VN", "ONLINE").outcome()).isEqualTo(Outcome.PASS);
+                long unchanged = catalog.getProductById(familyId).getVersion();
+                rules.save(rule("REQUIRED", RuleSeverity.BLOCKING, "false"));
+                assertThat(catalog.getProductById(familyId).getVersion()).isEqualTo(unchanged);
+                assertThatThrownBy(() -> catalog.publishProduct(publish)).isInstanceOf(DomainException.class);
+                assertThat(catalog.getProductById(familyId).getPublishedSnapshot()).isNull();
+                rules.save(rule("REQUIRED", RuleSeverity.BLOCKING, jsonRule));
+
+                var transaction = new TransactionTemplate(app.getBean(PlatformTransactionManager.class));
+                var executor = Executors.newFixedThreadPool(2);
+                var releaseSnapshot = new java.util.concurrent.atomic.AtomicReference<Map<String, Object>>();
+                try {
+                    var started = new CountDownLatch(2);
+                    var update = transaction.execute(status -> {
+                        releaseSnapshot.set(catalog.publishProduct(publish).getPublishedSnapshot());
+                        var competing = executor.submit(() -> {
+                            started.countDown();
+                            return rules.save(rule("REQUIRED", RuleSeverity.BLOCKING, "false"));
+                        });
+                        var schemaEdit = executor.submit(() -> {
+                            started.countDown();
+                            return schemas.publish(category, 3, Map.of("approved", approvedDefinition, "extra", approvedDefinition));
+                        });
+                        org.assertj.core.api.Assertions.assertThatCode(() ->
+                                assertThat(started.await(5, TimeUnit.SECONDS)).isTrue()).doesNotThrowAnyException();
+                        assertThatThrownBy(() -> competing.get(250, TimeUnit.MILLISECONDS))
+                                .isInstanceOf(TimeoutException.class);
+                        assertThatThrownBy(() -> schemaEdit.get(250, TimeUnit.MILLISECONDS))
+                                .isInstanceOf(TimeoutException.class);
+                        return List.of(competing, schemaEdit);
+                    });
+                    for (var write : update) {
+                        write.get(10, TimeUnit.SECONDS);
+                    }
+                } finally {
+                    executor.shutdownNow();
+                }
+                assertThat(checks.assessFamilyRelease(familyId, "VN", "ONLINE").outcome()).isEqualTo(Outcome.BLOCKED);
+                assertThat(catalog.getProductById(familyId).getPublishedSnapshot()).isEqualTo(releaseSnapshot.get());
+                rules.save(rule("REQUIRED", RuleSeverity.BLOCKING, jsonRule));
+                var published = catalog.getProductById(familyId);
                 assertThat(published.getPublishedSnapshot().get("publishedSkus")).isEqualTo(List.of("POLICY-READY"));
 
                 var jdbc = app.getBean(JdbcTemplate.class);
@@ -151,12 +227,14 @@ class ScopedPolicyAssessmentIT {
                         SELECT subject_id FROM compliance.scoped_policy_assessment
                         WHERE family_id = ? AND subject_kind = 'RELEASE' AND outcome = 'PASS'
                           AND sku_id = subject_id AND sku_version IS NOT NULL
-                        """, UUID.class, familyId)).containsExactly(skuId);
+                          AND schema_version = 3 AND release_policy->0->>'id' = 'REQUIRED'
+                          AND (SELECT count(*) FROM jsonb_array_elements(hold_versions) entry
+                               WHERE entry->>'version' = '2' AND entry->>'id' IN (?, ?)) = 2
+                        """, UUID.class, familyId, hold.toString(), otherHold.toString())).containsExactly(skuId);
                 assertThat(jdbc.queryForObject("""
                         SELECT count(*) FROM compliance.scoped_policy_assessment
                         WHERE subject_id = ? AND subject_kind = 'REVISION' AND outcome = 'PASS'
                         """, Long.class, revisionId)).isEqualTo(1L);
-                var checks = app.getBean(ScopedPolicyChecks.class);
                 measurePolicyScan(checks, familyId, 1);
                 for (int index = 0; index < 100; index++) {
                     rules.save(rule("SCAN-" + index, RuleSeverity.INFO, jsonRule));

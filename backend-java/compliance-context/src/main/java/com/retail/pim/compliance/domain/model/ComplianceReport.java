@@ -148,8 +148,8 @@ public class ComplianceReport extends AggregateRoot<UUID> {
      * Detects if this report is stale relative to the product's aggregate version.
      */
     public boolean isUpToDateFor(Long currentProductVersion) {
-        if (currentProductVersion == null) return true;
-        return this.productVersion != null && this.productVersion >= currentProductVersion;
+        if (currentProductVersion == null) return false;
+        return currentProductVersion.equals(this.productVersion);
     }
 
     public UUID getProductId() {

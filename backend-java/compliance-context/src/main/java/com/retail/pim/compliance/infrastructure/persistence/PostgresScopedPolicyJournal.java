@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.retail.pim.catalog.application.ports.ScopedPolicyPort.Request;
 import com.retail.pim.compliance.application.facades.ScopedPolicyAssessment.Journal;
+import com.retail.pim.compliance.application.facades.ScopedPolicyAssessment.ReleaseEvidence;
 import com.retail.pim.compliance.application.services.ComplianceEngine.Assessment;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -20,19 +21,21 @@ public class PostgresScopedPolicyJournal implements Journal {
     }
 
     @Override
-    public void record(UUID id, Request request, Assessment assessment) {
-        String rules;
+    public void record(UUID id, Request request, Assessment assessment, ReleaseEvidence release) {
         try {
-            rules = json.writeValueAsString(assessment.rules());
+            jdbc.update("""
+                    INSERT INTO compliance.scoped_policy_assessment
+                        (id, subject_kind, family_id, subject_id, category_id, content_version,
+                         sku_id, sku_version, market, channel, outcome, rules, schema_version, release_policy, hold_versions)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?::jsonb, ?::jsonb)
+                    """, id, request.kind().name(), request.familyId(), request.subjectId(), request.categoryId(),
+                    request.contentVersion(), request.skuId(), request.skuVersion(), request.market(), request.channel(),
+                    assessment.outcome().name(), json.writeValueAsString(assessment.rules()),
+                    release == null ? null : release.schemaVersion(),
+                    release == null ? null : json.writeValueAsString(assessment.policy()),
+                    release == null ? null : json.writeValueAsString(release.holds()));
         } catch (JsonProcessingException failure) {
             throw new IllegalStateException("Cannot encode scoped policy evidence", failure);
         }
-        jdbc.update("""
-                INSERT INTO compliance.scoped_policy_assessment
-                    (id, subject_kind, family_id, subject_id, category_id, content_version,
-                     sku_id, sku_version, market, channel, outcome, rules)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb)
-                """, id, request.kind().name(), request.familyId(), request.subjectId(), request.categoryId(),
-                request.contentVersion(), request.skuId(), request.skuVersion(), request.market(), request.channel(), assessment.outcome().name(), rules);
     }
 }

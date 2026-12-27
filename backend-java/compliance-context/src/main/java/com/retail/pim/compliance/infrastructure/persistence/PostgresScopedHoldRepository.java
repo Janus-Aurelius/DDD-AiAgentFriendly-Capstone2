@@ -7,6 +7,7 @@ import com.retail.pim.compliance.domain.model.ScopedHold.Scope;
 import com.retail.pim.compliance.domain.repository.ScopedHoldRepository;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -47,6 +48,20 @@ public class PostgresScopedHoldRepository implements ScopedHoldRepository {
                 WHERE hold_id = ? AND version = ? AND cleared_at IS NULL
                 RETURNING *
                 """, this::map, evidence, actor.issuer(), actor.subject(), hold.id(), hold.version());
+    }
+
+    @Override
+    public List<HoldVersion> overlappingVersions(Scope scope) {
+        return jdbc.query("""
+                SELECT hold_id, version FROM compliance.scoped_hold
+                WHERE family_id = ?
+                  AND (sku_id IS NULL OR ?::uuid IS NULL OR sku_id = ?)
+                  AND (market IS NULL OR ?::text IS NULL OR market = ?)
+                  AND (channel IS NULL OR ?::text IS NULL OR channel = ?)
+                ORDER BY hold_id
+                """, (row, index) -> new HoldVersion(row.getObject(1, UUID.class), row.getLong(2)),
+                scope.familyId(), scope.skuId(), scope.skuId(), scope.market(), scope.market(),
+                scope.channel(), scope.channel());
     }
 
     @Override

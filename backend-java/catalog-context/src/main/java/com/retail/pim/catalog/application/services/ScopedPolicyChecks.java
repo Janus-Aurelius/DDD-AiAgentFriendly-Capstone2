@@ -73,7 +73,7 @@ public class ScopedPolicyChecks {
         for (Variant candidate : candidates) {
             var facts = new HashMap<>(family.getAttributes());
             facts.putAll(candidate.getAttributes());
-            var decision = policy.get().assess(new Request(Kind.RELEASE, family.getId(), candidate.getId(),
+            var decision = policy.get().assessForReleaseCommit(new Request(Kind.RELEASE, family.getId(), candidate.getId(),
                     family.getCategoryId(), family.getVersion(), candidate.getId(), candidate.getPublishedVersion(), market, channel, facts));
             if (decision.outcome() != Outcome.PASS) {
                 throw new DomainException("Release policy assessment did not pass");

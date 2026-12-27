@@ -18,4 +18,8 @@ public interface ScopedPolicyPort {
     record Decision(UUID id, Outcome outcome) {}
 
     Decision assess(Request request);
+
+    default Decision assessForReleaseCommit(Request request) {
+        return new Decision(null, Outcome.UNAVAILABLE);
+    }
 }

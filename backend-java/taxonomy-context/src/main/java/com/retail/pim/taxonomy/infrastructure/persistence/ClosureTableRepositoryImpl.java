@@ -15,6 +15,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -48,6 +49,7 @@ public class ClosureTableRepositoryImpl implements CategoryRepository {
 
     @Override
     public CategoryNode save(CategoryNode node) {
+        lockHierarchy();
         if (existsById(node.getId())) {
             String updateSql = """
                 UPDATE taxonomy.category_node
@@ -59,6 +61,7 @@ public class ClosureTableRepositoryImpl implements CategoryRepository {
             return node;
         }
 
+        int level = node.getParentId() == null ? 0 : requireCategory(node.getParentId()).getLevel() + 1;
         String insertSql = """
             INSERT INTO taxonomy.category_node (id, code, name, description, parent_id, level, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -69,7 +72,7 @@ public class ClosureTableRepositoryImpl implements CategoryRepository {
                 node.getName(),
                 node.getDescription(),
                 node.getParentId(),
-                node.getLevel(),
+                level,
                 Timestamp.from(node.getCreatedAt()),
                 Timestamp.from(node.getUpdatedAt())
         );
@@ -90,7 +93,7 @@ public class ClosureTableRepositoryImpl implements CategoryRepository {
             jdbcTemplate.update(parentClosureSql, node.getId(), node.getParentId());
         }
 
-        return node;
+        return level == node.getLevel() ? node : requireCategory(node.getId());
     }
 
     @Override
@@ -151,71 +154,71 @@ public class ClosureTableRepositoryImpl implements CategoryRepository {
 
     @Override
     public void moveCategory(UUID categoryId, UUID newParentId) {
-        CategoryNode target = findById(categoryId)
-                .orElseThrow(() -> new ResourceNotFoundException("CategoryNode", categoryId));
-
-        if (newParentId != null) {
-            CategoryNode newParent = findById(newParentId)
-                    .orElseThrow(() -> new ResourceNotFoundException("CategoryNode", newParentId));
-
-            String cycleCheckSql = """
-                SELECT COUNT(*) FROM taxonomy.category_closure
-                WHERE ancestor_id = ? AND descendant_id = ?
-                """;
-            Integer count = jdbcTemplate.queryForObject(cycleCheckSql, Integer.class, categoryId, newParentId);
-            if (count != null && count > 0) {
-                throw new DomainException("Cannot move a category under one of its own descendants (cycle detected)");
-            }
-
-            String disconnectSql = """
-                DELETE FROM taxonomy.category_closure
-                WHERE descendant_id IN (
-                    SELECT descendant_id FROM taxonomy.category_closure WHERE ancestor_id = ?
-                )
-                AND ancestor_id IN (
-                    SELECT ancestor_id FROM taxonomy.category_closure WHERE descendant_id = ? AND ancestor_id != descendant_id
-                )
-                """;
-            jdbcTemplate.update(disconnectSql, categoryId, categoryId);
-
-            String reconnectSql = """
-                INSERT INTO taxonomy.category_closure (ancestor_id, descendant_id, depth)
-                SELECT supertree.ancestor_id, subtree.descendant_id, supertree.depth + subtree.depth + 1
-                FROM taxonomy.category_closure AS supertree
-                CROSS JOIN taxonomy.category_closure AS subtree
-                WHERE supertree.descendant_id = ?
-                  AND subtree.ancestor_id = ?
-                """;
-            jdbcTemplate.update(reconnectSql, newParentId, categoryId);
-
-            target.moveTo(newParentId, newParent.getLevel() + 1);
-        } else {
-            String disconnectToRootSql = """
-                DELETE FROM taxonomy.category_closure
-                WHERE descendant_id IN (
-                    SELECT descendant_id FROM taxonomy.category_closure WHERE ancestor_id = ?
-                )
-                AND ancestor_id IN (
-                    SELECT ancestor_id FROM taxonomy.category_closure WHERE descendant_id = ? AND ancestor_id != descendant_id
-                )
-                """;
-            jdbcTemplate.update(disconnectToRootSql, categoryId, categoryId);
-            target.moveTo(null, 0);
+        lockHierarchy();
+        CategoryNode target = requireCategory(categoryId);
+        if (Objects.equals(target.getParentId(), newParentId)) {
+            return;
         }
 
-        String updateNodeSql = """
-            UPDATE taxonomy.category_node
-            SET parent_id = ?, level = ?, updated_at = ?
-            WHERE id = ?
-            """;
-        jdbcTemplate.update(updateNodeSql, target.getParentId(), target.getLevel(),
-                Timestamp.from(Instant.now()), target.getId());
+        int newLevel = 0;
+        if (newParentId != null) {
+            CategoryNode parent = requireCategory(newParentId);
+            boolean cycle = Boolean.TRUE.equals(jdbcTemplate.queryForObject("""
+                    SELECT EXISTS (
+                        SELECT 1 FROM taxonomy.category_closure
+                        WHERE ancestor_id = ? AND descendant_id = ?
+                    )
+                    """, Boolean.class, categoryId, newParentId));
+            if (cycle) {
+                throw new DomainException("Cannot move a category under itself or a descendant");
+            }
+            newLevel = parent.getLevel() + 1;
+        }
+
+        jdbcTemplate.update("""
+                DELETE FROM taxonomy.category_closure
+                WHERE descendant_id IN (
+                    SELECT descendant_id FROM taxonomy.category_closure WHERE ancestor_id = ?
+                )
+                AND ancestor_id IN (
+                    SELECT ancestor_id FROM taxonomy.category_closure WHERE descendant_id = ? AND ancestor_id != descendant_id
+                )
+                """, categoryId, categoryId);
+
+        if (newParentId != null) {
+            jdbcTemplate.update("""
+                    INSERT INTO taxonomy.category_closure (ancestor_id, descendant_id, depth)
+                    SELECT supertree.ancestor_id, subtree.descendant_id, supertree.depth + subtree.depth + 1
+                    FROM taxonomy.category_closure AS supertree
+                    CROSS JOIN taxonomy.category_closure AS subtree
+                    WHERE supertree.descendant_id = ? AND subtree.ancestor_id = ?
+                    """, newParentId, categoryId);
+        }
+
+        var now = Timestamp.from(Instant.now());
+        jdbcTemplate.update("""
+                UPDATE taxonomy.category_node
+                SET level = ? + (
+                    SELECT depth FROM taxonomy.category_closure
+                    WHERE ancestor_id = ? AND descendant_id = category_node.id
+                ), updated_at = ?
+                WHERE id IN (SELECT descendant_id FROM taxonomy.category_closure WHERE ancestor_id = ?)
+                """, newLevel, categoryId, now, categoryId);
+        jdbcTemplate.update("UPDATE taxonomy.category_node SET parent_id = ? WHERE id = ?", newParentId, categoryId);
     }
 
     @Override
     public void deleteById(UUID id) {
-        String deleteSql = "DELETE FROM taxonomy.category_node WHERE id = ?";
-        jdbcTemplate.update(deleteSql, id);
+        throw new DomainException("Physical category deletion is disabled");
+    }
+
+    private CategoryNode requireCategory(UUID id) {
+        return findById(id).orElseThrow(() -> new ResourceNotFoundException("CategoryNode", id));
+    }
+
+    private void lockHierarchy() {
+        // All hierarchy writers lock existing nodes in the same order before inspecting ancestry.
+        jdbcTemplate.queryForList("SELECT id FROM taxonomy.category_node ORDER BY id FOR UPDATE", UUID.class);
     }
 
     @Override
