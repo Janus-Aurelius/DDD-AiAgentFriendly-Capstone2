@@ -181,6 +181,13 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | PIM | Independent IDs and exact-version clearance preserve overlapping holds. Unknown legacy strings retain their withholding effect and original provenance limits. Hold mutations and the opt-in release veto serialize on the family row. REC-POL-002 owns fresh eligibility following clearance. [Implementation record](../tasks/m2.md#rec-hold-002) |
 | Agent and channel | No command or evidence visibility changes are exposed. Lot ambiguity withholds the SKU within the applicable channel scope. REC-EVT-002 owns committed facts, and future consumer review needs to preserve withholding across stale or reordered inputs. |
 
+### REC-POL-001
+
+| Area | Consequence and next action |
+| --- | --- |
+| PIM and policy | The proposed shared assessment requires explicit scope and exact subject. Preserve the verified capabilities of the existing engine with a guarded compatibility profile. Scope-less revisions and unsupported mandatory rules may withhold eligibility until reviewed. Assessment and human approval remain separately attributable. [Decision brief](../tasks/m2.md#rec-pol-001) |
+| Agent and downstream | No live permission, transport or payload change. Future consumers need to preserve unavailable, blocked and stale outcomes. REC-POL-002 retains policy freshness and release recheck. |
+
 ## Task index
 
 ### M0
@@ -224,7 +231,7 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | [REC-ARCH-002](../tasks/m2.md#rec-arch-002) | Enforce real module and schema ownership in CI | [CI guardrails verified](#rec-arch-002) |
 | [REC-HOLD-001](../tasks/m2.md#rec-hold-001) | Persist hold reasons through placement and restoration | [PostgreSQL hold repair verified](#rec-hold-001) |
 | [REC-HOLD-002](../tasks/m2.md#rec-hold-002) | Identify scoped holds and authorize exact clearance | [Scoped hold and clearance verified](#rec-hold-002) |
-| [REC-POL-001](../tasks/m2.md#rec-pol-001) | Evaluate one authoritative scoped policy for revisions and release | Pending assessment |
+| [REC-POL-001](../tasks/m2.md#rec-pol-001) | Evaluate one authoritative scoped policy for revisions and release | [Guarded policy commands verified](#rec-pol-001) |
 | [REC-POL-002](../tasks/m2.md#rec-pol-002) | Invalidate stale clearance and recheck holds at release | Pending assessment |
 | [REC-TAX-002](../tasks/m2.md#rec-tax-002) | Maintain or deliberately restrict category hierarchy mutations | Pending assessment |
 | [REC-FIN-001](../tasks/m2.md#rec-fin-001) | Align active product-owned logistics and commercial attributes | [Ownership repair verified](#rec-fin-001) |

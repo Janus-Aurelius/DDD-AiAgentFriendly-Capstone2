@@ -1,6 +1,7 @@
 package com.retail.pim.compliance.infrastructure.evaluator;
 
 import com.retail.pim.catalog.domain.valueobjects.AttributeValue;
+import com.retail.pim.compliance.domain.service.RuleEvaluator.Result;
 import com.retail.pim.compliance.domain.service.RuleEvaluator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -90,5 +91,42 @@ class RuleEvaluatorTest {
     void shouldHandleErroneousExpressionGracefully() {
         String badExpression = "attributes.nonExistentMethodOnNull.call()";
         assertFalse(evaluator.evaluate(badExpression, Map.of()));
+    }
+
+    @Test
+    void guardedProfilePreservesSeedPredicatesAndDistinguishesUnavailable() {
+        var guarded = new SpElRuleEvaluator();
+        var facts = Map.of(
+                "voltage", AttributeValue.ofString("230V"),
+                "energy_rating", AttributeValue.ofString("A"),
+                "decibels", AttributeValue.ofNumber(80, "dB"));
+        assertEquals(Result.PASS,
+                guarded.evaluateGuarded("attributes['voltage'] != null && attributes['voltage'].value == '230V'", facts));
+        assertEquals(Result.PASS,
+                guarded.evaluateGuarded("attributes['energy_rating'] != null && !attributes['energy_rating'].asString().isBlank()", facts));
+        assertEquals(Result.PASS,
+                guarded.evaluateGuarded("attributes['decibels'].value <= 85", facts));
+        assertEquals(Result.FAIL,
+                guarded.evaluateGuarded("attributes['decibels'].value <= 75", facts));
+        assertEquals(Result.UNAVAILABLE,
+                guarded.evaluateGuarded("true || ('A' matches 'A')", facts));
+        assertEquals(Result.UNAVAILABLE,
+                guarded.evaluateGuarded("attributes['voltage'].value ==", facts));
+    }
+    @Test
+    void guardedJsonRejectsMissingOperandsAndInvalidDocuments() {
+        var facts = Map.of("voltage", AttributeValue.ofString("230V"));
+        assertEquals(Result.PASS, evaluator.evaluateGuarded("""
+                {"==":[{"var":"voltage"},"230V"]}
+                """, facts));
+        assertEquals(Result.UNAVAILABLE, evaluator.evaluateGuarded("""
+                {"!=":[{"var":"missing"},"230V"]}
+                """, facts));
+        assertEquals(Result.UNAVAILABLE, evaluator.evaluateGuarded("""
+                {"==":[1,1]} true
+                """, facts));
+        assertEquals(Result.UNAVAILABLE, evaluator.evaluateGuarded("""
+                {"==":[1,1],"==":[2,2]}
+                """, facts));
     }
 }

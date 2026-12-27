@@ -1,5 +1,7 @@
 package com.retail.pim.compliance.application.services;
 
+import com.retail.pim.catalog.application.ports.ScopedPolicyPort.Outcome;
+import com.retail.pim.catalog.application.ports.ScopedPolicyPort.Request;
 import com.retail.pim.catalog.domain.valueobjects.AttributeValue;
 import com.retail.pim.compliance.domain.events.ComplianceEvaluatedEvent;
 import com.retail.pim.compliance.domain.model.ComplianceReport;
@@ -141,6 +143,27 @@ public class ComplianceEngine {
         }
 
         return generatedReports;
+    }
+
+    public record RuleResult(String ruleId, TaxonomyRuleFacts.Severity severity, RuleEvaluator.Result result) {}
+
+    public record Assessment(Outcome outcome, List<RuleResult> rules) {}
+
+    /** Fresh evaluation for authorization. Legacy diagnostic reports are never consulted. */
+    public Assessment assessScoped(Request request) {
+        var categories = taxonomy.categoryPath(request.categoryId());
+        if (categories.isEmpty()) {
+            return new Assessment(Outcome.UNAVAILABLE, List.of());
+        }
+        var rules = taxonomy.applicableRules(categories, request.market(), request.channel());
+        var results = rules.stream().map(rule -> new RuleResult(rule.id(), rule.severity(),
+                ruleEvaluator.evaluateGuarded(rule.expression(), request.attributes()))).toList();
+        if (results.isEmpty() || results.stream().anyMatch(rule -> rule.result() == RuleEvaluator.Result.UNAVAILABLE)) {
+            return new Assessment(Outcome.UNAVAILABLE, results);
+        }
+        boolean blocked = results.stream().anyMatch(rule -> rule.severity() == TaxonomyRuleFacts.Severity.BLOCKING
+                && rule.result() == RuleEvaluator.Result.FAIL);
+        return new Assessment(blocked ? Outcome.BLOCKED : Outcome.PASS, results);
     }
 
     private List<String> resolveCategoryHierarchy(UUID categoryId, String explicitCategoryCode, Map<String, AttributeValue> attributes) {

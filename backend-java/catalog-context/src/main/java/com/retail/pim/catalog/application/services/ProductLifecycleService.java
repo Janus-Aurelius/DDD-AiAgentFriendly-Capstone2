@@ -20,6 +20,7 @@ import com.retail.pim.shared.domain.DomainEvent;
 import com.retail.pim.shared.exceptions.DomainException;
 import com.retail.pim.shared.exceptions.ResourceNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,6 +67,13 @@ public class ProductLifecycleService {
         this.compliancePolicy = compliancePolicy;
         this.uomPrerequisites = uomPrerequisites;
         this.activationEvidence = activationEvidence;
+    }
+
+    private Optional<ScopedPolicyChecks> scopedPolicy = Optional.empty();
+
+    @Autowired
+    void configureScopedPolicy(ScopedPolicyChecks checks, @Value("${pim.recovery.scoped-policy:false}") boolean enabled) {
+        scopedPolicy = enabled ? Optional.of(checks) : Optional.empty();
     }
 
     @Autowired
@@ -149,11 +157,14 @@ public class ProductLifecycleService {
     public ProductFamily publishProduct(PublishProductCommand command) {
         restrictionGuard.ifPresent(guard ->
                 guard.requireReleasePermitted(command.productId(), command.targetLocale(), command.targetChannel()));
+        if (scopedPolicy.isPresent() && restrictionGuard.isEmpty()) {
+            throw new DomainException("Release restriction guard is unavailable");
+        }
         ProductFamily product = productRepository.findById(command.productId())
                 .orElseThrow(() -> new ResourceNotFoundException("ProductFamily", command.productId()));
 
-        // Hard Gate: Verify that mandatory/blocking compliance rules are satisfied
-        if (publishabilityGate != null) {
+        // Compatibility gate for legacy diagnostic assemblies.
+        if (scopedPolicy.isEmpty() && publishabilityGate != null) {
             String locale = command.targetLocale();
             String channel = command.targetChannel();
             if (!publishabilityGate.canPublish(product, locale, channel)) {
@@ -166,6 +177,8 @@ public class ProductLifecycleService {
         }
 
         activateReviewedSkus(product, command);
+        scopedPolicy.ifPresent(checks ->
+                checks.requireReleaseCandidates(product, command.targetLocale(), command.targetChannel()));
         product.publish();
 
         ProductFamily saved = productRepository.save(product);

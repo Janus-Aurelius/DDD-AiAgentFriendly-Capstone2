@@ -8,6 +8,11 @@ import java.util.Map;
  * Domain Service Port: Evaluates deterministic rule expressions against product attributes.
  */
 public interface RuleEvaluator {
+    enum Result { PASS, FAIL, UNAVAILABLE }
+
+    default Result evaluateGuarded(String expression, Map<String, AttributeValue> attributes) {
+        return Result.UNAVAILABLE;
+    }
 
     /**
      * Evaluates a string-based rule expression against a product's dynamic attributes map.

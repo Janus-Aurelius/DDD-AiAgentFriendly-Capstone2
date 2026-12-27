@@ -10,6 +10,8 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.HashMap;
@@ -38,6 +40,7 @@ public class VariantRevisionJpaEntity {
     private RevisionState revisionState;
 
     @Convert(converter = JsonbConverters.AttributeMapConverter.class)
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "remediated_attributes", columnDefinition = "jsonb", nullable = false)
     private Map<String, AttributeValue> remediatedAttributes = new HashMap<>();
 

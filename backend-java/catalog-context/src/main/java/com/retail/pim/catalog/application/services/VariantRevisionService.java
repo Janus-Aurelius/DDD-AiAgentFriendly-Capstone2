@@ -2,6 +2,7 @@ package com.retail.pim.catalog.application.services;
 
 import com.retail.pim.catalog.application.ports.CatalogOutboxPort;
 import com.retail.pim.catalog.application.ports.ComplianceValidatorPort;
+import com.retail.pim.catalog.application.ports.ScopedPolicyPort.Outcome;
 import com.retail.pim.catalog.domain.enums.RevisionState;
 import com.retail.pim.catalog.domain.enums.VariantLifecycleState;
 import com.retail.pim.catalog.domain.events.VariantPromotedEvent;
@@ -16,6 +17,7 @@ import com.retail.pim.shared.exceptions.ResourceNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,6 +53,25 @@ public class VariantRevisionService implements VariantRevisionUseCase {
         this.outboxPublisher = outboxPublisher;
     }
 
+    private ScopedPolicyChecks scopedChecks;
+    private boolean scopedPolicyEnabled;
+
+    @Autowired
+    void configureScopedPolicy(ScopedPolicyChecks checks, @Value("${pim.recovery.scoped-policy:false}") boolean enabled) {
+        scopedChecks = checks;
+        scopedPolicyEnabled = enabled;
+    }
+
+    public VariantRevision submitForScopedReview(UUID revisionId, String market, String channel) {
+        var revision = revisionRepository.findById(revisionId)
+                .orElseThrow(() -> new ResourceNotFoundException("VariantRevision not found: " + revisionId));
+        if (!scopedPolicyEnabled || scopedChecks.assessRevision(revisionId, market, channel).outcome() != Outcome.PASS) {
+            throw new DomainException("Revision policy assessment did not pass");
+        }
+        revision.submitForReview();
+        return revisionRepository.save(revision);
+    }
+
     public VariantRevision createWorkingRevision(String sku) {
         ProductFamily family = findFamilyBySku(sku);
         Variant variant = family.getVariantBySku(sku);
@@ -76,6 +97,9 @@ public class VariantRevisionService implements VariantRevisionUseCase {
     }
 
     public VariantRevision submitForReview(UUID revisionId) {
+        if (scopedPolicyEnabled) {
+            throw new DomainException("Explicit revision review scope is required");
+        }
         VariantRevision revision = revisionRepository.findById(revisionId)
                 .orElseThrow(() -> new ResourceNotFoundException("VariantRevision not found: " + revisionId));
 
@@ -100,6 +124,9 @@ public class VariantRevisionService implements VariantRevisionUseCase {
     }
 
     public VariantRevision promoteRevision(UUID revisionId) {
+        if (scopedPolicyEnabled) {
+            throw new DomainException("Governed promotion is unavailable");
+        }
         VariantRevision revision = revisionRepository.findById(revisionId)
                 .orElseThrow(() -> new ResourceNotFoundException("VariantRevision not found: " + revisionId));
 
