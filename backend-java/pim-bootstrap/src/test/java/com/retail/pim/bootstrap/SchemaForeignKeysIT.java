@@ -13,6 +13,7 @@ class SchemaForeignKeysIT {
         try (var database = PostgresTestDatabase.create()) {
             database.installSchema();
             database.applyScript("05-catalog-draft-audit.sql");
+            database.applyScript("06-scoped-compliance-holds.sql");
             assertThat(foreignKeys(database)).isEmpty();
 
             database.execute("""

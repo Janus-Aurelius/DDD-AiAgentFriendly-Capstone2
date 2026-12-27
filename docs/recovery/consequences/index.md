@@ -167,6 +167,20 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | PIM and CI | Cross-context private Java references, new domain framework dependencies, qualified foreign SQL and cross-schema foreign keys fail the CI verification lane. Existing named exceptions preserve compatibility and carry review points. [Implementation record](../tasks/m2.md#rec-arch-002) |
 | Agent integration | Published ports and event types remain available under their existing gates. The architecture checks add no permissions or payload changes. |
 
+### REC-HOLD-001
+
+| Area | Consequence and next action |
+| --- | --- |
+| PIM | One family transaction persists the SKU state and hold reasons. Unmatched legacy clearance is a no-op. Unknown historical holds require reconciliation, and the derived no-active-SKU marker follows the aggregate. [Implementation record](../tasks/m2.md#rec-hold-001) |
+| AI and channel | Existing exposure stays gated. Exact scoped hold IDs, versions, clearance evidence and the associated visibility or event behavior remain downstream. |
+
+### REC-HOLD-002
+
+| Area | Consequence and next action |
+| --- | --- |
+| PIM | Independent IDs and exact-version clearance preserve overlapping holds. Unknown legacy strings retain their withholding effect and original provenance limits. Hold mutations and the opt-in release veto serialize on the family row. REC-POL-002 owns fresh eligibility following clearance. [Implementation record](../tasks/m2.md#rec-hold-002) |
+| Agent and channel | No command or evidence visibility changes are exposed. Lot ambiguity withholds the SKU within the applicable channel scope. REC-EVT-002 owns committed facts, and future consumer review needs to preserve withholding across stale or reordered inputs. |
+
 ## Task index
 
 ### M0
@@ -208,8 +222,8 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | [REC-SEC-004](../tasks/m2.md#rec-sec-004) | Enforce command permissions and attributable decisions | [Grant matrix approved, implementation in progress](#rec-sec-004) |
 | [REC-ARCH-001](../tasks/m2.md#rec-arch-001) | Replace private Catalog and Taxonomy reads with published ports | [Catalog and Taxonomy owner reads verified](#rec-arch-001) |
 | [REC-ARCH-002](../tasks/m2.md#rec-arch-002) | Enforce real module and schema ownership in CI | [CI guardrails verified](#rec-arch-002) |
-| [REC-HOLD-001](../tasks/m2.md#rec-hold-001) | Persist hold reasons through placement and restoration | Pending assessment |
-| [REC-HOLD-002](../tasks/m2.md#rec-hold-002) | Identify scoped holds and authorize exact clearance | Pending assessment |
+| [REC-HOLD-001](../tasks/m2.md#rec-hold-001) | Persist hold reasons through placement and restoration | [PostgreSQL hold repair verified](#rec-hold-001) |
+| [REC-HOLD-002](../tasks/m2.md#rec-hold-002) | Identify scoped holds and authorize exact clearance | [Scoped hold and clearance verified](#rec-hold-002) |
 | [REC-POL-001](../tasks/m2.md#rec-pol-001) | Evaluate one authoritative scoped policy for revisions and release | Pending assessment |
 | [REC-POL-002](../tasks/m2.md#rec-pol-002) | Invalidate stale clearance and recheck holds at release | Pending assessment |
 | [REC-TAX-002](../tasks/m2.md#rec-tax-002) | Maintain or deliberately restrict category hierarchy mutations | Pending assessment |

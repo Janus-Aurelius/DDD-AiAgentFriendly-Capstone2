@@ -36,7 +36,7 @@ For example, let PIM decide whether a held SKU can expose product fields. The AI
 
 ## First work to coordinate
 
-The live tracker now records **27 DONE**, **0 READY**, **1 IN_PROGRESS**, **27 BLOCKED**, **7 NOT_STARTED**, **16 DEFERRED**. The inventory includes historical status rows and dated updates. Check the live tracker before starting a task.
+The live tracker now records **29 DONE**, **2 READY**, **1 IN_PROGRESS**, **23 BLOCKED**, **7 NOT_STARTED**, **16 DEFERRED**. The inventory includes historical status rows and dated updates. Check the live tracker before starting a task.
 
 | PIM lead | AI integration lead | Result you can review together |
 | --- | --- | --- |
@@ -145,11 +145,11 @@ Establish safe writes, clear context boundaries, attributable authority, and dur
 | [REC-SEC-004](tasks/m2.md#rec-sec-004) | Enforce command permissions and attributable decisions | PIM · joint review | [IN_PROGRESS](remediation-tracker.md#rec-sec-004) · 27 Dec |
 | [REC-ARCH-001](tasks/m2.md#rec-arch-001) | Replace private Catalog and Taxonomy reads with published ports | PIM | [DONE](remediation-tracker.md#rec-arch-001) · 27 Dec |
 | [REC-ARCH-002](tasks/m2.md#rec-arch-002) | Enforce real module and schema ownership in CI | PIM | [DONE](remediation-tracker.md#rec-arch-002) · 27 Dec |
-| [REC-HOLD-001](tasks/m2.md#rec-hold-001) | Persist hold reasons through placement and restoration | PIM | [BLOCKED](remediation-tracker.md#rec-hold-001) |
-| [REC-HOLD-002](tasks/m2.md#rec-hold-002) | Identify scoped holds and authorize exact clearance | PIM | [BLOCKED](remediation-tracker.md#rec-hold-002) |
-| [REC-POL-001](tasks/m2.md#rec-pol-001) | Evaluate one authoritative scoped policy for revisions and release | PIM | [BLOCKED](remediation-tracker.md#rec-pol-001) |
+| [REC-HOLD-001](tasks/m2.md#rec-hold-001) | Persist hold reasons through placement and restoration | PIM | [DONE](remediation-tracker.md#rec-hold-001) · 27 Dec |
+| [REC-HOLD-002](tasks/m2.md#rec-hold-002) | Identify scoped holds and authorize exact clearance | PIM | [DONE](remediation-tracker.md#rec-hold-002) · 27 Dec |
+| [REC-POL-001](tasks/m2.md#rec-pol-001) | Evaluate one authoritative scoped policy for revisions and release | PIM | [READY](remediation-tracker.md#rec-pol-001) · 27 Dec |
 | [REC-POL-002](tasks/m2.md#rec-pol-002) | Invalidate stale clearance and recheck holds at release | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-pol-002) |
-| [REC-TAX-002](tasks/m2.md#rec-tax-002) | Maintain or deliberately restrict category hierarchy mutations | PIM | [BLOCKED](remediation-tracker.md#rec-tax-002) |
+| [REC-TAX-002](tasks/m2.md#rec-tax-002) | Maintain or deliberately restrict category hierarchy mutations | PIM | [READY](remediation-tracker.md#rec-tax-002) · 27 Dec |
 | [REC-FIN-001](tasks/m2.md#rec-fin-001) | Align active product-owned logistics and commercial attributes | PIM | [DONE](remediation-tracker.md#rec-fin-001) · 26 Dec |
 
 ### M3 — Governed workflow and PIM contracts

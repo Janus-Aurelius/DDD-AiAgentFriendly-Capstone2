@@ -2,6 +2,7 @@ package com.retail.pim.catalog.application.services;
 
 import com.retail.pim.catalog.application.commands.CreateDraftProductCommand;
 import com.retail.pim.catalog.application.commands.PublishProductCommand;
+import com.retail.pim.catalog.application.ports.ReleaseRestrictionGuard;
 import com.retail.pim.catalog.application.compliance.UomPrerequisiteValidator;
 import com.retail.pim.catalog.domain.compliance.CategoryCompliancePolicy;
 import com.retail.pim.catalog.domain.enums.FamilyLifecycleState;
@@ -49,6 +50,7 @@ public class ProductLifecycleService {
     private final CategoryCompliancePolicy compliancePolicy;
     private final UomPrerequisiteValidator uomPrerequisites;
     private final Optional<SkuActivationEvidence> activationEvidence;
+    private Optional<ReleaseRestrictionGuard> restrictionGuard = Optional.empty();
 
     public ProductLifecycleService(ProductRepository productRepository,
                                   OutboxEventPublisher outboxPublisher,
@@ -64,6 +66,11 @@ public class ProductLifecycleService {
         this.compliancePolicy = compliancePolicy;
         this.uomPrerequisites = uomPrerequisites;
         this.activationEvidence = activationEvidence;
+    }
+
+    @Autowired
+    void configureRestrictionGuard(Optional<ReleaseRestrictionGuard> guard) {
+        this.restrictionGuard = guard;
     }
 
     /**
@@ -140,6 +147,8 @@ public class ProductLifecycleService {
      * Enforces primary image on publishable SKUs and writes ProductPublished domain event to Outbox table.
      */
     public ProductFamily publishProduct(PublishProductCommand command) {
+        restrictionGuard.ifPresent(guard ->
+                guard.requireReleasePermitted(command.productId(), command.targetLocale(), command.targetChannel()));
         ProductFamily product = productRepository.findById(command.productId())
                 .orElseThrow(() -> new ResourceNotFoundException("ProductFamily", command.productId()));
 

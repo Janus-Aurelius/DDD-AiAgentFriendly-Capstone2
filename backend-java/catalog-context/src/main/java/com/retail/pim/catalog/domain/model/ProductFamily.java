@@ -51,6 +51,8 @@ public class ProductFamily extends AggregateRoot<UUID> {
     private final Map<String, AttributeValue> attributes = new HashMap<>();
     private final Map<String, Variant> variants = new HashMap<>();
 
+    private static final String NO_ACTIVE_VARIANTS = "NO_ACTIVE_VARIANTS";
+
     // Multi-Hold & Lifecycle State (CUJ 6)
     private final Set<String> activeSuspensionReasons = new HashSet<>();
     private FamilyLifecycleState lifecycleState = FamilyLifecycleState.FAMILY_DRAFT;
@@ -540,7 +542,14 @@ public class ProductFamily extends AggregateRoot<UUID> {
         if (reason == null || reason.isBlank()) {
             throw new DomainException("Suspension reason cannot be empty");
         }
-        this.activeSuspensionReasons.add(reason.trim());
+        String hold = reason.trim();
+        if (NO_ACTIVE_VARIANTS.equals(hold)) {
+            throw new DomainException("No-active-variant restriction is derived");
+        }
+        if (hasUnexplainedSuspension()) {
+            throw new DomainException("Suspended family requires reason reconciliation");
+        }
+        this.activeSuspensionReasons.add(hold);
         if (this.lifecycleState == FamilyLifecycleState.FAMILY_PUBLISHED) {
             this.lifecycleState = FamilyLifecycleState.FAMILY_SUSPENDED;
         }
@@ -555,7 +564,10 @@ public class ProductFamily extends AggregateRoot<UUID> {
         if (reason == null || reason.isBlank()) {
             return;
         }
-        this.activeSuspensionReasons.remove(reason.trim());
+        String hold = reason.trim();
+        if (NO_ACTIVE_VARIANTS.equals(hold) || !this.activeSuspensionReasons.remove(hold)) {
+            return;
+        }
         if (this.activeSuspensionReasons.isEmpty() && countActiveVariants() > 0) {
             if (this.status == ProductLifecycleState.PUBLISHED || this.lifecycleState == FamilyLifecycleState.FAMILY_SUSPENDED) {
                 this.lifecycleState = FamilyLifecycleState.FAMILY_PUBLISHED;
@@ -571,18 +583,22 @@ public class ProductFamily extends AggregateRoot<UUID> {
      */
     public void evaluateVariantCount(int activeCount) {
         if (activeCount == 0) {
-            this.activeSuspensionReasons.add("NO_ACTIVE_VARIANTS");
+            this.activeSuspensionReasons.add(NO_ACTIVE_VARIANTS);
             if (this.lifecycleState == FamilyLifecycleState.FAMILY_PUBLISHED) {
                 this.lifecycleState = FamilyLifecycleState.FAMILY_SUSPENDED;
             }
         } else {
-            this.activeSuspensionReasons.remove("NO_ACTIVE_VARIANTS");
+            this.activeSuspensionReasons.remove(NO_ACTIVE_VARIANTS);
             if (this.activeSuspensionReasons.isEmpty() &&
                 (this.status == ProductLifecycleState.PUBLISHED || this.lifecycleState == FamilyLifecycleState.FAMILY_SUSPENDED)) {
                 this.lifecycleState = FamilyLifecycleState.FAMILY_PUBLISHED;
             }
         }
         this.updatedAt = Instant.now();
+    }
+
+    public boolean hasUnexplainedSuspension() {
+        return lifecycleState == FamilyLifecycleState.FAMILY_SUSPENDED && activeSuspensionReasons.isEmpty();
     }
 
     public int countActiveVariants() {
