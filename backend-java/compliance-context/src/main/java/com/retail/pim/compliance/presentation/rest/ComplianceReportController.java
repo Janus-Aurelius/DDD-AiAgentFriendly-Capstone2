@@ -1,7 +1,6 @@
 package com.retail.pim.compliance.presentation.rest;
 
-import com.retail.pim.catalog.domain.model.ProductFamily;
-import com.retail.pim.catalog.domain.repository.ProductRepository;
+import com.retail.pim.catalog.application.facades.CatalogProductFacts;
 import com.retail.pim.compliance.domain.model.ComplianceReport;
 import com.retail.pim.compliance.domain.model.ComplianceViolation;
 import com.retail.pim.compliance.domain.repository.ComplianceReportRepository;
@@ -18,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -31,14 +31,14 @@ public class ComplianceReportController {
 
     private final ComplianceReportRepository reportRepository;
     private final ComplianceEngine complianceEngine;
-    private final ProductRepository productRepository;
+    private final CatalogProductFacts catalogFacts;
 
     public ComplianceReportController(ComplianceReportRepository reportRepository,
                                     ComplianceEngine complianceEngine,
-                                    @Autowired(required = false) ProductRepository productRepository) {
+                                    @Autowired(required = false) CatalogProductFacts catalogFacts) {
         this.reportRepository = reportRepository;
         this.complianceEngine = complianceEngine;
-        this.productRepository = productRepository;
+        this.catalogFacts = catalogFacts;
     }
 
     public record EvaluateRequest(
@@ -102,26 +102,16 @@ public class ComplianceReportController {
         String channel = request != null ? request.targetChannel() : null;
         String categoryCode = request != null ? request.categoryCode() : null;
 
-        UUID categoryId = null;
-        Long productVersion = 0L;
-        java.util.Map<String, com.retail.pim.catalog.domain.valueobjects.AttributeValue> attrs = java.util.Map.of();
-
-        if (productRepository != null) {
-            Optional<ProductFamily> productOpt = productRepository.findById(productId);
-            if (productOpt.isPresent()) {
-                ProductFamily product = productOpt.get();
-                categoryId = product.getCategoryId();
-                productVersion = product.getVersion();
-                attrs = product.getAttributes();
-            }
-        }
+        var facts = catalogFacts == null ? Optional.<CatalogProductFacts.ProductFacts>empty()
+                : catalogFacts.findById(productId);
+        var product = facts.orElseGet(() -> new CatalogProductFacts.ProductFacts(null, 0L, Map.of()));
 
         List<ComplianceReport> reports = complianceEngine.evaluateProduct(
                 productId,
-                productVersion,
-                categoryId,
+                product.productVersion(),
+                product.categoryId(),
                 categoryCode,
-                attrs,
+                product.attributes(),
                 locales,
                 channel
         );

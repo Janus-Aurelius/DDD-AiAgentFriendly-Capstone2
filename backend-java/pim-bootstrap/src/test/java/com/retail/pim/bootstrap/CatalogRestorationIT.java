@@ -1,6 +1,7 @@
 package com.retail.pim.bootstrap;
 
 import com.retail.pim.catalog.application.commands.CreateDraftProductCommand;
+import com.retail.pim.catalog.application.facades.CatalogProductFacts;
 import com.retail.pim.catalog.application.commands.PublishProductCommand;
 import com.retail.pim.catalog.application.services.ProductLifecycleService;
 import com.retail.pim.catalog.domain.enums.FamilyLifecycleState;
@@ -43,6 +44,11 @@ class CatalogRestorationIT {
                 var repository = application.getBean(ProductRepository.class);
                 UUID id = createApprovedProduct(lifecycle);
                 var approved = repository.findById(id).orElseThrow();
+                var facts = application.getBean(CatalogProductFacts.class).findById(id).orElseThrow();
+                assertThat(facts.categoryId()).isEqualTo(approved.getCategoryId());
+                assertThat(facts.productVersion()).isEqualTo(approved.getVersion());
+                assertThat(facts.attributes()).isEqualTo(approved.getAttributes());
+                assertThat(application.getBean(CatalogProductFacts.class).findById(UUID.randomUUID())).isEmpty();
                 lifecycle.publishProduct(new PublishProductCommand(id, "fixture-publisher"));
 
                 published = repository.findById(id).orElseThrow();

@@ -36,15 +36,15 @@ For example, let PIM decide whether a held SKU can expose product fields. The AI
 
 ## First work to coordinate
 
-The live tracker now records **20 DONE**, **2 READY**, **1 IMPLEMENTED**, **30 BLOCKED**, **8 NOT_STARTED**, **1 IN_PROGRESS**, **16 DEFERRED**. The inventory includes historical status rows and dated updates. Check the live tracker before starting a task.
+The live tracker now records **21 DONE**, **1 READY**, **3 IN_PROGRESS**, **29 BLOCKED**, **8 NOT_STARTED**, **16 DEFERRED**. The inventory includes historical status rows and dated updates. Check the live tracker before starting a task.
 
 | PIM lead | AI integration lead | Result you can review together |
 | --- | --- | --- |
 | Apply the approved DEC-02 field authority and staging decisions under REC-BASE-004. | Pin the schema/proposal fixture and confirm visibility, version and denial behavior. | Local intake and protected-field implementation remains gated by schema and permission work. [DEC-02](tasks/m0.md#rec-base-004) |
-| Close the remaining agent acceptance case for REC-SEC-002. PIM provider and isolated Compose verification passed. | Distinguish an absent recovery route from an unknown SKU, then rerun the pinned consumer checks. | Joint isolation acceptance. [REC-SEC-002](tasks/m1.md#rec-sec-002) |
+| Maintain verified PIM isolation and continue with authentication and module boundaries. | Defer the current REST repair. Capture semantic interface requirements for a later joint decision using synthetic fixtures. | PIM isolation accepted. Live agent access stays gated. [REC-SEC-002](tasks/m1.md#rec-sec-002) |
 | Apply approved DEC-05 delivery and DEC-06 agent runtime decisions in their gated work. | Identify the approved demo tool requirements and projection dependencies. | An approved delivery path and gated agent runtime. [REC-BASE-007](tasks/m0.md#rec-base-007) · [REC-BASE-008](tasks/m0.md#rec-base-008) |
 
-Keep the read-only demo version explicit. The published-SKU controller is in the current PIM checkout, and packaged recovery keeps that route absent even with its historical flag enabled. The Spring AI fixture at ac0894c maps an absent route to NOT_FOUND, so joint recovery acceptance still requires the fixture correction. [REC-SEC-002 evidence](tasks/m1.md#rec-sec-002)
+Keep the read-only demo version explicit. The published-SKU controller is in the current PIM checkout, and packaged recovery keeps that route absent even with its historical flag enabled. The Spring AI fixture at ac0894c maps an absent route to NOT_FOUND, and that adapter issue is deferred. The PIM isolation decision is complete. [REC-SEC-002 evidence](tasks/m1.md#rec-sec-002)
 
 ## Tonight's agent restructuring discussion
 
@@ -130,7 +130,7 @@ Verify the lab and CI, rehearse schema upgrades and rollback, and enforce the sa
 | [REC-DATA-001](tasks/m1.md#rec-data-001) | Restore saved Catalog families and variants without replaying commands | PIM | [DONE](remediation-tracker.md#rec-data-001) |
 | [REC-DATA-002](tasks/m1.md#rec-data-002) | Round-trip typed attributes, legacy masks and child metadata | PIM | [DONE](remediation-tracker.md#rec-data-002) |
 | [REC-DATA-003](tasks/m1.md#rec-data-003) | Verify fresh PostgreSQL boot for the disposable lab | PIM | [DONE](remediation-tracker.md#rec-data-003) · 26 Dec |
-| [REC-SEC-002](tasks/m1.md#rec-sec-002) | Enforce internal-only or disabled recovery profile | PIM · joint review | [IMPLEMENTED](remediation-tracker.md#rec-sec-002) · 26 Dec |
+| [REC-SEC-002](tasks/m1.md#rec-sec-002) | Enforce internal-only or disabled recovery profile | PIM · joint review | [DONE](remediation-tracker.md#rec-sec-002) · 26 Dec |
 
 ### M2 — Domain and access
 
@@ -141,9 +141,9 @@ Establish safe writes, clear context boundaries, attributable authority, and dur
 | [REC-DATA-004](tasks/m2.md#rec-data-004) | Measure Catalog write races and graph cost | PIM | [DONE](remediation-tracker.md#rec-data-004) |
 | [REC-DATA-005](tasks/m2.md#rec-data-005) | Prevent lost aggregate updates and surface commit conflicts | PIM | [DONE](remediation-tracker.md#rec-data-005) · 26 Dec |
 | [REC-DOM-001](tasks/m2.md#rec-dom-001) | Guard family and SKU authoring and activation transitions | PIM | [DONE](remediation-tracker.md#rec-dom-001) · 26 Dec |
-| [REC-SEC-003](tasks/m2.md#rec-sec-003) | Authenticate human and machine actors | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-sec-003) |
+| [REC-SEC-003](tasks/m2.md#rec-sec-003) | Authenticate human and machine actors | PIM · joint review | [IN_PROGRESS](remediation-tracker.md#rec-sec-003) · 27 Dec |
 | [REC-SEC-004](tasks/m2.md#rec-sec-004) | Enforce command permissions and attributable decisions | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-sec-004) |
-| [REC-ARCH-001](tasks/m2.md#rec-arch-001) | Replace private Catalog and Taxonomy reads with published ports | PIM | [READY](remediation-tracker.md#rec-arch-001) · 26 Dec |
+| [REC-ARCH-001](tasks/m2.md#rec-arch-001) | Replace private Catalog and Taxonomy reads with published ports | PIM | [IN_PROGRESS](remediation-tracker.md#rec-arch-001) · 26 Dec |
 | [REC-ARCH-002](tasks/m2.md#rec-arch-002) | Enforce real module and schema ownership in CI | PIM | [NOT_STARTED](remediation-tracker.md#rec-arch-002) |
 | [REC-HOLD-001](tasks/m2.md#rec-hold-001) | Persist hold reasons through placement and restoration | PIM | [BLOCKED](remediation-tracker.md#rec-hold-001) |
 | [REC-HOLD-002](tasks/m2.md#rec-hold-002) | Identify scoped holds and authorize exact clearance | PIM | [BLOCKED](remediation-tracker.md#rec-hold-002) |

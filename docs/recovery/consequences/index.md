@@ -26,7 +26,7 @@ The [approved decision](../tasks/m0.md#rec-sec-001) selects Option A, with the P
 | Area | Expected effect | Owner and follow-up | Evidence or closure criteria |
 | --- | --- | --- | --- |
 | PIM runtime | Recovery startup exposes limited local health metadata, with business HTTP and background integrations gated. Existing persistence tests need isolated full-context assembly. | PIM lead · [REC-SEC-002 evidence](../tasks/m1.md#rec-sec-002) | Passed packaged profiles, direct Catalog rejection, dependency failure, restart and seven PostgreSQL 16 cases. Isolated Compose reachability passed. |
-| AI integration | Live PIM access stays disabled in recovery. Agent work uses a pinned synthetic fixture and treats the live backend as unavailable. | AI integration lead · joint review with PIM | Provider route absence verified. At agent revision ac0894c, a fixture probe found route-absent HTTP 404 reported as NOT_FOUND. Connection failure reported UNAVAILABLE. The probe found no stale product details or route fallback. Open with the AI integration lead. Use explicit recovery or fixture context to distinguish a disabled backend from an enabled synthetic lookup. Rerun the pinned cases and capture tool results and requests. Close when disabled and unreachable return UNAVAILABLE, an enabled unknown SKU returns NOT_FOUND, and unavailable results expose no cached fields or fallback calls. [Fixture cases](../tasks/m1.md#rec-sec-002) |
+| AI integration | Live PIM access stays disabled in recovery. Agent work uses a pinned synthetic fixture and treats the live backend as unavailable. | AI integration lead · joint review with PIM | Provider route absence verified. At agent revision ac0894c, a fixture probe found route-absent HTTP 404 reported as NOT_FOUND. Connection failure reported UNAVAILABLE. The probe found no stale product details or route fallback. Owner deferred the REST repair. Preserve this evidence for the later semantic layer and transport review. A future live interface must demonstrate transport-specific unavailable, withheld and stale outcomes before exposure. [Fixture cases](../tasks/m1.md#rec-sec-002) |
 
 ### REC-BASE-003
 
@@ -112,7 +112,7 @@ The revised owner direction adds complete governed lifecycle coverage, one minim
 
 | Area | Proposed consequence and action |
 | --- | --- |
-| Agent runtime | The separate Spring AI service becomes the gated live lab runtime. Resolve REC-SEC-002 unavailable handling and pin consumer, provider and model revisions before the live run. |
+| Agent runtime | The separate Spring AI service becomes the gated live lab runtime. Pin consumer, provider and model revisions, and verify unavailable behavior using the selected future interface before the live run. |
 | PIM and steward authority | Thin HTTP tools operate within approved permissions. Canonical approval and release stay in PIM; live asset and locale extensions stay gated. [DEC-06 brief](../tasks/m0.md#rec-base-008) |
 
 ### REC-EVT-001
@@ -121,6 +121,20 @@ The revised owner direction adds complete governed lifecycle coverage, one minim
 | --- | --- |
 | PIM and channel projection | Draft v1 facts preserve family ordering, exact release membership and independent restriction identity. Unknown versions, conflicts and gaps need replay or a trusted checkpoint before availability. Candidate schema fixtures passed. Runtime compatibility, ordering and delivery remain open. [Event task](../tasks/m3.md#rec-evt-001) |
 | Agent | The event stream carries no supplier evidence or additional agent authority. Derived state remains subject to freshness and PIM visibility rules. Review the candidate with the downstream consumer before adoption. |
+
+### REC-ARCH-001
+
+| Area | Effect and next action |
+| --- | --- |
+| PIM module ownership | Compliance evaluation reads working Catalog facts through a Catalog-owned interface. PostgreSQL parity and the reactor passed for the Catalog read. Taxonomy rule data and the deferred Redis initializer remain follow-up slices. [Implementation record](../tasks/m2.md#rec-arch-001) |
+| Agent interaction | No public HTTP or tool contract, permission or visibility changes. The internal read boundary stays independent of the later semantic layer and transport decision. |
+
+### REC-SEC-003
+
+| Area | Proposed consequence and action |
+| --- | --- |
+| PIM | Added a disposable signing-key fixture and Spring JWT boundary for human and machine access tokens. Real Keycloak client and readiness checks remain open. Use trusted principal identity for attribution. Keep packaged readiness and business route isolation. Loopback fixture passed expiry, spoofed body actor, cross-role access, signing-key rotation and rejection of an unknown key during outage. [Identity decision](../tasks/m2.md#rec-sec-003) |
+| AI and future transports | No agent credentials or live routes are introduced. A future semantic/GraphQL implementation can reuse the authenticated actor model after separate review. Command authorization remains with REC-SEC-004. |
 
 ## Task index
 
@@ -150,7 +164,7 @@ The revised owner direction adds complete governed lifecycle coverage, one minim
 | [REC-DATA-001](../tasks/m1.md#rec-data-001) | Restore saved Catalog families and variants without replaying commands | Pending assessment |
 | [REC-DATA-002](../tasks/m1.md#rec-data-002) | Round-trip typed attributes, legacy masks and child metadata | Pending assessment |
 | [REC-DATA-003](../tasks/m1.md#rec-data-003) | Verify fresh PostgreSQL boot for the disposable lab | [Fresh-boot gate satisfied](#rec-data-003) |
-| [REC-SEC-002](../tasks/m1.md#rec-sec-002) | Enforce internal-only or disabled recovery profile | [PIM verified, agent review pending](#rec-sec-002) |
+| [REC-SEC-002](../tasks/m1.md#rec-sec-002) | Enforce internal-only or disabled recovery profile | [PIM isolation complete, REST repair deferred](#rec-sec-002) |
 
 ### M2
 
@@ -159,9 +173,9 @@ The revised owner direction adds complete governed lifecycle coverage, one minim
 | [REC-DATA-004](../tasks/m2.md#rec-data-004) | Measure Catalog write races and graph cost | Pending assessment |
 | [REC-DATA-005](../tasks/m2.md#rec-data-005) | Prevent lost aggregate updates and surface commit conflicts | [Write guard verified](#rec-data-005) |
 | [REC-DOM-001](../tasks/m2.md#rec-dom-001) | Guard family and SKU authoring and activation transitions | [Verified in isolated lab](#rec-dom-001) |
-| [REC-SEC-003](../tasks/m2.md#rec-sec-003) | Authenticate human and machine actors | Pending assessment |
+| [REC-SEC-003](../tasks/m2.md#rec-sec-003) | Authenticate human and machine actors | [JWT fixture verified, Keycloak open](#rec-sec-003) |
 | [REC-SEC-004](../tasks/m2.md#rec-sec-004) | Enforce command permissions and attributable decisions | Pending assessment |
-| [REC-ARCH-001](../tasks/m2.md#rec-arch-001) | Replace private Catalog and Taxonomy reads with published ports | Pending assessment |
+| [REC-ARCH-001](../tasks/m2.md#rec-arch-001) | Replace private Catalog and Taxonomy reads with published ports | [Catalog read moved to owner interface](#rec-arch-001) |
 | [REC-ARCH-002](../tasks/m2.md#rec-arch-002) | Enforce real module and schema ownership in CI | Pending assessment |
 | [REC-HOLD-001](../tasks/m2.md#rec-hold-001) | Persist hold reasons through placement and restoration | Pending assessment |
 | [REC-HOLD-002](../tasks/m2.md#rec-hold-002) | Identify scoped holds and authorize exact clearance | Pending assessment |
