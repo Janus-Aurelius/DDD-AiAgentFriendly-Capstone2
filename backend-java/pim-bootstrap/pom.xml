@@ -125,6 +125,13 @@
                         <directory>../../infra/db-init</directory>
                         <targetPath>postgres-fixtures</targetPath>
                     </testResource>
+                    <testResource>
+                        <directory>../../contracts/openapi</directory>
+                        <includes>
+                            <include>*.yaml</include>
+                        </includes>
+                        <targetPath>openapi-fixtures</targetPath>
+                    </testResource>
                 </testResources>
                 <plugins>
                     <plugin>

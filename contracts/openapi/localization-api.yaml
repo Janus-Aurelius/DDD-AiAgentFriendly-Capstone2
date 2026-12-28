@@ -3,9 +3,10 @@ info:
   title: Localization Context API
   description: Regional catalog overrides, UoM conversion, translation blocks, and dynamic RegionRule management.
   version: 1.0.0
+x-pim-recovery-availability: gated
 servers:
   - url: http://localhost:8080
-    description: Local Development Server
+    description: Historical design endpoint. The packaged recovery runtime does not serve these operations.
 paths:
   /api/v1/localization/items/{productId}:
     get:

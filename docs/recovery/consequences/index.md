@@ -240,6 +240,14 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | Catalog and Taxonomy | Staged values are candidates validated against a recorded schema version. REC-INT-002 must recheck current validity and authority before promotion. |
 | Exposure and retention | Keep real supplier evidence and agent access gated. Review data rights, retention, visibility, idempotency and quarantine outcomes before enabling an external adapter. [Implementation record](../tasks/m3.md#rec-int-001) |
 
+## REC-API-001
+
+| Area | Consequence and action |
+| --- | --- |
+| PIM HTTP | Point operators at the recovery readiness specification. The context OpenAPI URLs and DTOs describe gated design surfaces. |
+| Provider acceptance | Approve the business adapter scope before exposing routes. Verify denied, missing, stale, invalid and replay outcomes with server-derived scope and typed facts. |
+| Semantic layer and agent | Reuse the approved internal PIM authority. Review concrete identifiers, version tokens, field and evidence visibility and safe errors with the AI integration lead before running consumer acceptance. [Implementation record](../tasks/m3.md#rec-api-001) |
+
 ## Task index
 
 ### M0
@@ -301,7 +309,7 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | [REC-DOM-002](../tasks/m3.md#rec-dom-002) | Persist immutable releases and exact family/SKU history | [PIM lab verified](#rec-dom-002) |
 | [REC-EVT-001](../tasks/m3.md#rec-evt-001) | Specify public event facts, identity and ordering | [Approved v1 contract](#rec-evt-001) |
 | [REC-EVT-002](../tasks/m3.md#rec-evt-002) | Commit release, restriction and covered event rows atomically | Pending assessment |
-| [REC-API-001](../tasks/m3.md#rec-api-001) | Reconcile enabled HTTP contracts and domain error responses | Pending assessment |
+| [REC-API-001](../tasks/m3.md#rec-api-001) | Reconcile enabled HTTP contracts and domain error responses | [Packaged contract verified](#rec-api-001) |
 | [REC-API-002](../tasks/m3.md#rec-api-002) | Expose scoped product, proposal and historical release discovery | Pending assessment |
 | [REC-TEST-002](../tasks/m3.md#rec-test-002) | Prove supplier-to-release through the governed API | Pending assessment |
 
