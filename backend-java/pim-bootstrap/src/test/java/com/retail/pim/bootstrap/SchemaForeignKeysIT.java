@@ -23,6 +23,8 @@ class SchemaForeignKeysIT {
             database.applyScript("13-catalog-proposal-review.sql");
             database.applyScript("14-catalog-evidence-read-failure.sql");
             database.applyScript("15-taxonomy-schema-admin-audit.sql");
+            database.applyScript("17-catalog-proposal-confidence.sql");
+            database.applyScript("18-catalog-proposal-review-fields.sql");
             assertThat(foreignKeys(database)).isEmpty();
 
             database.execute("""

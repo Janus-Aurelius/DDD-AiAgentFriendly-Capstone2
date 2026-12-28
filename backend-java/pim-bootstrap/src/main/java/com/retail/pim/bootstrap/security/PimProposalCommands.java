@@ -12,6 +12,7 @@ import com.retail.pim.catalog.infrastructure.persistence.PostgresProposalSubmiss
 import com.retail.pim.shared.exceptions.DomainException;
 import com.retail.pim.taxonomy.application.facades.CategorySchemas;
 import com.retail.pim.taxonomy.application.facades.TaxonomyReleaseReadGuard;
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -30,7 +31,12 @@ public final class PimProposalCommands {
 
     public record EvidenceBinding(Actor actor, UUID familyId, UUID skuId, Evidence evidence) {}
 
-    public record Request(UUID key, Target target, UUID evidenceId, Map<String, AttributeValue> diff) {
+    public record Request(UUID key, Target target, UUID evidenceId, Map<String, AttributeValue> diff,
+                          BigDecimal confidence) {
+        public Request(UUID key, Target target, UUID evidenceId, Map<String, AttributeValue> diff) {
+            this(key, target, evidenceId, diff, null);
+        }
+
         public Request {
             diff = Map.copyOf(diff);
         }
@@ -66,7 +72,7 @@ public final class PimProposalCommands {
     }
 
     private Receipt submitChecked(JwtAuthenticationToken authentication, Request request) {
-        if (authentication == null || !authentication.isAuthenticated()) {
+        if (authentication == null || !authentication.isAuthenticated() || request == null) {
             throw denied();
         }
         var actor = identity.actor(authentication.getToken());
@@ -81,13 +87,20 @@ public final class PimProposalCommands {
                         && grant.categoryId().equals(target.categoryId()) && grant.fields().containsAll(request.diff().keySet()))) {
             throw denied();
         }
-        var boundEvidence = evidence.stream().filter(binding -> binding.actor().equals(actor)
+        var bindings = evidence.stream().filter(binding -> binding.actor().equals(actor)
                         && binding.familyId().equals(target.familyId()) && binding.skuId().equals(target.skuId())
                         && binding.evidence().id().equals(request.evidenceId()))
-                .map(EvidenceBinding::evidence).findFirst().orElseThrow(PimProposalCommands::denied);
+                .map(EvidenceBinding::evidence).limit(2).toList();
+        if (bindings.size() != 1) {
+            throw denied();
+        }
+        BigDecimal confidence = request.confidence();
+        if (confidence != null && (confidence.signum() < 0 || confidence.compareTo(BigDecimal.ONE) > 0)) {
+            throw new DomainException("Proposal confidence must be between zero and one");
+        }
 
         var submission = new Submission(new Principal(actor.issuer(), actor.subject(), actor.type().name()),
-                request.key(), target, boundEvidence, request.diff());
+                request.key(), target, bindings.get(0), request.diff(), confidence);
         return transactions.execute(status -> proposals.replay(submission).orElseGet(() -> validateAndStore(submission)));
     }
 

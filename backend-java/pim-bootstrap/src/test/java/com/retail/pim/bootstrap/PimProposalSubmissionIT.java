@@ -55,7 +55,9 @@ class PimProposalSubmissionIT {
             database.installSchema();
             database.applyScript("08-category-schema-versions.sql");
             database.applyScript("12-catalog-proposal-submissions.sql");
+            database.applyScript("13-catalog-proposal-review.sql");
             database.applyScript("14-catalog-evidence-read-failure.sql");
+            database.applyScript("17-catalog-proposal-confidence.sql");
             var identity = new PimJwtIdentity(ISSUER, "pim", Map.of("fixture", ActorType.MACHINE, "human", ActorType.HUMAN));
             var actor = new Actor(ISSUER, "proposal-fixture", ActorType.MACHINE);
             var token = authenticated(identity, actor.subject());
@@ -84,7 +86,7 @@ class PimProposalSubmissionIT {
                 var mismatchedSku = new Target(target.familyId(), UUID.randomUUID(), category,
                         target.familyVersion(), target.skuVersion(), 1);
                 var commands = commands(app, identity, actor, target, bound, mismatchedSku);
-                accepted = new Request(UUID.randomUUID(), target, bound.id(), diff);
+                accepted = new Request(UUID.randomUUID(), target, bound.id(), diff, new BigDecimal("0.99"));
 
                 assertThatThrownBy(() -> commands.submit(null, accepted)).isInstanceOf(AccessDeniedException.class);
                 assertThatThrownBy(() -> commands.submit(authenticated(identity, "other"), accepted))
@@ -133,6 +135,12 @@ class PimProposalSubmissionIT {
                     executor.shutdownNow();
                 }
                 assertThat(receipt.status()).isEqualTo("PENDING_REVIEW");
+                assertThatThrownBy(() -> commands.submit(token, new Request(accepted.key(), target, bound.id(), diff,
+                        new BigDecimal("0.97")))).isInstanceOf(DomainException.class)
+                        .hasMessage("Proposal submission key is already in use");
+                assertThatThrownBy(() -> commands.submit(token, new Request(UUID.randomUUID(), target, bound.id(), diff,
+                        new BigDecimal("1.01")))).isInstanceOf(DomainException.class)
+                        .hasMessage("Proposal confidence must be between zero and one");
                 assertThatThrownBy(() -> commands.submit(token, new Request(accepted.key(), target, bound.id(),
                         Map.of("capacity", AttributeValue.ofNumber(600, "mL")))))
                         .isInstanceOf(DomainException.class).hasMessage("Proposal submission key is already in use");
@@ -177,6 +185,8 @@ class PimProposalSubmissionIT {
                 var view = evidenceReads.read(readToken, viewRequest);
                 assertThat(view.evidenceId()).isEqualTo(bound.id());
                 assertThat(view.runId()).isEqualTo(bound.runId());
+                assertThat(view.confidence()).isEqualByComparingTo("0.99");
+                assertThat(view.status()).isEqualTo("PENDING_REVIEW");
                 assertThat(view.fields().path("capacity").path("value").intValue()).isEqualTo(500);
                 assertThat(view.fields().has("finish")).isFalse();
                 assertThatThrownBy(() -> evidenceReads.read(token, viewRequest))
@@ -214,9 +224,12 @@ class PimProposalSubmissionIT {
             database.applyScript("08-category-schema-versions.sql");
             database.applyScript("12-catalog-proposal-submissions.sql");
             database.applyScript("13-catalog-proposal-review.sql");
+            database.applyScript("17-catalog-proposal-confidence.sql");
+            database.applyScript("18-catalog-proposal-review-fields.sql");
             var identity = new PimJwtIdentity(ISSUER, "pim", Map.of("fixture", ActorType.MACHINE, "human", ActorType.HUMAN));
             var submitter = new Actor(ISSUER, "proposal-fixture", ActorType.MACHINE);
             var reviewer = new Actor(ISSUER, "reviewer", ActorType.HUMAN);
+            var limited = new Actor(ISSUER, "limited-reviewer", ActorType.HUMAN);
             var humanSubmitter = new Actor(ISSUER, submitter.subject(), ActorType.HUMAN);
             var reviewToken = authenticated(identity, "human", reviewer.subject());
             var initial = Map.of("capacity", AttributeValue.ofNumber(350, "mL"));
@@ -230,7 +243,8 @@ class PimProposalSubmissionIT {
                 var schemas = app.getBean(CategorySchemaService.class);
                 var category = app.getBean(CategoryRepository.class)
                         .save(CategoryNode.createRoot("REVIEW-IT", "Review fixture", "")).getId();
-                var definitions = Map.of("capacity", new Definition(Type.INTEGER, "mL", true, BigDecimal.ONE, Set.of()));
+                var definitions = Map.of("capacity", new Definition(Type.INTEGER, "mL", true, BigDecimal.ONE, Set.of()),
+                        "finish", new Definition(Type.TEXT, null, false, null, Set.of()));
                 schemas.publish(category, 0, definitions);
                 var family = catalog.createDraftProduct(new CreateDraftProductCommand(
                         "REVIEW-FAMILY", "Fixture", "", category, initial, null));
@@ -241,7 +255,8 @@ class PimProposalSubmissionIT {
                         stored.getVariantBySku("REVIEW-SKU").getPublishedVersion(), 1);
                 var evidence = new Evidence(UUID.randomUUID(), "synthetic-intake", UUID.randomUUID());
                 var submissions = commands(app, identity, submitter, target, evidence, target);
-                var diff = Map.of("capacity", AttributeValue.ofNumber(500, "mL"));
+                var diff = Map.of("capacity", AttributeValue.ofNumber(500, "mL"),
+                        "finish", AttributeValue.ofString("matte"));
                 var submitToken = authenticated(identity, submitter.subject());
                 proposalId = submissions.submit(submitToken, new Request(UUID.randomUUID(), target, evidence.id(), diff)).id();
                 var rejectionTarget = submissions.submit(submitToken, new Request(UUID.randomUUID(), target, evidence.id(), diff));
@@ -255,13 +270,16 @@ class PimProposalSubmissionIT {
                 var wrongTarget = new PimProposalReviews.Request(proposalId, otherSku, evidence.id(), Outcome.APPROVED);
                 var wrongVersion = new Target(target.familyId(), sku, category, target.familyVersion() + 1, target.skuVersion(), 1);
                 var versionMismatch = new PimProposalReviews.Request(proposalId, wrongVersion, evidence.id(), Outcome.APPROVED);
-                var policies = Map.of(new PimProposalReviews.Grant(reviewer, approve), "review-v1",
-                        new PimProposalReviews.Grant(reviewer, reject), "review-v1",
-                        new PimProposalReviews.Grant(reviewer, stale), "review-v1",
-                        new PimProposalReviews.Grant(reviewer, wrongEvidence), "review-v1",
-                        new PimProposalReviews.Grant(reviewer, wrongTarget), "review-v1",
-                        new PimProposalReviews.Grant(reviewer, versionMismatch), "review-v1",
-                        new PimProposalReviews.Grant(humanSubmitter, approve), "review-v1");
+                var fullFields = new PimProposalReviews.FieldPolicy("review-v1", Set.of("capacity", "finish"));
+                var policies = Map.of(new PimProposalReviews.Grant(reviewer, approve), fullFields,
+                        new PimProposalReviews.Grant(reviewer, reject), fullFields,
+                        new PimProposalReviews.Grant(reviewer, stale), fullFields,
+                        new PimProposalReviews.Grant(reviewer, wrongEvidence), fullFields,
+                        new PimProposalReviews.Grant(reviewer, wrongTarget), fullFields,
+                        new PimProposalReviews.Grant(reviewer, versionMismatch), fullFields,
+                        new PimProposalReviews.Grant(humanSubmitter, approve), fullFields,
+                        new PimProposalReviews.Grant(limited, approve),
+                        new PimProposalReviews.FieldPolicy("limited-v1", Set.of("finish")));
                 var tx = new TransactionTemplate(app.getBean(PlatformTransactionManager.class));
                 var reviews = new PimProposalReviews(identity, app.getBean(PimCommandFailures.class), catalog, schemas,
                         app.getBean(TaxonomyReleaseReadGuard.class), app.getBean(PostgresProposalSubmissions.class), tx, policies);
@@ -271,6 +289,8 @@ class PimProposalSubmissionIT {
                 assertThatThrownBy(() -> reviews.decide(authenticated(identity, "human", "ungranted"), approve))
                         .isInstanceOf(AccessDeniedException.class);
                 assertThatThrownBy(() -> reviews.decide(authenticated(identity, "human", submitter.subject()), approve))
+                        .isInstanceOf(AccessDeniedException.class);
+                assertThatThrownBy(() -> reviews.decide(authenticated(identity, "human", limited.subject()), approve))
                         .isInstanceOf(AccessDeniedException.class);
                 assertThatThrownBy(() -> reviews.decide(reviewToken, wrongEvidence)).isInstanceOf(AccessDeniedException.class);
                 assertThatThrownBy(() -> reviews.decide(reviewToken, wrongTarget)).isInstanceOf(AccessDeniedException.class);
@@ -289,6 +309,12 @@ class PimProposalSubmissionIT {
                 assertThat(jdbc.queryForObject("SELECT count(*) FROM catalog.proposal_review", Long.class)).isZero();
                 accepted = reviews.decide(reviewToken, approve);
                 rejected = reviews.decide(reviewToken, reject);
+                var viewRequest = new PimProposalEvidence.Request(proposalId, target, evidence.id());
+                var evidenceReads = new PimProposalEvidence(identity, app.getBean(PostgresProposalSubmissions.class), tx,
+                        Map.of(new PimProposalEvidence.Grant(reviewer, viewRequest), Set.of("capacity")));
+                var reviewed = evidenceReads.read(reviewToken, viewRequest);
+                assertThat(reviewed.status()).isEqualTo("APPROVED");
+                assertThat(reviewed.confidence()).isNull();
                 assertThatThrownBy(() -> reviews.decide(reviewToken, approve))
                         .isInstanceOf(DomainException.class).hasMessage("Proposal already has a review decision");
                 schemas.publish(category, 1, definitions);
@@ -302,14 +328,20 @@ class PimProposalSubmissionIT {
                 assertThat(jdbc.queryForObject("SELECT count(*) FROM catalog.proposal_review", Long.class)).isEqualTo(2L);
                 assertThat(jdbc.queryForMap("""
                         SELECT r.proposal_id, r.reviewer_issuer, r.reviewer_subject, r.outcome, r.grant_policy_version,
-                               p.actor_subject AS submitter, p.family_version, p.sku_version, p.schema_version
+                               p.actor_subject AS submitter, p.family_version, p.sku_version, p.schema_version,
+                               r.prior_fields->'capacity'->>'source' AS capacity_source,
+                               r.prior_fields->'capacity'->'value'->>'unit' AS capacity_unit,
+                               (r.prior_fields->'capacity'->'value'->>'value')::integer AS prior_capacity,
+                               r.prior_fields->'finish'->>'source' AS prior_finish
                         FROM catalog.proposal_review r JOIN catalog.proposal_submission p ON p.id = r.proposal_id
                         WHERE r.id = ?
                         """, accepted.id())).containsEntry("proposal_id", proposalId).containsEntry("reviewer_issuer", ISSUER)
                         .containsEntry("reviewer_subject", reviewer.subject()).containsEntry("outcome", "APPROVED")
                         .containsEntry("grant_policy_version", "review-v1").containsEntry("submitter", submitter.subject())
                         .containsEntry("family_version", target.familyVersion()).containsEntry("sku_version", target.skuVersion())
-                        .containsEntry("schema_version", target.schemaVersion());
+                        .containsEntry("schema_version", target.schemaVersion())
+                        .containsEntry("capacity_source", "FAMILY").containsEntry("capacity_unit", "mL")
+                        .containsEntry("prior_capacity", 350).containsEntry("prior_finish", "ABSENT");
                 assertThat(jdbc.queryForObject("SELECT outcome FROM catalog.proposal_review WHERE id = ?", String.class,
                         rejected.id())).isEqualTo("REJECTED");
                 assertThat(app.getBean(ProductLifecycleService.class).getProductById(target.familyId()).getAttributes())

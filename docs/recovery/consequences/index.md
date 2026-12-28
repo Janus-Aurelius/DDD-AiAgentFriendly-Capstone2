@@ -221,9 +221,16 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 
 | Area | Consequence and action |
 | --- | --- |
-| PIM | Submissions are pending proposals bound to actor, evidence, exact target and versions. A successful receipt acknowledges storage. Review must resolve the stored submitter and recheck target versions before any decision or promotion. |
+| PIM | Submissions are pending proposals bound to actor, evidence, exact target and versions. A successful receipt acknowledges storage. Confidence is optional provenance and cannot approve a proposal. An authorized evidence read shows the recorded human decision status. Review must resolve the stored submitter and recheck target versions before any decision or promotion. |
 | Replay | Exact replay returns the original receipt, including after a schema update. Changed content or provenance under an existing actor/key conflicts. Use a new key for a revised submission. |
 | AI integration | No new tool, HTTP response or permission. The future consumer contract must settle evidence visibility, version fields and how to present a stored pending receipt or conflict. [Implementation record](../tasks/m3.md#rec-ai-001) |
+
+## REC-AI-002
+
+| Area | Consequence and action |
+| --- | --- |
+| PIM review | The exact proposal is decided as a unit. A partial reviewer grant denies the full decision. Preserve the original evidence and prior-value snapshot. Treat prior values missing on older decisions as unknown. |
+| Semantic layer and agent | Resolve object, field and evidence visibility in PIM. Map typed schema discovery, exact versioned proposal operations and sanitized conflict/denial outcomes before activation. Pair provider and consumer checks. [Integration follow-up](../tasks/m3.md#rec-ai-002) |
 
 ## Task index
 
@@ -280,8 +287,8 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | [REC-TAX-001](../tasks/m3.md#rec-tax-001) | Publish immutable category schemas and validate typed values | [Verified internal schema versions](#rec-tax-001) |
 | [REC-INT-001](../tasks/m3.md#rec-int-001) | Stage raw supplier evidence and quarantine invalid records | Pending assessment |
 | [REC-INT-002](../tasks/m3.md#rec-int-002) | Promote validated staged facts to a governed Catalog draft | Pending assessment |
-| [REC-AI-001](../tasks/m3.md#rec-ai-001) | Persist typed revision-bound proposals and evidence | [Isolated submission verified](#rec-ai-001) |
-| [REC-AI-002](../tasks/m3.md#rec-ai-002) | Enforce protected-field precedence and attributable review | Pending assessment |
+| [REC-AI-001](../tasks/m3.md#rec-ai-001) | Persist typed revision-bound proposals and evidence | [PIM provenance and review projection verified](#rec-ai-001) |
+| [REC-AI-002](../tasks/m3.md#rec-ai-002) | Enforce protected-field precedence and attributable review | [Isolated field review verified](#rec-ai-002) |
 | [REC-AI-003](../tasks/m3.md#rec-ai-003) | Make stale or repeated promotion conflict atomically | Pending assessment |
 | [REC-DOM-002](../tasks/m3.md#rec-dom-002) | Persist immutable releases and exact family/SKU history | [PIM lab verified](#rec-dom-002) |
 | [REC-EVT-001](../tasks/m3.md#rec-evt-001) | Specify public event facts, identity and ordering | [Approved v1 contract](#rec-evt-001) |
