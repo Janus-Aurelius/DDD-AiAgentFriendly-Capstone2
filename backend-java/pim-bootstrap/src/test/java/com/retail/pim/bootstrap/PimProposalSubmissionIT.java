@@ -1,7 +1,11 @@
 package com.retail.pim.bootstrap;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import com.retail.pim.bootstrap.security.PimCommandFailures;
 import com.retail.pim.bootstrap.security.PimJwtIdentity;
+import com.retail.pim.bootstrap.security.PimDraftCommands;
+import com.retail.pim.bootstrap.security.PimSupplierIntake;
 import com.retail.pim.bootstrap.security.PimJwtIdentity.Actor;
 import com.retail.pim.bootstrap.security.PimJwtIdentity.ActorType;
 import com.retail.pim.bootstrap.security.PimProposalCommands;
@@ -12,6 +16,8 @@ import com.retail.pim.bootstrap.security.PimProposalCommands.Grant;
 import com.retail.pim.bootstrap.security.PimProposalCommands.Request;
 import com.retail.pim.catalog.application.commands.CreateDraftProductCommand;
 import com.retail.pim.catalog.application.services.ProductLifecycleService;
+import com.retail.pim.catalog.application.services.AuditedDraftCreation;
+import com.retail.pim.catalog.infrastructure.persistence.PostgresSupplierIntake;
 import com.retail.pim.catalog.domain.model.Variant;
 import com.retail.pim.catalog.domain.valueobjects.AttributeValue;
 import com.retail.pim.catalog.infrastructure.persistence.PostgresProposalSubmissions;
@@ -226,6 +232,7 @@ class PimProposalSubmissionIT {
             database.applyScript("13-catalog-proposal-review.sql");
             database.applyScript("17-catalog-proposal-confidence.sql");
             database.applyScript("18-catalog-proposal-review-fields.sql");
+            database.applyScript("19-catalog-supplier-intake.sql");
             var identity = new PimJwtIdentity(ISSUER, "pim", Map.of("fixture", ActorType.MACHINE, "human", ActorType.HUMAN));
             var submitter = new Actor(ISSUER, "proposal-fixture", ActorType.MACHINE);
             var reviewer = new Actor(ISSUER, "reviewer", ActorType.HUMAN);
@@ -258,6 +265,28 @@ class PimProposalSubmissionIT {
                 var diff = Map.of("capacity", AttributeValue.ofNumber(500, "mL"),
                         "finish", AttributeValue.ofString("matte"));
                 var submitToken = authenticated(identity, submitter.subject());
+                var failures = app.getBean(PimCommandFailures.class);
+                var tx = new TransactionTemplate(app.getBean(PlatformTransactionManager.class));
+                var drafts = new PimDraftCommands(identity, failures, app.getBean(AuditedDraftCreation.class), "draft-v1",
+                        Map.of(category, Set.of("capacity")), List.of(), List.of(
+                                new PimDraftCommands.EditGrant(reviewer, family.getId(), category, diff.keySet())));
+                assertThatThrownBy(() -> drafts.edit(reviewToken, family.getId(), target.familyVersion(), diff))
+                        .isInstanceOf(AccessDeniedException.class);
+                assertThatThrownBy(() -> drafts.edit(submitToken, family.getId(), target.familyVersion(), diff))
+                        .isInstanceOf(AccessDeniedException.class);
+
+                UUID supplierId = UUID.randomUUID();
+                var supplier = new Actor(ISSUER, "supplier-fixture", ActorType.MACHINE);
+                var intake = new PimSupplierIntake(identity, failures, app.getBean(PostgresSupplierIntake.class), schemas,
+                        app.getBean(TaxonomyReleaseReadGuard.class), tx, app.getBean(ObjectMapper.class),
+                        Set.of(new PimSupplierIntake.Grant(supplier, supplierId, category, Set.of(evidence.id()))));
+                var source = intake.stage(authenticated(identity, supplier.subject()), new PostgresSupplierIntake.Submission(
+                        supplierId, UUID.randomUUID(), "REVIEW-SUPPLIER", category, 1, evidence.id(), null,
+                        """
+                        {"attributes":{"capacity":{"value":500,"unit":"mL"}}}
+                        """));
+                assertThat(source.quarantine()).isNull();
+                assertThat(catalog.getProductById(family.getId()).getAttributes()).isEqualTo(initial);
                 proposalId = submissions.submit(submitToken, new Request(UUID.randomUUID(), target, evidence.id(), diff)).id();
                 var rejectionTarget = submissions.submit(submitToken, new Request(UUID.randomUUID(), target, evidence.id(), diff));
                 var staleTarget = submissions.submit(submitToken, new Request(UUID.randomUUID(), target, evidence.id(), diff));
@@ -280,7 +309,6 @@ class PimProposalSubmissionIT {
                         new PimProposalReviews.Grant(humanSubmitter, approve), fullFields,
                         new PimProposalReviews.Grant(limited, approve),
                         new PimProposalReviews.FieldPolicy("limited-v1", Set.of("finish")));
-                var tx = new TransactionTemplate(app.getBean(PlatformTransactionManager.class));
                 var reviews = new PimProposalReviews(identity, app.getBean(PimCommandFailures.class), catalog, schemas,
                         app.getBean(TaxonomyReleaseReadGuard.class), app.getBean(PostgresProposalSubmissions.class), tx, policies);
                 var jdbc = app.getBean(JdbcTemplate.class);

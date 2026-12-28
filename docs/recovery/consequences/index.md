@@ -229,7 +229,7 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 
 | Area | Consequence and action |
 | --- | --- |
-| PIM review | The exact proposal is decided as a unit. A partial reviewer grant denies the full decision. Preserve the original evidence and prior-value snapshot. Treat prior values missing on older decisions as unknown. |
+| PIM review | The exact proposal is decided as a unit. A partial reviewer grant denies the full decision. Category protection overrides direct draft grants. Supplier and machine assertions remain staged or pending. Preserve the original evidence and prior-value snapshot. Treat prior values missing on older decisions as unknown. |
 | Semantic layer and agent | Resolve object, field and evidence visibility in PIM. Map typed schema discovery, exact versioned proposal operations and sanitized conflict/denial outcomes before activation. Pair provider and consumer checks. [Integration follow-up](../tasks/m3.md#rec-ai-002) |
 
 ## REC-INT-001

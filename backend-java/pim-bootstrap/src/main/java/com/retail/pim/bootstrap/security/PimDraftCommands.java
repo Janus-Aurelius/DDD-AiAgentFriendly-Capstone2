@@ -44,21 +44,24 @@ public final class PimDraftCommands {
     private final PimCommandFailures failures;
     private final AuditedDraftCreation drafts;
     private final String policyVersion;
+    private final Map<UUID, Set<String>> protectedFields;
     private final List<Grant> grants;
     private final List<EditGrant> edits;
 
     public PimDraftCommands(PimJwtIdentity identity, PimCommandFailures failures, AuditedDraftCreation drafts,
-                            String policyVersion, List<Grant> grants) {
-        this(identity, failures, drafts, policyVersion, grants, List.of());
+                            String policyVersion, Map<UUID, Set<String>> protectedFields, List<Grant> grants) {
+        this(identity, failures, drafts, policyVersion, protectedFields, grants, List.of());
     }
 
     public PimDraftCommands(PimJwtIdentity identity, PimCommandFailures failures, AuditedDraftCreation drafts, String policyVersion,
-                            List<Grant> grants, List<EditGrant> edits) {
+                            Map<UUID, Set<String>> protectedFields, List<Grant> grants, List<EditGrant> edits) {
         Assert.hasText(policyVersion, "Draft grant policy version is required");
         this.identity = identity;
         this.failures = java.util.Objects.requireNonNull(failures);
         this.drafts = drafts;
         this.policyVersion = policyVersion;
+        this.protectedFields = protectedFields.entrySet().stream().collect(Collectors.toUnmodifiableMap(
+                Map.Entry::getKey, entry -> Set.copyOf(entry.getValue())));
         this.grants = List.copyOf(grants);
         this.edits = List.copyOf(edits);
     }
@@ -69,7 +72,7 @@ public final class PimDraftCommands {
     }
 
     private Decision createChecked(JwtAuthenticationToken authentication, CreateDraftProductCommand requested) {
-        if (authentication == null || !authentication.isAuthenticated()) {
+        if (authentication == null || !authentication.isAuthenticated() || requested == null) {
             throw denied();
         }
         var actor = identity.actor(authentication.getToken());
@@ -77,9 +80,10 @@ public final class PimDraftCommands {
                 ? Map.<String, AttributeValue>of()
                 : Map.copyOf(requested.attributes());
         if (actor.type() != ActorType.HUMAN || !actor.issuer().equals(authentication.getToken().getClaimAsString("iss"))
-                || requested.vendorItemId() != null
+                || requested.vendorItemId() != null || !namedFields(attributes.keySet())
                 || grants.stream().noneMatch(grant -> grant.actor().equals(actor)
                         && grant.categoryId().equals(requested.categoryId())
+                        && allowsDirectFields(grant.categoryId(), attributes.keySet())
                         && grant.draftAttributes().containsAll(attributes.keySet()))) {
             throw denied();
         }
@@ -104,12 +108,13 @@ public final class PimDraftCommands {
             throw denied();
         }
         var fields = requested == null ? Map.<String, AttributeValue>of() : Map.copyOf(requested);
-        if (fields.isEmpty() || fields.keySet().stream().anyMatch(key -> key.isBlank() || !key.equals(key.strip()))) {
+        if (fields.isEmpty() || !namedFields(fields.keySet())) {
             throw denied();
         }
         var categories = edits.stream()
                 .filter(grant -> grant.familyId().equals(familyId) && grant.actor().equals(actor)
-                        && grant.draftAttributes().containsAll(fields.keySet()))
+                        && grant.draftAttributes().containsAll(fields.keySet())
+                        && allowsDirectFields(grant.categoryId(), fields.keySet()))
                 .map(EditGrant::categoryId).collect(Collectors.toUnmodifiableSet());
         if (categories.isEmpty()) {
             throw denied();
@@ -119,6 +124,15 @@ public final class PimDraftCommands {
         } catch (DraftTargetUnavailable rejected) {
             throw denied();
         }
+    }
+
+    private boolean allowsDirectFields(UUID categoryId, Set<String> requested) {
+        Set<String> protectedForCategory = protectedFields.get(categoryId);
+        return protectedForCategory != null && java.util.Collections.disjoint(protectedForCategory, requested);
+    }
+
+    private static boolean namedFields(Set<String> fields) {
+        return fields.stream().allMatch(key -> !key.isBlank() && key.equals(key.strip()) && key.equals(key.trim()));
     }
 
     private AccessDeniedException denied() {

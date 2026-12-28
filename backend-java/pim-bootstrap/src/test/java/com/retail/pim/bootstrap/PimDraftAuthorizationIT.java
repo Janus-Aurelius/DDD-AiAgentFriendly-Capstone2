@@ -41,8 +41,8 @@ class PimDraftAuthorizationIT {
                 var identity = new PimJwtIdentity(ISSUER, "pim", Map.of("human", ActorType.HUMAN, "machine", ActorType.MACHINE));
                 var draftService = app.getBean(AuditedDraftCreation.class);
                 var grant = new PimDraftCommands.Grant(new Actor(ISSUER, "steward", ActorType.HUMAN),
-                        category, Set.of("finish_note"));
-                var commands = new PimDraftCommands(identity, app.getBean(PimCommandFailures.class), draftService, "lab-v1", List.of(grant));
+                        category, Set.of("finish_note", "capacity"));
+                var commands = new PimDraftCommands(identity, app.getBean(PimCommandFailures.class), draftService, "lab-v1", Map.of(category, Set.of("capacity")), List.of(grant));
                 var steward = authenticated(identity, "human", "steward");
                 var permitted = Map.of("finish_note", AttributeValue.ofString("matte"));
                 var mixed = Map.of("finish_note", AttributeValue.ofString("matte"),
@@ -73,7 +73,7 @@ class PimDraftAuthorizationIT {
                 jdbc.execute("""
                         ALTER TABLE catalog.draft_creation_audit ADD CHECK (policy_version <> 'fail-audit')
                         """);
-                var failing = new PimDraftCommands(identity, app.getBean(PimCommandFailures.class), draftService, "fail-audit", List.of(grant));
+                var failing = new PimDraftCommands(identity, app.getBean(PimCommandFailures.class), draftService, "fail-audit", Map.of(category, Set.of("capacity")), List.of(grant));
                 assertThatThrownBy(() -> failing.create(steward, draft("ROLLED-BACK", category, permitted)))
                         .isInstanceOf(DataIntegrityViolationException.class);
                 assertThat(jdbc.queryForObject("SELECT count(*) FROM catalog.product_family WHERE code = 'ROLLED-BACK'",
@@ -112,10 +112,12 @@ class PimDraftAuthorizationIT {
                 var identity = new PimJwtIdentity(ISSUER, "pim", Map.of("human", ActorType.HUMAN, "machine", ActorType.MACHINE));
                 var steward = authenticated(identity, "human", "steward");
                 var actor = new Actor(ISSUER, "steward", ActorType.HUMAN);
-                var grant = new PimDraftCommands.EditGrant(actor, familyId, category, Set.of("finish_note"));
-                var commands = new PimDraftCommands(identity, app.getBean(PimCommandFailures.class), service, "lab-edit", List.of(), List.of(grant));
-                var wrongCategory = new PimDraftCommands(identity, app.getBean(PimCommandFailures.class), service, "lab-edit", List.of(),
-                        List.of(new PimDraftCommands.EditGrant(actor, familyId, UUID.randomUUID(), Set.of("finish_note"))));
+                var grant = new PimDraftCommands.EditGrant(actor, familyId, category, Set.of("finish_note", "capacity"));
+                var commands = new PimDraftCommands(identity, app.getBean(PimCommandFailures.class), service, "lab-edit", Map.of(category, Set.of("capacity")), List.of(), List.of(grant));
+                UUID otherCategory = UUID.randomUUID();
+                var wrongCategory = new PimDraftCommands(identity, app.getBean(PimCommandFailures.class), service,
+                        "lab-edit", Map.of(otherCategory, Set.of("capacity")), List.of(),
+                        List.of(new PimDraftCommands.EditGrant(actor, familyId, otherCategory, Set.of("finish_note"))));
                 long version = family.getVersion();
                 assertThatThrownBy(() -> commands.edit(steward, UUID.randomUUID(), version, amended))
                         .isInstanceOf(AccessDeniedException.class);
@@ -138,7 +140,7 @@ class PimDraftAuthorizationIT {
                 assertThatThrownBy(() -> commands.edit(steward, familyId, version, initial))
                         .isInstanceOf(OptimisticLockingFailureException.class);
                 jdbc.execute("ALTER TABLE catalog.draft_edit_audit ADD CHECK (policy_version <> 'fail-audit')");
-                var failing = new PimDraftCommands(identity, app.getBean(PimCommandFailures.class), service, "fail-audit", List.of(), List.of(grant));
+                var failing = new PimDraftCommands(identity, app.getBean(PimCommandFailures.class), service, "fail-audit", Map.of(category, Set.of("capacity")), List.of(), List.of(grant));
                 assertThatThrownBy(() -> failing.edit(steward, familyId, edited.resultVersion(), initial))
                         .isInstanceOf(DataIntegrityViolationException.class);
                 assertThat(catalog.getProductById(familyId).getVersion()).isEqualTo(edited.resultVersion());
