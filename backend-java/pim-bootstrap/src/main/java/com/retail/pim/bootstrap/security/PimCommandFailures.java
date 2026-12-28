@@ -21,7 +21,7 @@ public final class PimCommandFailures {
 
     public enum Operation {
         DRAFT_CREATE, DRAFT_EDIT, PROPOSAL_SUBMIT, PROPOSAL_REVIEW, RELEASE_PUBLISH,
-        HOLD_PLACE, HOLD_CLEAR, SCHEMA_PUBLISH
+        HOLD_PLACE, HOLD_CLEAR, SCHEMA_PUBLISH, SUPPLIER_STAGE
     }
 
     private final JdbcTemplate jdbc;

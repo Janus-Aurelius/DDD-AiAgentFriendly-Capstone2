@@ -36,7 +36,7 @@ For example, let PIM decide whether a held SKU can expose product fields. The AI
 
 ## First work to coordinate
 
-The live tracker now records **35 DONE**, **2 READY**, **2 IN_PROGRESS**, **16 BLOCKED**, **7 NOT_STARTED**, **16 DEFERRED**. The inventory includes historical status rows and dated updates. Check the live tracker before starting a task.
+The live tracker now records **36 DONE**, **1 READY**, **2 IN_PROGRESS**, **16 BLOCKED**, **7 NOT_STARTED**, **16 DEFERRED**. The inventory includes historical status rows and dated updates. Check the live tracker before starting a task.
 
 | PIM lead | AI integration lead | Result you can review together |
 | --- | --- | --- |
@@ -159,7 +159,7 @@ Prove one supplier-to-release journey. The agent relies on the version, evidence
 | Task | Work | Proposed lead | 14 Dec snapshot |
 | --- | --- | --- | --- |
 | [REC-TAX-001](tasks/m3.md#rec-tax-001) | Publish immutable category schemas and validate typed values | PIM · joint review | [DONE](remediation-tracker.md#rec-tax-001) · 27 Dec |
-| [REC-INT-001](tasks/m3.md#rec-int-001) | Stage raw supplier evidence and quarantine invalid records | PIM | [READY](remediation-tracker.md#rec-int-001) |
+| [REC-INT-001](tasks/m3.md#rec-int-001) | Stage raw supplier evidence and quarantine invalid records | PIM | [DONE](remediation-tracker.md#rec-int-001) · PIM lab |
 | [REC-INT-002](tasks/m3.md#rec-int-002) | Promote validated staged facts to a governed Catalog draft | PIM | [BLOCKED](remediation-tracker.md#rec-int-002) |
 | [REC-AI-001](tasks/m3.md#rec-ai-001) | Persist typed revision-bound proposals and evidence | PIM · joint review | [IN_PROGRESS](remediation-tracker.md#rec-ai-001) · PIM provenance and review projection verified |
 | [REC-AI-002](tasks/m3.md#rec-ai-002) | Enforce protected-field precedence and attributable review | PIM · joint review | [IN_PROGRESS](remediation-tracker.md#rec-ai-002) · Isolated field review verified |

@@ -232,6 +232,14 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | PIM review | The exact proposal is decided as a unit. A partial reviewer grant denies the full decision. Preserve the original evidence and prior-value snapshot. Treat prior values missing on older decisions as unknown. |
 | Semantic layer and agent | Resolve object, field and evidence visibility in PIM. Map typed schema discovery, exact versioned proposal operations and sanitized conflict/denial outcomes before activation. Pair provider and consumer checks. [Integration follow-up](../tasks/m3.md#rec-ai-002) |
 
+## REC-INT-001
+
+| Area | Consequence and action |
+| --- | --- |
+| Supplier staging | Keys are supplier-scoped. Exact raw-text retries preserve the receipt. Changed payloads require a new key. A correction links to the quarantined original and preserves both records. |
+| Catalog and Taxonomy | Staged values are candidates validated against a recorded schema version. REC-INT-002 must recheck current validity and authority before promotion. |
+| Exposure and retention | Keep real supplier evidence and agent access gated. Review data rights, retention, visibility, idempotency and quarantine outcomes before enabling an external adapter. [Implementation record](../tasks/m3.md#rec-int-001) |
+
 ## Task index
 
 ### M0
@@ -285,7 +293,7 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | Task | Title | Consequences |
 | --- | --- | --- |
 | [REC-TAX-001](../tasks/m3.md#rec-tax-001) | Publish immutable category schemas and validate typed values | [Verified internal schema versions](#rec-tax-001) |
-| [REC-INT-001](../tasks/m3.md#rec-int-001) | Stage raw supplier evidence and quarantine invalid records | Pending assessment |
+| [REC-INT-001](../tasks/m3.md#rec-int-001) | Stage raw supplier evidence and quarantine invalid records | [PIM lab verified](#rec-int-001) |
 | [REC-INT-002](../tasks/m3.md#rec-int-002) | Promote validated staged facts to a governed Catalog draft | Pending assessment |
 | [REC-AI-001](../tasks/m3.md#rec-ai-001) | Persist typed revision-bound proposals and evidence | [PIM provenance and review projection verified](#rec-ai-001) |
 | [REC-AI-002](../tasks/m3.md#rec-ai-002) | Enforce protected-field precedence and attributable review | [Isolated field review verified](#rec-ai-002) |
