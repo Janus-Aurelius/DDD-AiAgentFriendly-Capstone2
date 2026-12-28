@@ -36,7 +36,7 @@ For example, let PIM decide whether a held SKU can expose product fields. The AI
 
 ## First work to coordinate
 
-The live tracker now records **36 DONE**, **0 READY**, **3 IN_PROGRESS**, **16 BLOCKED**, **7 NOT_STARTED**, **16 DEFERRED**. The inventory includes historical status rows and dated updates. Check the live tracker before starting a task.
+The live tracker now records **37 DONE**, **0 READY**, **2 IN_PROGRESS**, **16 BLOCKED**, **7 NOT_STARTED**, **16 DEFERRED**. The inventory includes historical status rows and dated updates. Check the live tracker before starting a task.
 
 | PIM lead | AI integration lead | Result you can review together |
 | --- | --- | --- |
@@ -167,7 +167,7 @@ Prove one supplier-to-release journey. The agent relies on the version, evidence
 | [REC-DOM-002](tasks/m3.md#rec-dom-002) | Persist immutable releases and exact family/SKU history | PIM · joint review | [DONE](remediation-tracker.md#rec-dom-002) · PIM lab · 28 Dec |
 | [REC-EVT-001](tasks/m3.md#rec-evt-001) | Specify public event facts, identity and ordering | PIM · joint review | [DONE](remediation-tracker.md#rec-evt-001) · 27 Dec |
 | [REC-EVT-002](tasks/m3.md#rec-evt-002) | Commit release, restriction and covered event rows atomically | PIM | [BLOCKED](remediation-tracker.md#rec-evt-002) |
-| [REC-API-001](tasks/m3.md#rec-api-001) | Reconcile enabled HTTP contracts and domain error responses | PIM · joint review | [IN_PROGRESS](remediation-tracker.md#rec-api-001) · Packaged contract verified |
+| [REC-API-001](tasks/m3.md#rec-api-001) | Reconcile enabled HTTP contracts and domain error responses | PIM · joint review | [DONE](remediation-tracker.md#rec-api-001) · Packaged readiness accepted |
 | [REC-API-002](tasks/m3.md#rec-api-002) | Expose scoped product, proposal and historical release discovery | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-api-002) |
 | [REC-TEST-002](tasks/m3.md#rec-test-002) | Prove supplier-to-release through the governed API | PIM · joint review | [NOT_STARTED](remediation-tracker.md#rec-test-002) |
 
