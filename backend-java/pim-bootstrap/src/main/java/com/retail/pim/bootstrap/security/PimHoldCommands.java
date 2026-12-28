@@ -21,24 +21,36 @@ public final class PimHoldCommands {
     public record Receipt(UUID holdId, long version, boolean cleared) {}
 
     private final PimJwtIdentity identity;
+    private final PimCommandFailures failures;
     private final ScopedHoldService holds;
     private final Set<Grant> grants;
     private final Set<Evidence> evidenceBindings;
 
-    public PimHoldCommands(PimJwtIdentity identity, ScopedHoldService holds, Set<Grant> grants,
+    public PimHoldCommands(PimJwtIdentity identity, PimCommandFailures failures, ScopedHoldService holds, Set<Grant> grants,
                            Set<Evidence> evidenceBindings) {
         this.identity = identity;
+        this.failures = java.util.Objects.requireNonNull(failures);
         this.holds = holds;
         this.grants = Set.copyOf(grants);
         this.evidenceBindings = Set.copyOf(evidenceBindings);
     }
 
     public Receipt place(JwtAuthenticationToken authentication, UUID id, Scope scope, String reason, UUID evidence) {
+        return failures.record(PimCommandFailures.Operation.HOLD_PLACE, identity, authentication,
+                () -> placeChecked(authentication, id, scope, reason, evidence));
+    }
+
+    private Receipt placeChecked(JwtAuthenticationToken authentication, UUID id, Scope scope, String reason, UUID evidence) {
         Actor actor = authorize(authentication, id, scope, evidence, Operation.PLACE);
         return receipt(holds.place(id, scope, reason, evidence, actor));
     }
 
     public Receipt clear(JwtAuthenticationToken authentication, UUID id, Scope scope, long version, UUID evidence) {
+        return failures.record(PimCommandFailures.Operation.HOLD_CLEAR, identity, authentication,
+                () -> clearChecked(authentication, id, scope, version, evidence));
+    }
+
+    private Receipt clearChecked(JwtAuthenticationToken authentication, UUID id, Scope scope, long version, UUID evidence) {
         Actor actor = authorize(authentication, id, scope, evidence, Operation.CLEAR);
         return receipt(holds.clear(id, scope, version, evidence, actor));
     }

@@ -1,5 +1,6 @@
 package com.retail.pim.bootstrap;
 
+import com.retail.pim.bootstrap.security.PimCommandFailures;
 import com.retail.pim.bootstrap.security.PimJwtIdentity;
 import com.retail.pim.bootstrap.security.PimJwtIdentity.Actor;
 import com.retail.pim.bootstrap.security.PimJwtIdentity.ActorType;
@@ -56,7 +57,7 @@ class CategorySchemaIT {
                 var schemas = app.getBean(CategorySchemaService.class);
                 var audit = app.getBean(PostgresSchemaPublishAudit.class);
                 var tx = new TransactionTemplate(app.getBean(PlatformTransactionManager.class));
-                var commands = new PimSchemaAdministration(identity, schemas, audit, tx, Map.of(grant, "schema-v1"));
+                var commands = new PimSchemaAdministration(identity, app.getBean(PimCommandFailures.class), schemas, audit, tx, Map.of(grant, "schema-v1"));
                 var definitions = Map.of("material", new Definition(Type.TEXT, null, true, null, Set.of()));
                 var steward = schemaToken(identity, issuer, "human", actor.subject());
                 assertThatThrownBy(() -> commands.publish(steward, UUID.randomUUID(), 0, definitions))
@@ -78,11 +79,12 @@ class CategorySchemaIT {
                 assertThatThrownBy(() -> commands.publish(steward, category, 0, definitions))
                         .isInstanceOf(DomainException.class).hasMessage("Category schema version conflict");
                 jdbc.execute("ALTER TABLE taxonomy.schema_publish_audit ADD CHECK (grant_policy_version <> 'fail-audit')");
-                var failure = new PimSchemaAdministration(identity, schemas, audit, tx, Map.of(grant, "fail-audit"));
+                var failure = new PimSchemaAdministration(identity, app.getBean(PimCommandFailures.class), schemas, audit, tx, Map.of(grant, "fail-audit"));
                 assertThatThrownBy(() -> failure.publish(steward, category, 1, definitions))
                         .isInstanceOf(DataIntegrityViolationException.class);
                 assertThat(schemas.current(category).orElseThrow().version()).isEqualTo(1);
                 assertThat(jdbc.queryForObject("SELECT count(*) FROM taxonomy.schema_publish_audit", Long.class)).isEqualTo(1L);
+                CommandFailureAssertions.assertRecorded(app, "SCHEMA_PUBLISH");
             }
         }
     }

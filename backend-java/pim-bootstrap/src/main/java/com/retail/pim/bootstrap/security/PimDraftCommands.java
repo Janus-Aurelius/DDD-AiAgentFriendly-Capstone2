@@ -41,20 +41,22 @@ public final class PimDraftCommands {
     }
 
     private final PimJwtIdentity identity;
+    private final PimCommandFailures failures;
     private final AuditedDraftCreation drafts;
     private final String policyVersion;
     private final List<Grant> grants;
     private final List<EditGrant> edits;
 
-    public PimDraftCommands(PimJwtIdentity identity, AuditedDraftCreation drafts,
+    public PimDraftCommands(PimJwtIdentity identity, PimCommandFailures failures, AuditedDraftCreation drafts,
                             String policyVersion, List<Grant> grants) {
-        this(identity, drafts, policyVersion, grants, List.of());
+        this(identity, failures, drafts, policyVersion, grants, List.of());
     }
 
-    public PimDraftCommands(PimJwtIdentity identity, AuditedDraftCreation drafts, String policyVersion,
+    public PimDraftCommands(PimJwtIdentity identity, PimCommandFailures failures, AuditedDraftCreation drafts, String policyVersion,
                             List<Grant> grants, List<EditGrant> edits) {
         Assert.hasText(policyVersion, "Draft grant policy version is required");
         this.identity = identity;
+        this.failures = java.util.Objects.requireNonNull(failures);
         this.drafts = drafts;
         this.policyVersion = policyVersion;
         this.grants = List.copyOf(grants);
@@ -62,6 +64,11 @@ public final class PimDraftCommands {
     }
 
     public Decision create(JwtAuthenticationToken authentication, CreateDraftProductCommand requested) {
+        return failures.record(PimCommandFailures.Operation.DRAFT_CREATE, identity, authentication,
+                () -> createChecked(authentication, requested));
+    }
+
+    private Decision createChecked(JwtAuthenticationToken authentication, CreateDraftProductCommand requested) {
         if (authentication == null || !authentication.isAuthenticated()) {
             throw denied();
         }
@@ -82,6 +89,12 @@ public final class PimDraftCommands {
     }
 
     public EditDecision edit(JwtAuthenticationToken authentication, UUID familyId, long expectedVersion,
+                             Map<String, AttributeValue> requested) {
+        return failures.record(PimCommandFailures.Operation.DRAFT_EDIT, identity, authentication,
+                () -> editChecked(authentication, familyId, expectedVersion, requested));
+    }
+
+    private EditDecision editChecked(JwtAuthenticationToken authentication, UUID familyId, long expectedVersion,
                              Map<String, AttributeValue> requested) {
         if (authentication == null || !authentication.isAuthenticated() || familyId == null) {
             throw denied();

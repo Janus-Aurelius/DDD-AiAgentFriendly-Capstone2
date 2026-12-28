@@ -36,7 +36,7 @@ For example, let PIM decide whether a held SKU can expose product fields. The AI
 
 ## First work to coordinate
 
-The live tracker now records **34 DONE**, **0 READY**, **2 IN_PROGRESS**, **19 BLOCKED**, **7 NOT_STARTED**, **16 DEFERRED**. The inventory includes historical status rows and dated updates. Check the live tracker before starting a task.
+The live tracker now records **35 DONE**, **2 READY**, **1 IN_PROGRESS**, **17 BLOCKED**, **7 NOT_STARTED**, **16 DEFERRED**. The inventory includes historical status rows and dated updates. Check the live tracker before starting a task.
 
 | PIM lead | AI integration lead | Result you can review together |
 | --- | --- | --- |
@@ -142,7 +142,7 @@ Establish safe writes, clear context boundaries, attributable authority, and dur
 | [REC-DATA-005](tasks/m2.md#rec-data-005) | Prevent lost aggregate updates and surface commit conflicts | PIM | [DONE](remediation-tracker.md#rec-data-005) · 26 Dec |
 | [REC-DOM-001](tasks/m2.md#rec-dom-001) | Guard family and SKU authoring and activation transitions | PIM | [DONE](remediation-tracker.md#rec-dom-001) · 26 Dec |
 | [REC-SEC-003](tasks/m2.md#rec-sec-003) | Authenticate human and machine actors | PIM · joint review | [DONE](remediation-tracker.md#rec-sec-003) · 27 Dec |
-| [REC-SEC-004](tasks/m2.md#rec-sec-004) | Enforce command permissions and attributable decisions | PIM · joint review | [IN_PROGRESS](remediation-tracker.md#rec-sec-004) · Isolated review, evidence reads, schema grants and packaged isolation verified · 28 Dec |
+| [REC-SEC-004](tasks/m2.md#rec-sec-004) | Enforce command permissions and attributable decisions | PIM · joint review | [DONE](remediation-tracker.md#rec-sec-004) · PIM lab · 28 Dec |
 | [REC-ARCH-001](tasks/m2.md#rec-arch-001) | Replace private Catalog and Taxonomy reads with published ports | PIM | [DONE](remediation-tracker.md#rec-arch-001) · 27 Dec |
 | [REC-ARCH-002](tasks/m2.md#rec-arch-002) | Enforce real module and schema ownership in CI | PIM | [DONE](remediation-tracker.md#rec-arch-002) · 27 Dec |
 | [REC-HOLD-001](tasks/m2.md#rec-hold-001) | Persist hold reasons through placement and restoration | PIM | [DONE](remediation-tracker.md#rec-hold-001) · 27 Dec |
@@ -159,15 +159,15 @@ Prove one supplier-to-release journey. The agent relies on the version, evidence
 | Task | Work | Proposed lead | 14 Dec snapshot |
 | --- | --- | --- | --- |
 | [REC-TAX-001](tasks/m3.md#rec-tax-001) | Publish immutable category schemas and validate typed values | PIM · joint review | [DONE](remediation-tracker.md#rec-tax-001) · 27 Dec |
-| [REC-INT-001](tasks/m3.md#rec-int-001) | Stage raw supplier evidence and quarantine invalid records | PIM | [BLOCKED](remediation-tracker.md#rec-int-001) |
+| [REC-INT-001](tasks/m3.md#rec-int-001) | Stage raw supplier evidence and quarantine invalid records | PIM | [READY](remediation-tracker.md#rec-int-001) |
 | [REC-INT-002](tasks/m3.md#rec-int-002) | Promote validated staged facts to a governed Catalog draft | PIM | [BLOCKED](remediation-tracker.md#rec-int-002) |
-| [REC-AI-001](tasks/m3.md#rec-ai-001) | Persist typed revision-bound proposals and evidence | PIM · joint review | [IN_PROGRESS](remediation-tracker.md#rec-ai-001) · Isolated persistence verified |
+| [REC-AI-001](tasks/m3.md#rec-ai-001) | Persist typed revision-bound proposals and evidence | PIM · joint review | [IN_PROGRESS](remediation-tracker.md#rec-ai-001) · Full PIM prerequisite cleared |
 | [REC-AI-002](tasks/m3.md#rec-ai-002) | Enforce protected-field precedence and attributable review | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-ai-002) |
 | [REC-AI-003](tasks/m3.md#rec-ai-003) | Make stale or repeated promotion conflict atomically | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-ai-003) |
 | [REC-DOM-002](tasks/m3.md#rec-dom-002) | Persist immutable releases and exact family/SKU history | PIM · joint review | [DONE](remediation-tracker.md#rec-dom-002) · PIM lab · 28 Dec |
 | [REC-EVT-001](tasks/m3.md#rec-evt-001) | Specify public event facts, identity and ordering | PIM · joint review | [DONE](remediation-tracker.md#rec-evt-001) · 27 Dec |
 | [REC-EVT-002](tasks/m3.md#rec-evt-002) | Commit release, restriction and covered event rows atomically | PIM | [BLOCKED](remediation-tracker.md#rec-evt-002) |
-| [REC-API-001](tasks/m3.md#rec-api-001) | Reconcile enabled HTTP contracts and domain error responses | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-api-001) |
+| [REC-API-001](tasks/m3.md#rec-api-001) | Reconcile enabled HTTP contracts and domain error responses | PIM · joint review | [READY](remediation-tracker.md#rec-api-001) |
 | [REC-API-002](tasks/m3.md#rec-api-002) | Expose scoped product, proposal and historical release discovery | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-api-002) |
 | [REC-TEST-002](tasks/m3.md#rec-test-002) | Prove supplier-to-release through the governed API | PIM · joint review | [NOT_STARTED](remediation-tracker.md#rec-test-002) |
 

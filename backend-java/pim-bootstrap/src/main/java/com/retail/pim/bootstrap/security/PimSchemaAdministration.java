@@ -19,15 +19,17 @@ public final class PimSchemaAdministration {
     public record Receipt(UUID decisionId, long version) {}
 
     private final PimJwtIdentity identity;
+    private final PimCommandFailures failures;
     private final CategorySchemaService schemas;
     private final PostgresSchemaPublishAudit audit;
     private final TransactionOperations transactions;
     private final Map<Grant, String> grants;
 
-    public PimSchemaAdministration(PimJwtIdentity identity, CategorySchemaService schemas,
+    public PimSchemaAdministration(PimJwtIdentity identity, PimCommandFailures failures, CategorySchemaService schemas,
                                    PostgresSchemaPublishAudit audit, TransactionOperations transactions,
                                    Map<Grant, String> grants) {
         this.identity = identity;
+        this.failures = java.util.Objects.requireNonNull(failures);
         this.schemas = schemas;
         this.audit = audit;
         this.transactions = transactions;
@@ -36,6 +38,12 @@ public final class PimSchemaAdministration {
     }
 
     public Receipt publish(JwtAuthenticationToken authentication, UUID categoryId, long expectedVersion,
+                           Map<String, Definition> definitions) {
+        return failures.record(PimCommandFailures.Operation.SCHEMA_PUBLISH, identity, authentication,
+                () -> publishChecked(authentication, categoryId, expectedVersion, definitions));
+    }
+
+    private Receipt publishChecked(JwtAuthenticationToken authentication, UUID categoryId, long expectedVersion,
                            Map<String, Definition> definitions) {
         if (authentication == null || !authentication.isAuthenticated() || categoryId == null) {
             throw denied();

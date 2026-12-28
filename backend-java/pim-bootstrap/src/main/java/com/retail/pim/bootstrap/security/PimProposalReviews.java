@@ -24,6 +24,7 @@ public final class PimProposalReviews {
     public record Grant(Actor reviewer, Request decision) {}
 
     private final PimJwtIdentity identity;
+    private final PimCommandFailures failures;
     private final ProductLifecycleService catalog;
     private final CategorySchemas schemas;
     private final TaxonomyReleaseReadGuard schemaGuard;
@@ -31,10 +32,11 @@ public final class PimProposalReviews {
     private final TransactionOperations transactions;
     private final Map<Grant, String> policies;
 
-    public PimProposalReviews(PimJwtIdentity identity, ProductLifecycleService catalog, CategorySchemas schemas,
+    public PimProposalReviews(PimJwtIdentity identity, PimCommandFailures failures, ProductLifecycleService catalog, CategorySchemas schemas,
                               TaxonomyReleaseReadGuard schemaGuard, PostgresProposalSubmissions proposals,
                               TransactionOperations transactions, Map<Grant, String> policies) {
         this.identity = identity;
+        this.failures = java.util.Objects.requireNonNull(failures);
         this.catalog = catalog;
         this.schemas = schemas;
         this.schemaGuard = schemaGuard;
@@ -45,6 +47,11 @@ public final class PimProposalReviews {
     }
 
     public ReviewReceipt decide(JwtAuthenticationToken authentication, Request request) {
+        return failures.record(PimCommandFailures.Operation.PROPOSAL_REVIEW, identity, authentication,
+                () -> decideChecked(authentication, request));
+    }
+
+    private ReviewReceipt decideChecked(JwtAuthenticationToken authentication, Request request) {
         if (authentication == null || !authentication.isAuthenticated() || request == null
                 || request.proposalId() == null || request.target() == null || request.evidenceId() == null
                 || request.outcome() == null) {

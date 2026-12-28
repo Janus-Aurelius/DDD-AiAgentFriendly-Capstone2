@@ -15,16 +15,23 @@ public final class PimReleaseCommands {
     public record Grant(Publisher publisher, UUID familyId, String market, String channel) {}
 
     private final PimJwtIdentity identity;
+    private final PimCommandFailures failures;
     private final ProductLifecycleService catalog;
     private final Set<Grant> grants;
 
-    public PimReleaseCommands(PimJwtIdentity identity, ProductLifecycleService catalog, Set<Grant> grants) {
+    public PimReleaseCommands(PimJwtIdentity identity, PimCommandFailures failures, ProductLifecycleService catalog, Set<Grant> grants) {
         this.identity = identity;
+        this.failures = java.util.Objects.requireNonNull(failures);
         this.catalog = catalog;
         this.grants = Set.copyOf(grants);
     }
 
     public Release publish(JwtAuthenticationToken authentication, UUID familyId, String market, String channel) {
+        return failures.record(PimCommandFailures.Operation.RELEASE_PUBLISH, identity, authentication,
+                () -> publishChecked(authentication, familyId, market, channel));
+    }
+
+    private Release publishChecked(JwtAuthenticationToken authentication, UUID familyId, String market, String channel) {
         if (authentication == null || !authentication.isAuthenticated()) {
             throw denied();
         }

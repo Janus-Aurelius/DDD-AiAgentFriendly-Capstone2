@@ -4,6 +4,7 @@ import com.retail.pim.catalog.application.ports.ScopedPolicyPort.Outcome;
 import com.retail.pim.catalog.application.commands.CreateDraftProductCommand;
 import com.retail.pim.catalog.application.facades.CatalogReleaseHistory;
 import com.retail.pim.catalog.application.services.CatalogReleaseRecorder.Publisher;
+import com.retail.pim.bootstrap.security.PimCommandFailures;
 import com.retail.pim.bootstrap.security.PimJwtIdentity;
 import com.retail.pim.bootstrap.security.PimReleaseCommands;
 import org.springframework.security.access.AccessDeniedException;
@@ -205,7 +206,7 @@ class ScopedPolicyAssessmentIT {
                 var publisher = new Publisher(issuer, "publisher");
                 var identity = new PimJwtIdentity(issuer, "pim", Map.of(
                         "publisher-ui", PimJwtIdentity.ActorType.HUMAN, "agent", PimJwtIdentity.ActorType.MACHINE));
-                var commands = new PimReleaseCommands(identity, catalog,
+                var commands = new PimReleaseCommands(identity, app.getBean(PimCommandFailures.class), catalog,
                         Set.of(new PimReleaseCommands.Grant(publisher, familyId, "VN", "ONLINE")));
                 var token = publisherToken(issuer, "publisher-ui");
                 assertThatThrownBy(() -> commands.publish(publisherToken(issuer, "agent"), familyId, "VN", "ONLINE"))
@@ -214,6 +215,7 @@ class ScopedPolicyAssessmentIT {
                         .isInstanceOf(AccessDeniedException.class);
                 assertThatThrownBy(() -> commands.publish(token, UUID.randomUUID(), "VN", "ONLINE"))
                         .isInstanceOf(AccessDeniedException.class);
+                CommandFailureAssertions.assertRecorded(app, "RELEASE_PUBLISH");
                 var releases = app.getBean(CatalogReleaseHistory.class);
                 assertThat(releases.find(familyId, 1)).isEmpty();
                 transaction.executeWithoutResult(status -> {

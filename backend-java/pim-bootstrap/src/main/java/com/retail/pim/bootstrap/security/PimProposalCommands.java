@@ -37,6 +37,7 @@ public final class PimProposalCommands {
     }
 
     private final PimJwtIdentity identity;
+    private final PimCommandFailures failures;
     private final ProductLifecycleService catalog;
     private final CategorySchemas schemas;
     private final TaxonomyReleaseReadGuard schemaGuard;
@@ -45,10 +46,11 @@ public final class PimProposalCommands {
     private final Set<Grant> grants;
     private final Set<EvidenceBinding> evidence;
 
-    public PimProposalCommands(PimJwtIdentity identity, ProductLifecycleService catalog, CategorySchemas schemas,
+    public PimProposalCommands(PimJwtIdentity identity, PimCommandFailures failures, ProductLifecycleService catalog, CategorySchemas schemas,
                                TaxonomyReleaseReadGuard schemaGuard, PostgresProposalSubmissions proposals,
                                TransactionOperations transactions, Set<Grant> grants, Set<EvidenceBinding> evidence) {
         this.identity = identity;
+        this.failures = java.util.Objects.requireNonNull(failures);
         this.catalog = catalog;
         this.schemas = schemas;
         this.schemaGuard = schemaGuard;
@@ -59,6 +61,11 @@ public final class PimProposalCommands {
     }
 
     public Receipt submit(JwtAuthenticationToken authentication, Request request) {
+        return failures.record(PimCommandFailures.Operation.PROPOSAL_SUBMIT, identity, authentication,
+                () -> submitChecked(authentication, request));
+    }
+
+    private Receipt submitChecked(JwtAuthenticationToken authentication, Request request) {
         if (authentication == null || !authentication.isAuthenticated()) {
             throw denied();
         }

@@ -1,5 +1,6 @@
 package com.retail.pim.bootstrap;
 
+import com.retail.pim.bootstrap.security.PimCommandFailures;
 import com.retail.pim.bootstrap.security.PimJwtIdentity;
 import com.retail.pim.bootstrap.security.PimJwtIdentity.Actor;
 import com.retail.pim.bootstrap.security.PimJwtIdentity.ActorType;
@@ -104,6 +105,7 @@ class PimProposalSubmissionIT {
                         .isInstanceOf(DomainException.class).hasMessage("Proposal base content changed");
                 var jdbc = app.getBean(JdbcTemplate.class);
                 assertThat(jdbc.queryForObject("SELECT count(*) FROM catalog.proposal_submission", Long.class)).isZero();
+                CommandFailureAssertions.assertRecorded(app, "PROPOSAL_SUBMIT");
 
                 var transactions = new TransactionTemplate(app.getBean(PlatformTransactionManager.class));
                 transactions.executeWithoutResult(status -> {
@@ -261,7 +263,7 @@ class PimProposalSubmissionIT {
                         new PimProposalReviews.Grant(reviewer, versionMismatch), "review-v1",
                         new PimProposalReviews.Grant(humanSubmitter, approve), "review-v1");
                 var tx = new TransactionTemplate(app.getBean(PlatformTransactionManager.class));
-                var reviews = new PimProposalReviews(identity, catalog, schemas,
+                var reviews = new PimProposalReviews(identity, app.getBean(PimCommandFailures.class), catalog, schemas,
                         app.getBean(TaxonomyReleaseReadGuard.class), app.getBean(PostgresProposalSubmissions.class), tx, policies);
                 var jdbc = app.getBean(JdbcTemplate.class);
                 assertThatThrownBy(() -> reviews.decide(null, approve)).isInstanceOf(AccessDeniedException.class);
@@ -277,6 +279,7 @@ class PimProposalSubmissionIT {
                         new PimProposalReviews.Request(proposalId, target, evidence.id(), Outcome.REJECTED)))
                         .isInstanceOf(AccessDeniedException.class);
                 assertThat(jdbc.queryForObject("SELECT count(*) FROM catalog.proposal_review", Long.class)).isZero();
+                CommandFailureAssertions.assertRecorded(app, "PROPOSAL_REVIEW");
 
                 tx.executeWithoutResult(status -> {
                     reviews.decide(reviewToken, approve);
@@ -319,7 +322,7 @@ class PimProposalSubmissionIT {
                                                 Actor actor, Target target, Evidence evidence, Target extraTarget) {
         Set<Grant> grants = Set.copyOf(List.of(grant(actor, target), grant(actor, extraTarget)));
         Set<EvidenceBinding> bindings = Set.copyOf(List.of(binding(actor, target, evidence), binding(actor, extraTarget, evidence)));
-        return new PimProposalCommands(identity, app.getBean(ProductLifecycleService.class),
+        return new PimProposalCommands(identity, app.getBean(PimCommandFailures.class), app.getBean(ProductLifecycleService.class),
                 app.getBean(CategorySchemaService.class), app.getBean(TaxonomyReleaseReadGuard.class),
                 app.getBean(PostgresProposalSubmissions.class), new TransactionTemplate(app.getBean(PlatformTransactionManager.class)),
                 grants, bindings);

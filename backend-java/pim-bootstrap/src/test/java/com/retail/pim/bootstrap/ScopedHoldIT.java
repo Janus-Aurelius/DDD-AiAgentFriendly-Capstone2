@@ -1,5 +1,6 @@
 package com.retail.pim.bootstrap;
 
+import com.retail.pim.bootstrap.security.PimCommandFailures;
 import com.retail.pim.bootstrap.security.PimHoldCommands;
 import com.retail.pim.bootstrap.security.PimHoldCommands.Evidence;
 import com.retail.pim.bootstrap.security.PimHoldCommands.Grant;
@@ -70,7 +71,7 @@ class ScopedHoldIT {
                 var lot = new Scope(familyId, sku, "LOT-1", "VN", "ONLINE");
                 var family = new Scope(familyId, null, null, "VN", "ONLINE");
                 var service = app.getBean(ScopedHoldService.class);
-                var commands = new PimHoldCommands(IDENTITY, service, Set.of(
+                var commands = new PimHoldCommands(IDENTITY, app.getBean(PimCommandFailures.class), service, Set.of(
                         new Grant(PLACER, lot, Operation.PLACE), new Grant(PLACER, family, Operation.PLACE),
                         new Grant(CLEARER, lot, Operation.CLEAR)), Set.of(
                         new Evidence(placement, first, lot, Operation.PLACE),
@@ -100,6 +101,7 @@ class ScopedHoldIT {
                 assertThatThrownBy(() -> commands.clear(clearer, first, lot, 0, clearance))
                         .isInstanceOf(DomainException.class).hasMessageContaining("version");
                 var cleared = commands.clear(clearer, first, lot, 1, clearance);
+                CommandFailureAssertions.assertRecorded(app, "HOLD_PLACE", "HOLD_CLEAR");
                 assertThat(cleared.version()).isEqualTo(2);
                 assertThat(cleared.cleared()).isTrue();
                 assertThat(commands.clear(clearer, first, lot, 1, clearance)).isEqualTo(cleared);
@@ -147,7 +149,7 @@ class ScopedHoldIT {
                 service.place(id, scope, "SAFETY", UUID.randomUUID(), PLACER);
                 UUID evidenceA = UUID.randomUUID();
                 UUID evidenceB = UUID.randomUUID();
-                var commands = new PimHoldCommands(IDENTITY, service,
+                var commands = new PimHoldCommands(IDENTITY, app.getBean(PimCommandFailures.class), service,
                         Set.of(new Grant(CLEARER, scope, Operation.CLEAR)),
                         Set.of(new Evidence(evidenceA, id, scope, Operation.CLEAR),
                                 new Evidence(evidenceB, id, scope, Operation.CLEAR)));
