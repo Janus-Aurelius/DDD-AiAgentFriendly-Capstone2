@@ -29,6 +29,8 @@ class SchemaForeignKeysIT {
             database.applyScript("20-catalog-proposal-promotion.sql");
             database.applyScript("21-catalog-recovery-outbox.sql");
             database.applyScript("22-catalog-recovery-relay.sql");
+            database.applyScript("23-syndication-recovery-inbox.sql");
+            database.applyScript("24-syndication-recovery-rebuild.sql");
             assertThat(foreignKeys(database)).isEmpty();
 
             database.execute("""

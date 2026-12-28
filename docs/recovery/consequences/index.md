@@ -270,6 +270,44 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | Operations | An exhausted head blocks its family. Correct the failure and redrive the same event once with a recorded reason. Keep the family withheld if redrive fails. Disabling the new sender preserves row state. |
 | Agent and projection | The sender grants no access and supplies no availability guarantee. Preserve gap, withholding and recovery behavior in the consumer and any later semantic interface. [Implementation record](../tasks/m4.md#rec-evt-003) |
 
+## REC-EVT-005
+
+| Area | Consequence and action |
+| --- | --- |
+| Delivery | Exact replays do not repeat effects. Unknown database failure retries at the same broker position. Validated poison and gaps advance only after durable quarantine. |
+| Projection | Unresolved quarantine withholds the affected family or stream. Rewind the same group for exact gap replay after its predecessor is applied. A full visibility projection must preserve this gate. [Implementation record](../tasks/m4.md#rec-evt-005) |
+
+## REC-READ-001
+
+| Area | Consequence and action |
+| --- | --- |
+| Channel projection | The durable view exposes exact released SKU evidence only when local restrictions and gaps permit it. Retain independent hold and tombstone identities through rebuild. |
+| Availability and agent | A released member supplies historical stream evidence. Verify current authority, freshness and safe unavailable behavior before any storefront or semantic exposure. [Implementation record](../tasks/m4.md#rec-read-001) |
+
+## REC-READ-002
+
+| Area | Consequence and action |
+| --- | --- |
+| Recovery | Rebuild requires a complete retained authoritative v1 stream. Reconcile at the chosen watermark and preserve Kafka offsets and unresolved poison or conflicts. |
+| Cutover | A failed rebuild retains the earlier committed view. Exact Kafka replay after cutover has one effect. Keep current authority and freshness checks in the exposure path. [Implementation record](../tasks/m4.md#rec-read-002) |
+
+## REC-SAFE-001
+
+| Area | Consequence and action |
+| --- | --- |
+| Eligibility | A projection match is checked against the current Catalog release and authority evidence. Unknown, stale or unavailable evidence withholds the result. Explicit simple SKU scope applies. |
+| Exposure | PIM eligibility carries no commercial availability promise. Any storefront or semantic adapter must preserve bounded checks and safe error visibility. [Implementation record](../tasks/m4.md#rec-safe-001) |
+
+## REC-OPS-002
+
+| Area | Consequence and action |
+| --- | --- |
+| Delivery | Internal metrics report durable backlog and unresolved quarantine. Sequence lag measures committed Catalog facts versus applied projection facts. It includes unsent facts and is distinct from Kafka consumer offset lag. |
+| Operator access | The isolated lab uses individual database logins and a restricted group role. Inspection reveals event UUIDs and queue positions only to operators. Redrive preserves event identity and is capped once. Durable acceptance or denial is audited; delivery still depends on the broker and consumer. Use the admin connection for provisioning and keep operator membership out of app and agent deployments. [Implementation record](../tasks/m4.md#rec-ops-002) |
+| Readiness | Packaged HTTP health is database-only. The opt-in relay reports coarse database and Kafka topic readiness transitions in logs. Topic leadership and database access are separate signals from broker acknowledgement, data freshness and consumer progress. Observe readiness alongside backlog in REC-OPS-003. |
+| Agent behavior | The agent requires zero operator integration for normal PIM business reads or refinement. When the semantic/GraphQL contract lands, map stale or unavailable PIM evidence to an explicit unavailable result the agent can recognize. Verify the service identity, field visibility, version tokens, and timeout behavior on both sides. Keep event UUIDs, queue positions, audit notes, credentials, and redrive outside agent schemas, tool arguments, and prompts. |
+| Estimated work when the agent arrives | Plan about 1–2 engineering days jointly across PIM and AI for one agreed read flow after the semantic contract and fixture are available: agree the status/error mapping, wire it, then run healthy, stale, unauthorized, timeout, and recovery checks. GraphQL implementation and the readiness rehearsal are separate. Operator assistance through AI would need a separate decision, human authorization, and its own estimate. |
+
 ## Task index
 
 ### M0
@@ -341,11 +379,11 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | --- | --- | --- |
 | [REC-EVT-003](../tasks/m4.md#rec-evt-003) | Deliver outbox rows through one acknowledged recovery path | [Isolated relay verified](#rec-evt-003) |
 | [REC-EVT-004](../tasks/m4.md#rec-evt-004) | Provision message routing and independent subscription identities | [Verified isolated Kafka routing](#rec-evt-004) |
-| [REC-EVT-005](../tasks/m4.md#rec-evt-005) | Commit consumer receipt and effect together | Pending assessment |
-| [REC-READ-001](../tasks/m4.md#rec-read-001) | Persist one downstream projection or Bronze receipt with a cursor | Pending assessment |
-| [REC-READ-002](../tasks/m4.md#rec-read-002) | Rebuild downstream state and reconcile from a watermark | Pending assessment |
-| [REC-SAFE-001](../tasks/m4.md#rec-safe-001) | Prevent stale or unknown downstream eligibility from becoming available | Pending assessment |
-| [REC-OPS-002](../tasks/m4.md#rec-ops-002) | Expose readiness, lag, failed messages and bounded dependency behavior | Pending assessment |
+| [REC-EVT-005](../tasks/m4.md#rec-evt-005) | Commit consumer receipt and effect together | [Transactional channel consumer verified](#rec-evt-005) |
+| [REC-READ-001](../tasks/m4.md#rec-read-001) | Persist one downstream projection or Bronze receipt with a cursor | [Relational projection verified](#rec-read-001) |
+| [REC-READ-002](../tasks/m4.md#rec-read-002) | Rebuild downstream state and reconcile from a watermark | [Checkpoint rebuild verified](#rec-read-002) |
+| [REC-SAFE-001](../tasks/m4.md#rec-safe-001) | Prevent stale or unknown downstream eligibility from becoming available | [Isolated authority check verified](#rec-safe-001) |
+| [REC-OPS-002](../tasks/m4.md#rec-ops-002) | Expose readiness, lag, failed messages and bounded dependency behavior | [Internal metrics and approved operator command](#rec-ops-002) |
 | [REC-OPS-003](../tasks/m4.md#rec-ops-003) | Rehearse deployment, backup restore and read-side recovery | Pending assessment |
 | [REC-TEST-003](../tasks/m4.md#rec-test-003) | Prove full delivery and recovery against PostgreSQL and Kafka | Pending assessment |
 

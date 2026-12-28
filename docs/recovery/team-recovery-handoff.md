@@ -36,7 +36,7 @@ For example, let PIM decide whether a held SKU can expose product fields. The AI
 
 ## First work to coordinate
 
-The live tracker now records **42 DONE**, **3 READY**, **0 IN_PROGRESS**, **10 BLOCKED**, **7 NOT_STARTED**, **16 DEFERRED**. The inventory includes historical status rows and dated updates. Check the live tracker before starting a task.
+The live tracker now records **47 DONE**, **3 READY**, **0 IN_PROGRESS**, **8 BLOCKED**, **4 NOT_STARTED**, **16 DEFERRED**. The inventory includes historical status rows and dated updates. Check the live tracker before starting a task.
 
 | PIM lead | AI integration lead | Result you can review together |
 | --- | --- | --- |
@@ -179,12 +179,12 @@ Prove one approved subscriber with durable receipts, restriction handling, and r
 | --- | --- | --- | --- |
 | [REC-EVT-003](tasks/m4.md#rec-evt-003) | Deliver outbox rows through one acknowledged recovery path | PIM | [DONE](remediation-tracker.md#rec-evt-003) · Isolated Kafka relay |
 | [REC-EVT-004](tasks/m4.md#rec-evt-004) | Provision message routing and independent subscription identities | PIM | [DONE](remediation-tracker.md#rec-evt-004) · 27 Dec |
-| [REC-EVT-005](tasks/m4.md#rec-evt-005) | Commit consumer receipt and effect together | PIM | [READY](remediation-tracker.md#rec-evt-005) |
-| [REC-READ-001](tasks/m4.md#rec-read-001) | Persist one downstream projection or Bronze receipt with a cursor | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-read-001) |
-| [REC-READ-002](tasks/m4.md#rec-read-002) | Rebuild downstream state and reconcile from a watermark | PIM | [NOT_STARTED](remediation-tracker.md#rec-read-002) |
-| [REC-SAFE-001](tasks/m4.md#rec-safe-001) | Prevent stale or unknown downstream eligibility from becoming available | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-safe-001) |
-| [REC-OPS-002](tasks/m4.md#rec-ops-002) | Expose readiness, lag, failed messages and bounded dependency behavior | PIM | [NOT_STARTED](remediation-tracker.md#rec-ops-002) |
-| [REC-OPS-003](tasks/m4.md#rec-ops-003) | Rehearse deployment, backup restore and read-side recovery | PIM | [NOT_STARTED](remediation-tracker.md#rec-ops-003) |
+| [REC-EVT-005](tasks/m4.md#rec-evt-005) | Commit consumer receipt and effect together | PIM | [DONE](remediation-tracker.md#rec-evt-005) · Transactional channel consumer |
+| [REC-READ-001](tasks/m4.md#rec-read-001) | Persist one downstream projection or Bronze receipt with a cursor | PIM · joint review | [DONE](remediation-tracker.md#rec-read-001) · Internal channel projection |
+| [REC-READ-002](tasks/m4.md#rec-read-002) | Rebuild downstream state and reconcile from a watermark | PIM | [DONE](remediation-tracker.md#rec-read-002) · Checkpoint rebuild verified |
+| [REC-SAFE-001](tasks/m4.md#rec-safe-001) | Prevent stale or unknown downstream eligibility from becoming available | PIM · joint review | [DONE](remediation-tracker.md#rec-safe-001) · Isolated current-authority eligibility |
+| [REC-OPS-002](tasks/m4.md#rec-ops-002) | Expose readiness, lag, failed messages and bounded dependency behavior | PIM | [DONE](remediation-tracker.md#rec-ops-002) |
+| [REC-OPS-003](tasks/m4.md#rec-ops-003) | Rehearse deployment, backup restore and read-side recovery | PIM | [READY](remediation-tracker.md#rec-ops-003) |
 | [REC-TEST-003](tasks/m4.md#rec-test-003) | Prove full delivery and recovery against PostgreSQL and Kafka | PIM · joint review | [NOT_STARTED](remediation-tracker.md#rec-test-003) |
 
 ### M5 — Acceptance and evaluation

@@ -1,7 +1,9 @@
 package com.retail.pim.bootstrap.workers;
 
 import com.retail.pim.catalog.infrastructure.persistence.RecoveryFactRelay;
+import org.apache.kafka.clients.admin.Admin;
 import org.apache.kafka.clients.producer.ProducerConfig;
+import org.slf4j.LoggerFactory;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.kafka.KafkaProperties;
@@ -14,6 +16,8 @@ import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.PlatformTransactionManager;
+
+import javax.sql.DataSource;
 
 /** Opt-in recovery sender. The packaged readiness application does not import this configuration. */
 @Configuration(proxyBeanMethods = false)
@@ -39,8 +43,23 @@ public class RecoveryFactRelayConfiguration {
     }
 
     @Bean
-    RecoveryFactPoller recoveryFactPoller(RecoveryFactRelay relay) {
-        return new RecoveryFactPoller(relay);
+    RecoveryDeliveryStatus recoveryDeliveryStatus(DataSource dataSource) {
+        return new RecoveryDeliveryStatus(dataSource);
+    }
+
+    @Bean(destroyMethod = "close")
+    Admin recoveryBrokerReadinessClient(RecoveryFactProducer producer) {
+        return Admin.create(producer.factory().getConfigurationProperties());
+    }
+
+    @Bean
+    RecoveryDeliveryReadiness recoveryDeliveryReadiness(RecoveryDeliveryStatus delivery, Admin recoveryBrokerReadinessClient) {
+        return new RecoveryDeliveryReadiness(delivery, recoveryBrokerReadinessClient);
+    }
+
+    @Bean
+    RecoveryFactPoller recoveryFactPoller(RecoveryFactRelay relay, RecoveryDeliveryReadiness readiness) {
+        return new RecoveryFactPoller(relay, readiness);
     }
 
     record RecoveryFactProducer(DefaultKafkaProducerFactory<String, String> factory) implements AutoCloseable {
@@ -53,8 +72,21 @@ public class RecoveryFactRelayConfiguration {
     static class RecoveryFactPoller {
         private final RecoveryFactRelay relay;
 
-        RecoveryFactPoller(RecoveryFactRelay relay) {
+        private final RecoveryDeliveryReadiness readiness;
+        private RecoveryDeliveryReadiness.Status lastStatus;
+
+        RecoveryFactPoller(RecoveryFactRelay relay, RecoveryDeliveryReadiness readiness) {
             this.relay = relay;
+            this.readiness = readiness;
+        }
+
+        @Scheduled(fixedDelayString = "${pim.recovery.readiness-interval-ms:10000}")
+        void checkReadiness() {
+            var current = readiness.check();
+            if (current != lastStatus) {
+                LoggerFactory.getLogger(RecoveryFactPoller.class).info("Recovery delivery readiness changed to {}", current);
+                lastStatus = current;
+            }
         }
 
         @Scheduled(fixedDelayString = "${pim.recovery.fact-poll-interval-ms:2000}")

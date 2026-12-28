@@ -7,6 +7,7 @@ import com.retail.pim.compliance.domain.model.ScopedHold.Scope;
 import com.retail.pim.compliance.domain.repository.ScopedHoldRepository.HoldVersion;
 import com.retail.pim.taxonomy.application.facades.CategorySchemas;
 import com.retail.pim.taxonomy.application.facades.TaxonomyReleaseReadGuard;
+import com.retail.pim.taxonomy.application.facades.TaxonomyRuleFacts;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -23,8 +24,13 @@ public class ScopedPolicyAssessment implements ScopedPolicyPort {
         }
     }
 
+    public record ReleasedMember(UUID decisionId, UUID familyId, UUID categoryId, UUID skuId,
+                                 long skuVersion, long schemaVersion, String market, String channel) {}
+
     public interface Journal {
         void record(UUID id, Request request, ComplianceEngine.Assessment assessment, ReleaseEvidence release);
+
+        boolean matches(ReleasedMember member, List<TaxonomyRuleFacts.Rule> rules, List<HoldVersion> holds);
     }
 
     private final ComplianceEngine engine;
@@ -32,14 +38,16 @@ public class ScopedPolicyAssessment implements ScopedPolicyPort {
     private final TaxonomyReleaseReadGuard releaseReadGuard;
     private final CategorySchemas schemas;
     private final ScopedHoldService holds;
+    private final TaxonomyRuleFacts taxonomy;
 
     public ScopedPolicyAssessment(ComplianceEngine engine, Journal journal, TaxonomyReleaseReadGuard releaseReadGuard,
-                                  CategorySchemas schemas, ScopedHoldService holds) {
+                                  CategorySchemas schemas, ScopedHoldService holds, TaxonomyRuleFacts taxonomy) {
         this.engine = engine;
         this.journal = journal;
         this.releaseReadGuard = releaseReadGuard;
         this.schemas = schemas;
         this.holds = holds;
+        this.taxonomy = taxonomy;
     }
 
     @Override
@@ -85,6 +93,23 @@ public class ScopedPolicyAssessment implements ScopedPolicyPort {
             return new Decision(null, Outcome.BLOCKED);
         }
         return evaluateAndRecord(target, new ReleaseEvidence(schema.version(), holdVersions));
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean isCurrent(ReleasedMember member) {
+        var holdVersions = holds.releaseVersions(new Scope(member.familyId(), member.skuId(), null,
+                member.market(), member.channel()));
+        releaseReadGuard.pinCurrentPolicy();
+        var current = schemas.current(member.categoryId()).orElse(null);
+        if (current == null || current.version() != member.schemaVersion()) {
+            return false;
+        }
+        var path = taxonomy.categoryPath(member.categoryId());
+        if (path.isEmpty()) {
+            return false;
+        }
+        var rules = taxonomy.applicableRules(path, member.market(), member.channel());
+        return !rules.isEmpty() && journal.matches(member, rules, holdVersions);
     }
 
     private Decision evaluateAndRecord(Request target, ReleaseEvidence release) {

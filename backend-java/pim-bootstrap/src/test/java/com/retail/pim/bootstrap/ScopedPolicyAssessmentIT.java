@@ -1,6 +1,17 @@
 package com.retail.pim.bootstrap;
 
 import com.retail.pim.catalog.application.ports.ScopedPolicyPort.Outcome;
+import com.retail.pim.bootstrap.workers.RecoverySkuAvailability;
+import com.retail.pim.bootstrap.workers.RecoverySkuAvailability.Eligibility;
+import com.retail.pim.catalog.application.facades.CatalogHoldTargetFacts;
+import com.retail.pim.catalog.application.facades.CatalogRecoveryJournal;
+import com.retail.pim.catalog.application.services.PublishedSkuQuery;
+import com.retail.pim.catalog.domain.repository.BundleComponentRepository;
+import com.retail.pim.compliance.application.facades.ScopedPolicyAssessment;
+import com.retail.pim.syndication.application.projections.RecoveryChannelProjection;
+import com.retail.pim.syndication.infrastructure.database.RecoveryChannelInbox;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.springframework.context.ApplicationContext;
 import com.retail.pim.catalog.application.commands.CreateDraftProductCommand;
 import com.retail.pim.catalog.application.facades.CatalogReleaseHistory;
 import com.retail.pim.catalog.application.services.CatalogReleaseRecorder.Publisher;
@@ -376,6 +387,98 @@ class ScopedPolicyAssessmentIT {
                         "WITHHELD", "WITHHELD", "RECHECK_REQUIRED", "RECHECK_REQUIRED", "WITHHELD");
             }
         }
+    }
+
+    @Test
+    void internalVisibilityRequiresCurrentAuthorityDespiteAReleasedProjection() throws Exception {
+        try (var database = PostgresTestDatabase.create()) {
+            database.installSchema();
+            for (String script : List.of("06-scoped-compliance-holds.sql", "07-scoped-policy-assessment.sql",
+                    "08-category-schema-versions.sql", "09-release-eligibility-evidence.sql",
+                    "10-catalog-release-history.sql", "21-catalog-recovery-outbox.sql", "23-syndication-recovery-inbox.sql")) {
+                database.applyScript(script);
+            }
+            RecoverySkuAvailability.Target target;
+            try (var app = database.startApplication(context -> TestPropertyValues.of(
+                    "pim.recovery.scoped-policy=true", "pim.recovery.scoped-holds=true",
+                    "pim.recovery.fact-outbox=true").applyTo(context))) {
+                var catalog = app.getBean(ProductLifecycleService.class);
+                var schemas = app.getBean(CategorySchemaService.class);
+                var category = app.getBean(CategoryRepository.class)
+                        .save(CategoryNode.createRoot("POLICY-IT", "Safety fixture", "")).getId();
+                var fields = Map.of("approved", new Definition(Type.BOOLEAN, null, true, null, Set.of()));
+                schemas.publish(category, 0, fields);
+                var rules = app.getBean(ComplianceRuleRepository.class);
+                rules.findAll().forEach(rule -> rules.deleteById(rule.getRuleId()));
+                var original = rule("REQUIRED", RuleSeverity.BLOCKING,
+                        "{\"==\":[{\"var\":\"approved\"},true]}");
+                rules.save(original);
+
+                var values = Map.of("approved", AttributeValue.ofBoolean(true));
+                var family = catalog.createDraftProduct(new CreateDraftProductCommand(
+                        "SAFE-READ", "Safety fixture", "", category, values, null));
+                UUID sku = UUID.randomUUID();
+                catalog.addVariant(family.getId(), new Variant(sku, "SAFE-SKU", "Safety SKU", BigDecimal.ONE, "USD",
+                        new Dimensions(BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, "cm"),
+                        values, List.of(DigitalAsset.primaryImage("https://example.invalid/safe.png")), true));
+                catalog.enrichProduct(family.getId(), Map.of("en", "Safety fixture"), values);
+                catalog.approveProduct(family.getId());
+                catalog.publishReviewed(family.getId(), "VN", "ONLINE", new Publisher("fixture", "publisher"));
+                target = new RecoverySkuAvailability.Target(family.getId(), sku);
+                var availability = availability(app, Set.of(target));
+                assertThat(availability.check(target, "VN", "ONLINE")).isEqualTo(Eligibility.UNAVAILABLE);
+                var jdbc = app.getBean(JdbcTemplate.class);
+                var inbox = app.getBean(RecoveryChannelInbox.class);
+                String envelope = jdbc.queryForObject("""
+                        SELECT envelope::text FROM catalog.recovery_fact_outbox WHERE family_id = ? AND sequence = 1
+                        """, String.class, family.getId());
+                assertThat(inbox.accept(new ConsumerRecord<>(RecoveryChannelInbox.TOPIC, 0, 0,
+                        family.getId().toString(), envelope))).isEqualTo(RecoveryChannelInbox.Result.APPLIED);
+                assertThat(availability.check(target, "VN", "ONLINE")).isEqualTo(Eligibility.ELIGIBLE);
+                assertThat(availability.check(target, "VN", "STORE")).isEqualTo(Eligibility.UNAVAILABLE);
+                assertThat(availability(app, Set.of()).check(target, "VN", "ONLINE")).isEqualTo(Eligibility.UNAVAILABLE);
+
+                rules.save(rule("REQUIRED", RuleSeverity.BLOCKING, "true"));
+                assertThat(availability.check(target, "VN", "ONLINE")).isEqualTo(Eligibility.UNAVAILABLE);
+                rules.save(original);
+                assertThat(availability.check(target, "VN", "ONLINE")).isEqualTo(Eligibility.ELIGIBLE);
+
+                var worker = Executors.newSingleThreadExecutor();
+                try {
+                    new TransactionTemplate(app.getBean(PlatformTransactionManager.class)).executeWithoutResult(status -> {
+                        assertThat(app.getBean(CatalogHoldTargetFacts.class).lockFamily(family.getId())).isTrue();
+                        var blocked = worker.submit(() -> availability.check(target, "VN", "ONLINE"));
+                        org.assertj.core.api.Assertions.assertThatCode(() ->
+                                assertThat(blocked.get(6, TimeUnit.SECONDS)).isEqualTo(Eligibility.UNAVAILABLE))
+                                .doesNotThrowAnyException();
+                    });
+                } finally {
+                    worker.shutdownNow();
+                }
+                assertThat(availability.check(target, "VN", "ONLINE")).isEqualTo(Eligibility.ELIGIBLE);
+
+                schemas.publish(category, 1, fields);
+                assertThat(availability.check(target, "VN", "ONLINE")).isEqualTo(Eligibility.UNAVAILABLE);
+                app.getBean(ScopedHoldService.class).place(UUID.randomUUID(), new Scope(family.getId(), sku, null, "VN", "ONLINE"),
+                        "Fixture hold", UUID.randomUUID(), new Actor("fixture", "steward"));
+                assertThat(app.getBean(RecoveryChannelProjection.class).find(family.getId(), sku).state())
+                        .isEqualTo(RecoveryChannelProjection.State.RELEASED);
+                assertThat(availability.check(target, "VN", "ONLINE")).isEqualTo(Eligibility.UNAVAILABLE);
+            }
+            try (var restarted = database.startApplication()) {
+                assertThat(availability(restarted, Set.of(target)).check(target, "VN", "ONLINE"))
+                        .isEqualTo(Eligibility.UNAVAILABLE);
+            }
+        }
+    }
+
+    private static RecoverySkuAvailability availability(ApplicationContext app,
+                                                        Set<RecoverySkuAvailability.Target> simple) {
+        return new RecoverySkuAvailability(app.getBean(RecoveryChannelProjection.class),
+                app.getBean(CatalogHoldTargetFacts.class), app.getBean(CatalogRecoveryJournal.class),
+                app.getBean(CatalogReleaseHistory.class), app.getBean(PublishedSkuQuery.class),
+                app.getBean(ProductRepository.class), app.getBean(BundleComponentRepository.class),
+                app.getBean(ScopedPolicyAssessment.class), app.getBean(PlatformTransactionManager.class), simple);
     }
 
     private static List<UUID> eventIds(JdbcTemplate jdbc, UUID familyId) {
