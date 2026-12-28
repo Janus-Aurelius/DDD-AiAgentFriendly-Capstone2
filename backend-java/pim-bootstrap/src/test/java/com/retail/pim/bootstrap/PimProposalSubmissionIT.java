@@ -11,6 +11,17 @@ import com.retail.pim.bootstrap.security.PimJwtIdentity.ActorType;
 import com.retail.pim.bootstrap.security.PimProposalCommands;
 import com.retail.pim.bootstrap.security.PimProposalEvidence;
 import com.retail.pim.bootstrap.security.PimProposalReviews;
+import com.retail.pim.bootstrap.security.PimProposalPromotions;
+import com.retail.pim.catalog.application.ports.ScopedPolicyPort;
+import com.retail.pim.catalog.domain.repository.ProductRepository;
+import com.retail.pim.catalog.infrastructure.persistence.PostgresProposalPromotions;
+import com.retail.pim.catalog.infrastructure.persistence.PostgresProposalPromotions.Reviewed;
+import com.retail.pim.catalog.infrastructure.persistence.PostgresProposalSubmissions.ProposalConflict;
+import com.retail.pim.taxonomy.domain.model.compliance.ComplianceRule;
+import com.retail.pim.taxonomy.domain.model.compliance.RuleScope;
+import com.retail.pim.taxonomy.domain.model.compliance.RuleSeverity;
+import com.retail.pim.taxonomy.domain.repository.ComplianceRuleRepository;
+import org.springframework.context.ApplicationContext;
 import com.retail.pim.bootstrap.security.PimProposalCommands.EvidenceBinding;
 import com.retail.pim.bootstrap.security.PimProposalCommands.Grant;
 import com.retail.pim.bootstrap.security.PimProposalCommands.Request;
@@ -34,6 +45,10 @@ import com.retail.pim.taxonomy.application.services.CategorySchemaService;
 import com.retail.pim.taxonomy.domain.model.CategoryNode;
 import com.retail.pim.taxonomy.domain.repository.CategoryRepository;
 import java.math.BigDecimal;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -123,6 +138,37 @@ class PimProposalSubmissionIT {
                 });
                 assertThat(jdbc.queryForObject("SELECT count(*) FROM catalog.proposal_submission", Long.class)).isZero();
 
+                var json = app.getBean(ObjectMapper.class);
+                var noEvidence = new PimProposalEvidence(identity, app.getBean(PostgresProposalSubmissions.class),
+                        transactions, Map.of());
+                Receipt httpReceipt;
+                try (var provider = new LoopbackProposalProvider(commands, noEvidence,
+                        Map.of("Bearer submit-fixture", token, "Bearer unrelated-fixture", authenticated(identity, "other")))) {
+                    assertThat(call(provider, "/proposals", null, json, accepted).statusCode()).isEqualTo(401);
+                    assertThat(call(provider, "/proposals", "unrelated-fixture", json, accepted).statusCode()).isEqualTo(403);
+                    assertThat(call(provider, "/proposals", "submit-fixture", json,
+                            new Request(UUID.randomUUID(), mismatchedSku, bound.id(), diff)).statusCode()).isEqualTo(403);
+                    assertThat(call(provider, "/proposals", "submit-fixture", json,
+                            new Request(UUID.randomUUID(), target, null, diff)).statusCode()).isEqualTo(403);
+                    assertThat(call(provider, "/proposals", "submit-fixture", json,
+                            new Request(UUID.randomUUID(), target, bound.id(),
+                                    Map.of("capacity", AttributeValue.ofNumber(500, "W")))).statusCode()).isEqualTo(422);
+                    var conflict = call(provider, "/proposals", "submit-fixture", json,
+                            new Request(UUID.randomUUID(), stale, bound.id(), diff));
+                    assertThat(conflict.statusCode()).isEqualTo(409);
+                    assertThat(conflict.body()).isEqualTo("{\"error\":\"proposal_conflict\"}");
+                    assertThat(jdbc.queryForObject("SELECT count(*) FROM catalog.proposal_submission", Long.class)).isZero();
+
+                    var posted = call(provider, "/proposals", "submit-fixture", json, accepted);
+                    assertThat(posted.statusCode()).isEqualTo(200);
+                    httpReceipt = json.readValue(posted.body(), Receipt.class);
+                    assertThat(httpReceipt.status()).isEqualTo("PENDING_REVIEW");
+                    assertThat(call(provider, "/proposals", "submit-fixture", json, accepted).body()).isEqualTo(posted.body());
+                    assertThat(call(provider, "/proposals", "submit-fixture", json,
+                            new Request(accepted.key(), target, bound.id(), diff, BigDecimal.ZERO)).statusCode()).isEqualTo(409);
+                    assertThat(call(provider, "/promote", "submit-fixture", json, accepted).statusCode()).isEqualTo(404);
+                }
+
                 var ready = new CountDownLatch(2);
                 var executor = Executors.newFixedThreadPool(2);
                 try {
@@ -137,6 +183,7 @@ class PimProposalSubmissionIT {
                     var second = executor.submit(submit);
                     receipt = first.get(15, TimeUnit.SECONDS);
                     assertThat(second.get(15, TimeUnit.SECONDS)).isEqualTo(receipt);
+                    assertThat(receipt).isEqualTo(httpReceipt);
                 } finally {
                     executor.shutdownNow();
                 }
@@ -188,6 +235,21 @@ class PimProposalSubmissionIT {
                         Map.of(new PimProposalEvidence.Grant(reader, viewRequest), Set.of("capacity"),
                                 new PimProposalEvidence.Grant(reader, wrongEvidence), Set.of("capacity"),
                                 new PimProposalEvidence.Grant(reader, missing), Set.of("capacity")));
+                var json = app.getBean(ObjectMapper.class);
+                try (var provider = new LoopbackProposalProvider(commands, evidenceReads,
+                        Map.of("Bearer reader-fixture", readToken, "Bearer submit-fixture", token))) {
+                    var read = call(provider, "/proposal-evidence", "reader-fixture", json, viewRequest);
+                    assertThat(read.statusCode()).isEqualTo(200);
+                    var body = json.readTree(read.body());
+                    assertThat(body.path("proposalId").asText()).isEqualTo(receipt.id().toString());
+                    assertThat(body.path("evidenceId").asText()).isEqualTo(bound.id().toString());
+                    assertThat(body.path("fields").path("capacity").path("unit").asText()).isEqualTo("mL");
+                    assertThat(body.path("fields").path("capacity").path("value").isNumber()).isTrue();
+                    assertThat(body.path("fields").has("finish")).isFalse();
+                    var denied = call(provider, "/proposal-evidence", "submit-fixture", json, viewRequest);
+                    assertThat(denied.statusCode()).isEqualTo(403);
+                    assertThat(denied.body()).isEqualTo("{\"error\":\"forbidden\"}");
+                }
                 var view = evidenceReads.read(readToken, viewRequest);
                 assertThat(view.evidenceId()).isEqualTo(bound.id());
                 assertThat(view.runId()).isEqualTo(bound.runId());
@@ -335,19 +397,46 @@ class PimProposalSubmissionIT {
                     status.setRollbackOnly();
                 });
                 assertThat(jdbc.queryForObject("SELECT count(*) FROM catalog.proposal_review", Long.class)).isZero();
-                accepted = reviews.decide(reviewToken, approve);
-                rejected = reviews.decide(reviewToken, reject);
                 var viewRequest = new PimProposalEvidence.Request(proposalId, target, evidence.id());
                 var evidenceReads = new PimProposalEvidence(identity, app.getBean(PostgresProposalSubmissions.class), tx,
                         Map.of(new PimProposalEvidence.Grant(reviewer, viewRequest), Set.of("capacity")));
-                var reviewed = evidenceReads.read(reviewToken, viewRequest);
-                assertThat(reviewed.status()).isEqualTo("APPROVED");
-                assertThat(reviewed.confidence()).isNull();
-                assertThatThrownBy(() -> reviews.decide(reviewToken, approve))
-                        .isInstanceOf(DomainException.class).hasMessage("Proposal already has a review decision");
-                schemas.publish(category, 1, definitions);
-                assertThatThrownBy(() -> reviews.decide(reviewToken, stale))
-                        .isInstanceOf(DomainException.class).hasMessage("Proposal review target changed");
+                var json = app.getBean(ObjectMapper.class);
+                try (var provider = new LoopbackProposalProvider(submissions, evidenceReads, reviews, Map.of(
+                        "Bearer review-fixture", reviewToken, "Bearer machine-fixture", submitToken,
+                        "Bearer self-fixture", authenticated(identity, "human", submitter.subject()),
+                        "Bearer limited-fixture", authenticated(identity, "human", limited.subject())))) {
+                    assertThat(call(provider, "/proposal-review", null, json, approve).statusCode()).isEqualTo(401);
+                    for (String denied : List.of("machine-fixture", "self-fixture", "limited-fixture")) {
+                        var response = call(provider, "/proposal-review", denied, json, approve);
+                        assertThat(response.statusCode()).as(denied).isEqualTo(403);
+                        assertThat(response.body()).isEqualTo("{\"error\":\"forbidden\"}");
+                    }
+                    assertThat(call(provider, "/proposal-review", "review-fixture", json, wrongEvidence).statusCode())
+                            .isEqualTo(403);
+                    assertThat(jdbc.queryForObject("SELECT count(*) FROM catalog.proposal_review", Long.class)).isZero();
+
+                    var approval = call(provider, "/proposal-review", "review-fixture", json, approve);
+                    var rejection = call(provider, "/proposal-review", "review-fixture", json, reject);
+                    assertThat(approval.statusCode()).isEqualTo(200);
+                    assertThat(rejection.statusCode()).isEqualTo(200);
+                    accepted = json.readValue(approval.body(), ReviewReceipt.class);
+                    rejected = json.readValue(rejection.body(), ReviewReceipt.class);
+                    assertThat(accepted.proposalId()).isEqualTo(proposalId);
+                    assertThat(accepted.outcome()).isEqualTo(Outcome.APPROVED);
+                    assertThat(rejected.outcome()).isEqualTo(Outcome.REJECTED);
+
+                    var read = call(provider, "/proposal-evidence", "review-fixture", json, viewRequest);
+                    assertThat(read.statusCode()).isEqualTo(200);
+                    assertThat(json.readTree(read.body()).path("status").asText()).isEqualTo("APPROVED");
+                    assertThat(json.readTree(read.body()).path("fields").has("finish")).isFalse();
+                    assertThat(call(provider, "/proposal-review", "review-fixture", json, approve).statusCode())
+                            .isEqualTo(409);
+                    schemas.publish(category, 1, definitions);
+                    assertThat(call(provider, "/proposal-review", "review-fixture", json, stale).statusCode())
+                            .isEqualTo(409);
+                    assertThat(call(provider, "/promote", "review-fixture", json, approve).statusCode()).isEqualTo(404);
+                }
+
                 assertThat(catalog.getProductById(target.familyId()).getVersion()).isEqualTo(target.familyVersion());
             }
 
@@ -376,6 +465,172 @@ class PimProposalSubmissionIT {
                         .isEqualTo(initial);
             }
         }
+    }
+
+    @Test
+    void promotesOneExactApprovedDraftAndRetainsItsReceiptAcrossRestart() throws Exception {
+        try (var database = PostgresTestDatabase.create()) {
+            database.installSchema();
+            for (String script : List.of("07-scoped-policy-assessment.sql", "08-category-schema-versions.sql",
+                    "09-release-eligibility-evidence.sql", "12-catalog-proposal-submissions.sql",
+                    "13-catalog-proposal-review.sql", "17-catalog-proposal-confidence.sql",
+                    "18-catalog-proposal-review-fields.sql", "20-catalog-proposal-promotion.sql")) {
+                database.applyScript(script);
+            }
+            var identity = new PimJwtIdentity(ISSUER, "pim", Map.of("fixture", ActorType.MACHINE, "human", ActorType.HUMAN));
+            var sender = new Actor(ISSUER, "proposal-fixture", ActorType.MACHINE);
+            var reviewer = new Actor(ISSUER, "reviewer", ActorType.HUMAN);
+            var promoter = new Actor(ISSUER, "promoter", ActorType.HUMAN);
+            var token = authenticated(identity, "human", promoter.subject());
+            var initial = Map.of("capacity", AttributeValue.ofNumber(350, "mL"));
+            var evidence = new Evidence(UUID.randomUUID(), "fixture", UUID.randomUUID());
+            UUID key = UUID.randomUUID();
+            UUID otherKey = UUID.randomUUID();
+            UUID winningKey;
+            int winningCapacity;
+            Reviewed winning;
+            PostgresProposalPromotions.Receipt result;
+            try (var app = database.startApplication()) {
+                var catalog = app.getBean(ProductLifecycleService.class);
+                var schemas = app.getBean(CategorySchemaService.class);
+                var category = app.getBean(CategoryRepository.class)
+                        .save(CategoryNode.createRoot("PROMOTION-IT", "Promotion fixture", "")).getId();
+                var definitions = Map.of("capacity", new Definition(Type.INTEGER, "mL", true, BigDecimal.ONE, Set.of()));
+                schemas.publish(category, 0, definitions);
+                var rules = app.getBean(ComplianceRuleRepository.class);
+                rules.findAll().forEach(rule -> rules.deleteById(rule.getRuleId()));
+                var scope = RuleScope.of(List.of("PROMOTION-IT"), List.of("VN"), List.of("ONLINE"));
+                rules.save(new ComplianceRule("PROMOTION", "Promotion", null, 20, RuleSeverity.BLOCKING,
+                        scope, "false", "Fixture", true));
+
+                var family = catalog.createDraftProduct(new CreateDraftProductCommand(
+                        "PROMOTE", "Fixture", "", category, initial, null));
+                UUID sku = UUID.randomUUID();
+                var stored = catalog.addVariant(family.getId(), new Variant(sku, "PROMOTE-SKU", "Fixture",
+                        null, null, null, Map.of(), List.of(), false));
+                var target = new Target(family.getId(), sku, category, stored.getVersion(), 1, 1);
+                var first = approved(app, identity, sender, reviewer, target, evidence, 500);
+                var other = approved(app, identity, sender, reviewer, target, evidence, 510);
+                var wrongSku = new Reviewed(first.proposalId(), first.decisionId(),
+                        new Target(target.familyId(), UUID.randomUUID(), category, target.familyVersion(), 1, 1),
+                        "VN", "ONLINE");
+                var commands = promotions(app, identity, promoter, first, other, wrongSku);
+                var jdbc = app.getBean(JdbcTemplate.class);
+                long outbox = jdbc.queryForObject("SELECT count(*) FROM catalog.outbox_event", Long.class);
+                assertThatThrownBy(() -> commands.promote(authenticated(identity, sender.subject()), first, key))
+                        .isInstanceOf(AccessDeniedException.class);
+                assertThatThrownBy(() -> commands.promote(token, wrongSku, key)).isInstanceOf(ProposalConflict.class);
+                assertThatThrownBy(() -> commands.promote(token, first, key)).isInstanceOf(ProposalConflict.class);
+                assertThat(jdbc.queryForObject("SELECT count(*) FROM catalog.proposal_promotion", Long.class)).isZero();
+                assertThat(catalog.getProductById(target.familyId()).getVersion()).isEqualTo(target.familyVersion());
+
+                rules.save(new ComplianceRule("PROMOTION", "Promotion", null, 20, RuleSeverity.BLOCKING,
+                        scope, "true", "Fixture", true));
+                var tx = new TransactionTemplate(app.getBean(PlatformTransactionManager.class));
+                tx.executeWithoutResult(status -> {
+                    commands.promote(token, first, key);
+                    status.setRollbackOnly();
+                });
+                assertThat(jdbc.queryForObject("SELECT count(*) FROM catalog.proposal_promotion", Long.class)).isZero();
+                assertThat(catalog.getProductById(target.familyId()).getVersion()).isEqualTo(target.familyVersion());
+
+                var ready = new CountDownLatch(2);
+                var executor = Executors.newFixedThreadPool(2);
+                try {
+                    var a = executor.submit(() -> competingPromotion(commands, token, first, key, ready));
+                    var b = executor.submit(() -> competingPromotion(commands, token, other, otherKey, ready));
+                    var outcomes = java.util.stream.Stream.of(a.get(15, TimeUnit.SECONDS), b.get(15, TimeUnit.SECONDS))
+                            .flatMap(java.util.Optional::stream).toList();
+                    assertThat(outcomes).hasSize(1);
+                    result = outcomes.get(0);
+                } finally {
+                    executor.shutdownNow();
+                }
+                winning = result.proposalId().equals(first.proposalId()) ? first : other;
+                var staleReview = winning.equals(first) ? other : first;
+                winningKey = winning.equals(first) ? key : otherKey;
+                winningCapacity = winning.equals(first) ? 500 : 510;
+                assertThat(result.familyVersion()).isGreaterThan(target.familyVersion());
+                assertThat(commands.promote(token, winning, winningKey)).isEqualTo(result);
+                assertThatThrownBy(() -> commands.promote(token, staleReview, winningKey)).isInstanceOf(ProposalConflict.class);
+                assertThatThrownBy(() -> commands.promote(token, winning, UUID.randomUUID())).isInstanceOf(ProposalConflict.class);
+                assertThatThrownBy(() -> commands.promote(token, staleReview, UUID.randomUUID())).isInstanceOf(ProposalConflict.class);
+
+                var newTarget = new Target(target.familyId(), sku, category, result.familyVersion(), 1, 1);
+                var staleSchema = approved(app, identity, sender, reviewer, newTarget, evidence, 500);
+                schemas.publish(category, 1, definitions);
+                assertThatThrownBy(() -> promotions(app, identity, promoter, staleSchema)
+                        .promote(token, staleSchema, UUID.randomUUID())).isInstanceOf(ProposalConflict.class);
+                assertThat(jdbc.queryForObject("SELECT count(*) FROM catalog.outbox_event", Long.class)).isEqualTo(outbox);
+                assertThat(jdbc.queryForObject("SELECT count(*) FROM catalog.proposal_promotion", Long.class)).isEqualTo(1L);
+            }
+            try (var app = database.startApplication()) {
+                assertThat(promotions(app, identity, promoter, winning).promote(token, winning, winningKey)).isEqualTo(result);
+                var family = app.getBean(ProductLifecycleService.class).getProductById(winning.target().familyId());
+                assertThat(family.getAttributes()).isEqualTo(initial);
+                assertThat(family.getVariantBySku("PROMOTE-SKU").getAttributes().get("capacity"))
+                        .isEqualTo(AttributeValue.ofNumber(winningCapacity, "mL"));
+                assertThat(family.getVariantBySku("PROMOTE-SKU").getPublishedVersion()).isEqualTo(1);
+                assertThat(family.getPublishedSnapshot()).isNull();
+                assertThat(app.getBean(JdbcTemplate.class).queryForMap("""
+                        SELECT actor_subject, review_id, assessment_id FROM catalog.proposal_promotion WHERE proposal_id = ?
+                        """, winning.proposalId())).containsEntry("actor_subject", promoter.subject())
+                        .containsEntry("review_id", winning.decisionId()).containsKey("assessment_id");
+            }
+        }
+    }
+
+    private static java.util.Optional<PostgresProposalPromotions.Receipt> competingPromotion(
+            PimProposalPromotions commands, JwtAuthenticationToken token, Reviewed reviewed, UUID key,
+            CountDownLatch ready) throws InterruptedException {
+        ready.countDown();
+        if (!ready.await(10, TimeUnit.SECONDS)) {
+            throw new IllegalStateException("Second promotion did not start");
+        }
+        try {
+            return java.util.Optional.of(commands.promote(token, reviewed, key));
+        } catch (ProposalConflict stale) {
+            return java.util.Optional.empty();
+        }
+    }
+
+    private static Reviewed approved(ApplicationContext app, PimJwtIdentity identity, Actor sender, Actor reviewer,
+                                     Target target, Evidence evidence, int capacity) {
+        var proposal = commands(app, identity, sender, target, evidence, target)
+                .submit(authenticated(identity, sender.subject()), new Request(UUID.randomUUID(), target, evidence.id(),
+                        Map.of("capacity", AttributeValue.ofNumber(capacity, "mL"))));
+        var request = new PimProposalReviews.Request(proposal.id(), target, evidence.id(), Outcome.APPROVED);
+        var reviews = new PimProposalReviews(identity, app.getBean(PimCommandFailures.class),
+                app.getBean(ProductLifecycleService.class), app.getBean(CategorySchemaService.class),
+                app.getBean(TaxonomyReleaseReadGuard.class), app.getBean(PostgresProposalSubmissions.class),
+                new TransactionTemplate(app.getBean(PlatformTransactionManager.class)),
+                Map.of(new PimProposalReviews.Grant(reviewer, request),
+                        new PimProposalReviews.FieldPolicy("review-v1", Set.of("capacity"))));
+        var review = reviews.decide(authenticated(identity, "human", reviewer.subject()), request);
+        return new Reviewed(proposal.id(), review.id(), target, "VN", "ONLINE");
+    }
+
+    private static PimProposalPromotions promotions(ApplicationContext app, PimJwtIdentity identity,
+                                                   Actor actor, Reviewed... reviewed) {
+        var grants = new java.util.HashMap<PimProposalPromotions.Grant, String>();
+        for (Reviewed request : reviewed) {
+            grants.put(new PimProposalPromotions.Grant(actor, request), "promotion-v1");
+        }
+        return new PimProposalPromotions(identity, app.getBean(PimCommandFailures.class),
+                app.getBean(PostgresProposalPromotions.class), app.getBean(ProductRepository.class),
+                app.getBean(CategorySchemaService.class), app.getBean(TaxonomyReleaseReadGuard.class),
+                app.getBean(ScopedPolicyPort.class), new TransactionTemplate(app.getBean(PlatformTransactionManager.class)), grants);
+    }
+
+    private static HttpResponse<String> call(LoopbackProposalProvider provider, String path, String credential,
+                                             ObjectMapper json, Object body) throws Exception {
+        var request = HttpRequest.newBuilder(provider.uri(path)).timeout(Duration.ofSeconds(5))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)));
+        if (credential != null) {
+            request.header("Authorization", "Bearer " + credential);
+        }
+        return HttpClient.newHttpClient().send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
     private static PimProposalCommands commands(org.springframework.context.ApplicationContext app, PimJwtIdentity identity,

@@ -10,7 +10,6 @@ import com.retail.pim.catalog.infrastructure.persistence.PostgresProposalSubmiss
 import com.retail.pim.catalog.infrastructure.persistence.PostgresProposalSubmissions.ReviewSubject;
 import com.retail.pim.catalog.infrastructure.persistence.PostgresProposalSubmissions.ReviewReceipt;
 import com.retail.pim.catalog.infrastructure.persistence.PostgresProposalSubmissions.Target;
-import com.retail.pim.shared.exceptions.DomainException;
 import com.retail.pim.taxonomy.application.facades.CategorySchemas;
 import com.retail.pim.taxonomy.application.facades.TaxonomyReleaseReadGuard;
 import java.util.HashMap;
@@ -97,7 +96,7 @@ public final class PimProposalReviews {
         Target target = submission.target();
         schemaGuard.pinCurrentPolicy();
         if (!proposals.pinFamily(target.familyId())) {
-            throw new DomainException("Proposal review target changed");
+            throw new PostgresProposalSubmissions.ProposalConflict("Proposal review target changed");
         }
         var family = catalog.getProductById(target.familyId());
         var member = family.getVariants().stream().filter(sku -> sku.getId().equals(target.skuId())
@@ -106,7 +105,7 @@ public final class PimProposalReviews {
                 .filter(schema -> schema.version() == target.schemaVersion()).isPresent();
         if (!target.categoryId().equals(family.getCategoryId()) || family.getVersion() != target.familyVersion()
                 || member == null || !currentSchema) {
-            throw new DomainException("Proposal review target changed");
+            throw new PostgresProposalSubmissions.ProposalConflict("Proposal review target changed");
         }
         var prior = new HashMap<String, PriorField>();
         var skuValues = member.getAttributes();

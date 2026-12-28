@@ -22,15 +22,15 @@ public class PostgresScopedHoldRepository implements ScopedHoldRepository {
     }
 
     @Override
-    public void insertIfAbsent(UUID id, Scope scope, String reason, UUID evidence, Actor actor) {
-        jdbc.update("""
+    public boolean insertIfAbsent(UUID id, Scope scope, String reason, UUID evidence, Actor actor) {
+        return jdbc.update("""
                 INSERT INTO compliance.scoped_hold
                     (hold_id, family_id, sku_id, lot, market, channel, reason,
                      placement_evidence, placed_issuer, placed_subject)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (hold_id) DO NOTHING
                 """, id, scope.familyId(), scope.skuId(), scope.lot(), scope.market(), scope.channel(),
-                reason, evidence, actor.issuer(), actor.subject());
+                reason, evidence, actor.issuer(), actor.subject()) == 1;
     }
 
     @Override

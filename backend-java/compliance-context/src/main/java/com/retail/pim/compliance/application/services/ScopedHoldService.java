@@ -1,6 +1,7 @@
 package com.retail.pim.compliance.application.services;
 
 import com.retail.pim.catalog.application.facades.CatalogHoldTargetFacts;
+import com.retail.pim.catalog.application.facades.CatalogRecoveryFacts;
 import com.retail.pim.compliance.domain.model.ScopedHold;
 import com.retail.pim.compliance.domain.model.ScopedHold.Actor;
 import com.retail.pim.compliance.domain.model.ScopedHold.Scope;
@@ -20,10 +21,12 @@ public class ScopedHoldService {
 
     private final ScopedHoldRepository holds;
     private final CatalogHoldTargetFacts catalog;
+    private final CatalogRecoveryFacts facts;
 
-    public ScopedHoldService(ScopedHoldRepository holds, CatalogHoldTargetFacts catalog) {
+    public ScopedHoldService(ScopedHoldRepository holds, CatalogHoldTargetFacts catalog, CatalogRecoveryFacts facts) {
         this.holds = holds;
         this.catalog = catalog;
+        this.facts = facts;
     }
 
     @Transactional
@@ -37,11 +40,14 @@ public class ScopedHoldService {
         lockTarget(scope);
 
         String code = reason.trim();
-        holds.insertIfAbsent(holdId, scope, code, evidence, actor);
+        boolean inserted = holds.insertIfAbsent(holdId, scope, code, evidence, actor);
         ScopedHold stored = holds.lock(holdId).orElseThrow();
         if (!stored.scope().equals(scope) || !stored.reason().equals(code)
                 || !stored.evidenceId().equals(evidence) || !stored.placedBy().equals(actor)) {
             throw new DomainException("Hold ID belongs to a different placement");
+        }
+        if (inserted) {
+            recordRestriction(stored, false);
         }
         return stored;
     }
@@ -63,7 +69,14 @@ public class ScopedHoldService {
         if (hold.version() != expectedVersion || hold.clearance() != null) {
             throw new DomainException("Hold clearance conflicts with current version");
         }
-        return holds.clear(hold, evidence, actor);
+        var cleared = holds.clear(hold, evidence, actor);
+        recordRestriction(cleared, true);
+        return cleared;
+    }
+
+    private void recordRestriction(ScopedHold hold, boolean cleared) {
+        var scope = hold.scope();
+        facts.restriction(scope.familyId(), scope.skuId(), scope.market(), scope.channel(), hold.id(), hold.version(), cleared);
     }
 
     @Transactional(readOnly = true)

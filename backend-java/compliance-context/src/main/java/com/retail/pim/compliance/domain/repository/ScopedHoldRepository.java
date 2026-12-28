@@ -8,7 +8,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface ScopedHoldRepository {
-    void insertIfAbsent(UUID id, Scope scope, String reason, UUID evidence, Actor actor);
+    boolean insertIfAbsent(UUID id, Scope scope, String reason, UUID evidence, Actor actor);
 
     Optional<ScopedHold> lock(UUID id);
 

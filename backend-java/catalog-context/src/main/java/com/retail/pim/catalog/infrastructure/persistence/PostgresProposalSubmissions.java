@@ -34,6 +34,12 @@ public class PostgresProposalSubmissions {
 
     public record Receipt(UUID id, String status) {}
 
+    public static final class ProposalConflict extends DomainException {
+        public ProposalConflict(String message) {
+            super(message);
+        }
+    }
+
     public record ReviewSubject(Principal submitter, Target target, UUID evidenceId, Set<String> fields) {
         public ReviewSubject {
             fields = Set.copyOf(fields);
@@ -87,7 +93,7 @@ public class PostgresProposalSubmissions {
                 WHERE actor_issuer = ? AND actor_subject = ? AND actor_type = ? AND submission_key = ?
                 """, (row, index) -> {
                     if (!row.getBoolean("matches")) {
-                        throw new DomainException("Proposal submission key is already in use");
+                        throw new ProposalConflict("Proposal submission key is already in use");
                     }
                     return new Receipt(row.getObject("id", UUID.class), row.getString("status"));
                 }, target.familyId(), target.skuId(), target.categoryId(), target.familyVersion(), target.skuVersion(),
@@ -138,7 +144,7 @@ public class PostgresProposalSubmissions {
                 RETURNING id
                 """, (row, index) -> new ReviewReceipt(row.getObject("id", UUID.class), proposalId, outcome),
                 UUID.randomUUID(), proposalId, issuer, subject, outcome.name(), policyVersion, json.valueToTree(priorFields).toString())
-                .stream().findFirst().orElseThrow(() -> new DomainException("Proposal already has a review decision"));
+                .stream().findFirst().orElseThrow(() -> new ProposalConflict("Proposal already has a review decision"));
     }
 
     public Optional<EvidenceView> evidence(UUID proposalId, Target target, UUID evidenceId, Set<String> fields) {

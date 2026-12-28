@@ -1,5 +1,6 @@
 package com.retail.pim.catalog.application.services;
 
+import com.retail.pim.catalog.application.facades.CatalogRecoveryFacts;
 import com.retail.pim.catalog.domain.enums.VariantLifecycleState;
 import com.retail.pim.catalog.domain.events.ProductTombstonedEvent;
 import com.retail.pim.catalog.domain.model.ProductFamily;
@@ -8,6 +9,7 @@ import com.retail.pim.catalog.domain.repository.ProductRepository;
 import com.retail.pim.shared.exceptions.DomainException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,11 +26,17 @@ public class VariantDecommissionService {
 
     private final ProductRepository productRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private CatalogRecoveryFacts facts;
 
     public VariantDecommissionService(ProductRepository productRepository,
                                       ApplicationEventPublisher eventPublisher) {
         this.productRepository = productRepository;
         this.eventPublisher = eventPublisher;
+    }
+
+    @Autowired
+    void configureRecoveryFacts(CatalogRecoveryFacts facts) {
+        this.facts = facts;
     }
 
     /**
@@ -44,12 +52,17 @@ public class VariantDecommissionService {
             throw new DomainException("Variant not found for SKU: " + sku);
         }
 
+        boolean newlyRetired = variant.getLifecycleState() != VariantLifecycleState.SKU_DISCONTINUED;
         variant.transitionTo(VariantLifecycleState.SKU_DISCONTINUED);
         log.info("Decommissioned variant [{}] to SKU_DISCONTINUED. Reason: [{}]", sku, reason);
 
         // Evaluate parent family "Last Variant Standing"
         family.evaluateVariantCount(family.countActiveVariants());
         productRepository.save(family);
+
+        if (newlyRetired && facts != null) {
+            facts.retired(family.getId(), variant.getId());
+        }
 
         // Publish tombstone domain event
         ProductTombstonedEvent tombstoneEvent = new ProductTombstonedEvent(sku, family.getId(), reason);

@@ -13,6 +13,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import com.retail.pim.catalog.application.commands.PublishProductCommand;
 import com.retail.pim.catalog.application.services.ProductLifecycleService;
+import com.retail.pim.catalog.application.services.VariantDecommissionService;
 import com.retail.pim.catalog.application.services.VariantRevisionService;
 import com.retail.pim.catalog.domain.enums.RevisionState;
 import com.retail.pim.catalog.domain.valueobjects.Dimensions;
@@ -126,11 +127,14 @@ class ScopedPolicyAssessmentIT {
             database.applyScript("07-scoped-policy-assessment.sql");
             database.applyScript("09-release-eligibility-evidence.sql");
             database.applyScript("10-catalog-release-history.sql");
+            database.applyScript("21-catalog-recovery-outbox.sql");
             UUID familyId;
             CatalogReleaseHistory.Release first;
             CatalogReleaseHistory.Release second;
+            List<UUID> recordedEventIds;
             try (var app = database.startApplication(context -> TestPropertyValues.of(
-                    "pim.recovery.scoped-policy=true", "pim.recovery.scoped-holds=true").applyTo(context))) {
+                    "pim.recovery.scoped-policy=true", "pim.recovery.scoped-holds=true",
+                    "pim.recovery.fact-outbox=true").applyTo(context))) {
                 var rules = app.getBean(ComplianceRuleRepository.class);
                 rules.findAll().forEach(rule -> rules.deleteById(rule.getRuleId()));
                 var category = app.getBean(CategoryRepository.class)
@@ -182,9 +186,13 @@ class ScopedPolicyAssessmentIT {
                 var actor = new Actor("https://fixture.example.invalid", "steward");
                 UUID hold = UUID.randomUUID();
                 UUID otherHold = UUID.randomUUID();
-                holds.place(hold, scope, "SAFETY", UUID.randomUUID(), actor);
+                UUID placementEvidence = UUID.randomUUID();
+                holds.place(hold, scope, "SAFETY", placementEvidence, actor);
+                holds.place(hold, scope, "SAFETY", placementEvidence, actor);
                 holds.place(otherHold, scope, "SAFETY", UUID.randomUUID(), actor);
-                holds.clear(hold, scope, 1, UUID.randomUUID(), actor);
+                UUID clearanceEvidence = UUID.randomUUID();
+                holds.clear(hold, scope, 1, clearanceEvidence, actor);
+                holds.clear(hold, scope, 1, clearanceEvidence, actor);
                 assertThatThrownBy(() -> catalog.publishProduct(publish)).isInstanceOf(DomainException.class);
                 holds.clear(otherHold, scope, 1, UUID.randomUUID(), actor);
                 schemas.publish(category, 1, Map.of("approved", approvedDefinition, "extra", approvedDefinition));
@@ -217,14 +225,19 @@ class ScopedPolicyAssessmentIT {
                         .isInstanceOf(AccessDeniedException.class);
                 CommandFailureAssertions.assertRecorded(app, "RELEASE_PUBLISH");
                 var releases = app.getBean(CatalogReleaseHistory.class);
+                var factsJdbc = app.getBean(JdbcTemplate.class);
+                assertThat(factTypes(factsJdbc, familyId)).containsExactly(
+                        "RestrictionChanged", "RestrictionChanged", "RestrictionChanged", "RestrictionChanged");
                 assertThat(releases.find(familyId, 1)).isEmpty();
                 transaction.executeWithoutResult(status -> {
                     commands.publish(token, familyId, "VN", "ONLINE");
                     assertThat(releases.find(familyId, 1)).isPresent();
+                    assertThat(factTypes(factsJdbc, familyId)).endsWith("ReleasePublished");
                     status.setRollbackOnly();
                 });
                 assertThat(releases.find(familyId, 1)).isEmpty();
                 assertThat(catalog.getProductById(familyId).getPublishedSnapshot()).isNull();
+                assertThat(factTypes(factsJdbc, familyId)).hasSize(4);
                 var releaseSnapshot = new java.util.concurrent.atomic.AtomicReference<Map<String, Object>>();
                 try {
                     var started = new CountDownLatch(2);
@@ -302,7 +315,34 @@ class ScopedPolicyAssessmentIT {
                 assertThat(releases.current(familyId, "VN", "ONLINE")).contains(first);
                 catalog.approveProduct(familyId);
                 schemas.publish(category, 4, allowed);
-                second = commands.publish(token, familyId, "VN", "ONLINE");
+                UUID racingHold = UUID.randomUUID();
+                var holdExecutor = Executors.newSingleThreadExecutor();
+                try {
+                    var started = new CountDownLatch(1);
+                    var release = new java.util.concurrent.atomic.AtomicReference<CatalogReleaseHistory.Release>();
+                    var holdWrite = transaction.execute(status -> {
+                        release.set(commands.publish(token, familyId, "VN", "ONLINE"));
+                        var next = holdExecutor.submit(() -> {
+                            started.countDown();
+                            return holds.place(racingHold, scope, "SAFETY", UUID.randomUUID(), actor);
+                        });
+                        org.assertj.core.api.Assertions.assertThatCode(() ->
+                                assertThat(started.await(5, TimeUnit.SECONDS)).isTrue()).doesNotThrowAnyException();
+                        assertThatThrownBy(() -> next.get(250, TimeUnit.MILLISECONDS))
+                                .isInstanceOf(TimeoutException.class);
+                        return next;
+                    });
+                    assertThat(holdWrite.get(10, TimeUnit.SECONDS).id()).isEqualTo(racingHold);
+                    second = release.get();
+                } finally {
+                    holdExecutor.shutdownNow();
+                }
+                assertThat(holds.restriction(scope)).isEqualTo(ScopedHoldService.Restriction.WITHHELD);
+                app.getBean(VariantDecommissionService.class).decommissionVariant("POLICY-NEW", "fixture");
+                assertThat(factTypes(factsJdbc, familyId)).endsWith(
+                        "ReleasePublished", "ReleasePublished", "RestrictionChanged", "SkuRetired");
+                recordedEventIds = eventIds(factsJdbc, familyId);
+                assertThat(recordedEventIds).doesNotHaveDuplicates().hasSize(8);
                 assertThat(second.version()).isEqualTo(2);
                 assertThat(second.schemaVersion()).isEqualTo(5);
                 assertThat(second.payload().path("members")).extracting(item -> item.path("id").asText())
@@ -316,8 +356,38 @@ class ScopedPolicyAssessmentIT {
                 assertThat(releases.find(familyId, 1)).contains(first);
                 assertThat(releases.current(familyId, "VN", "ONLINE")).contains(second);
                 assertThat(releases.find(familyId, 3)).isEmpty();
+                var jdbc = app.getBean(JdbcTemplate.class);
+                assertThat(jdbc.queryForList("""
+                        SELECT sequence FROM catalog.recovery_fact_outbox WHERE family_id = ? ORDER BY sequence
+                        """, Long.class, familyId)).containsExactly(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L);
+                assertThat(eventIds(jdbc, familyId)).isEqualTo(recordedEventIds);
+                assertThat(jdbc.queryForMap("""
+                        SELECT topic, envelope->>'type' AS type, envelope->'data'->>'releaseId' AS release_id,
+                               (envelope->'data'->>'releaseVersion')::bigint AS release_version,
+                               jsonb_array_length(envelope->'data'->'skus') AS member_count
+                        FROM catalog.recovery_fact_outbox WHERE family_id = ? AND sequence = 6
+                        """, familyId)).containsEntry("topic", "catalog.recovery.facts.v1")
+                        .containsEntry("type", "ReleasePublished").containsEntry("release_id", second.id().toString())
+                        .containsEntry("release_version", second.version()).containsEntry("member_count", 2);
+                assertThat(jdbc.queryForList("""
+                        SELECT envelope->'data'->>'state' FROM catalog.recovery_fact_outbox
+                        WHERE family_id = ? AND envelope->>'type' = 'RestrictionChanged' ORDER BY sequence
+                        """, String.class, familyId)).containsExactly(
+                        "WITHHELD", "WITHHELD", "RECHECK_REQUIRED", "RECHECK_REQUIRED", "WITHHELD");
             }
         }
+    }
+
+    private static List<UUID> eventIds(JdbcTemplate jdbc, UUID familyId) {
+        return jdbc.queryForList("""
+                SELECT event_id FROM catalog.recovery_fact_outbox WHERE family_id = ? ORDER BY sequence
+                """, UUID.class, familyId);
+    }
+
+    private static List<String> factTypes(JdbcTemplate jdbc, UUID familyId) {
+        return jdbc.queryForList("""
+                SELECT envelope->>'type' FROM catalog.recovery_fact_outbox WHERE family_id = ? ORDER BY sequence
+                """, String.class, familyId);
     }
 
     private static JwtAuthenticationToken publisherToken(String issuer, String client) {

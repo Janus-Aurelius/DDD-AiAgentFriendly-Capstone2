@@ -223,13 +223,13 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | --- | --- |
 | PIM | Submissions are pending proposals bound to actor, evidence, exact target and versions. A successful receipt acknowledges storage. Confidence is optional provenance and cannot approve a proposal. An authorized evidence read shows the recorded human decision status. Review must resolve the stored submitter and recheck target versions before any decision or promotion. |
 | Replay | Exact replay returns the original receipt, including after a schema update. Changed content or provenance under an existing actor/key conflicts. Use a new key for a revised submission. |
-| AI integration | No new tool, HTTP response or permission. The future consumer contract must settle evidence visibility, version fields and how to present a stored pending receipt or conflict. [Implementation record](../tasks/m3.md#rec-ai-001) |
+| AI integration | Packaged business routes remain gated. The accepted loopback fixture covers proposal and evidence behavior. The semantic adapter must verify evidence visibility, version fields, pending receipts and conflicts again through its actual provider and consumer interfaces. [Implementation record](../tasks/m3.md#rec-ai-001) |
 
 ## REC-AI-002
 
 | Area | Consequence and action |
 | --- | --- |
-| PIM review | The exact proposal is decided as a unit. A partial reviewer grant denies the full decision. Category protection overrides direct draft grants. Supplier and machine assertions remain staged or pending. Preserve the original evidence and prior-value snapshot. Treat prior values missing on older decisions as unknown. |
+| PIM review | The exact proposal is decided as a unit. A partial reviewer grant denies the full decision. Category protection overrides direct draft grants. Supplier and machine assertions remain staged or pending. The verified review decision carries attribution and prior values. The downstream promotion commands must recheck the exact decision and versions before writing canonical facts. Preserve the original evidence and prior-value snapshot. Treat prior values missing on older decisions as unknown. |
 | Semantic layer and agent | Resolve object, field and evidence visibility in PIM. Map typed schema discovery, exact versioned proposal operations and sanitized conflict/denial outcomes before activation. Pair provider and consumer checks. [Integration follow-up](../tasks/m3.md#rec-ai-002) |
 
 ## REC-INT-001
@@ -247,6 +247,28 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | PIM HTTP | Point operators at the recovery readiness specification. The context OpenAPI URLs and DTOs describe gated design surfaces. |
 | Provider acceptance | The owner accepted packaged closure. The future business adapter must verify denied, missing, stale, invalid and replay outcomes with server-derived scope and typed facts before route activation. |
 | Semantic layer and agent | Reuse the approved internal PIM authority. Review concrete identifiers, version tokens, field and evidence visibility and safe errors with the AI integration lead before running consumer acceptance. [Implementation record](../tasks/m3.md#rec-api-001) |
+
+## REC-AI-003
+
+| Area | Consequence and action |
+| --- | --- |
+| Catalog | Promotion writes working draft SKU facts once. The family write token advances. Release and hold state stay governed by their own commands. Include the recorded proposal, review and policy identities in the provenance chain. |
+| Caller and semantic layer | Exact authorized replay returns the original receipt. Stale or changed operations conflict and require refresh and, where applicable, a new review. Preserve error and visibility semantics in the provider/consumer contract. [Implementation record](../tasks/m3.md#rec-ai-003) |
+
+## REC-EVT-002
+
+| Area | Consequence and action |
+| --- | --- |
+| PIM | The opt-in recovery outbox records only committed release, restriction and retirement facts. The shared per-family sequence is separate from content and release versions. Preserve stored identity and ordering through delivery. |
+| Projection and agent | Lot ambiguity projects a scoped withholding fact without exposing lot details. Clearance requires recheck. A projection starting from legacy state needs a verified authoritative checkpoint. Kafka acknowledgement, replay and consumer visibility remain downstream. [Implementation record](../tasks/m3.md#rec-evt-002) |
+
+## REC-EVT-003
+
+| Area | Consequence and action |
+| --- | --- |
+| Delivery | Acknowledgement and database completion can separate during failure. The relay resends the original event identity and family key. REC-EVT-005 must deduplicate consumer effects transactionally. |
+| Operations | An exhausted head blocks its family. Correct the failure and redrive the same event once with a recorded reason. Keep the family withheld if redrive fails. Disabling the new sender preserves row state. |
+| Agent and projection | The sender grants no access and supplies no availability guarantee. Preserve gap, withholding and recovery behavior in the consumer and any later semantic interface. [Implementation record](../tasks/m4.md#rec-evt-003) |
 
 ## Task index
 
@@ -303,12 +325,12 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | [REC-TAX-001](../tasks/m3.md#rec-tax-001) | Publish immutable category schemas and validate typed values | [Verified internal schema versions](#rec-tax-001) |
 | [REC-INT-001](../tasks/m3.md#rec-int-001) | Stage raw supplier evidence and quarantine invalid records | [PIM lab verified](#rec-int-001) |
 | [REC-INT-002](../tasks/m3.md#rec-int-002) | Promote validated staged facts to a governed Catalog draft | Pending assessment |
-| [REC-AI-001](../tasks/m3.md#rec-ai-001) | Persist typed revision-bound proposals and evidence | [PIM provenance and review projection verified](#rec-ai-001) |
-| [REC-AI-002](../tasks/m3.md#rec-ai-002) | Enforce protected-field precedence and attributable review | [Isolated field review verified](#rec-ai-002) |
-| [REC-AI-003](../tasks/m3.md#rec-ai-003) | Make stale or repeated promotion conflict atomically | Pending assessment |
+| [REC-AI-001](../tasks/m3.md#rec-ai-001) | Persist typed revision-bound proposals and evidence | [Loopback provider verified](#rec-ai-001) |
+| [REC-AI-002](../tasks/m3.md#rec-ai-002) | Enforce protected-field precedence and attributable review | [PIM review verified](#rec-ai-002) |
+| [REC-AI-003](../tasks/m3.md#rec-ai-003) | Make stale or repeated promotion conflict atomically | [PIM draft promotion verified](#rec-ai-003) |
 | [REC-DOM-002](../tasks/m3.md#rec-dom-002) | Persist immutable releases and exact family/SKU history | [PIM lab verified](#rec-dom-002) |
 | [REC-EVT-001](../tasks/m3.md#rec-evt-001) | Specify public event facts, identity and ordering | [Approved v1 contract](#rec-evt-001) |
-| [REC-EVT-002](../tasks/m3.md#rec-evt-002) | Commit release, restriction and covered event rows atomically | Pending assessment |
+| [REC-EVT-002](../tasks/m3.md#rec-evt-002) | Commit release, restriction and covered event rows atomically | [PIM outbox verified](#rec-evt-002) |
 | [REC-API-001](../tasks/m3.md#rec-api-001) | Reconcile enabled HTTP contracts and domain error responses | [Packaged readiness accepted](#rec-api-001) |
 | [REC-API-002](../tasks/m3.md#rec-api-002) | Expose scoped product, proposal and historical release discovery | Pending assessment |
 | [REC-TEST-002](../tasks/m3.md#rec-test-002) | Prove supplier-to-release through the governed API | Pending assessment |
@@ -317,7 +339,7 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 
 | Task | Title | Consequences |
 | --- | --- | --- |
-| [REC-EVT-003](../tasks/m4.md#rec-evt-003) | Deliver outbox rows through one acknowledged recovery path | Pending assessment |
+| [REC-EVT-003](../tasks/m4.md#rec-evt-003) | Deliver outbox rows through one acknowledged recovery path | [Isolated relay verified](#rec-evt-003) |
 | [REC-EVT-004](../tasks/m4.md#rec-evt-004) | Provision message routing and independent subscription identities | [Verified isolated Kafka routing](#rec-evt-004) |
 | [REC-EVT-005](../tasks/m4.md#rec-evt-005) | Commit consumer receipt and effect together | Pending assessment |
 | [REC-READ-001](../tasks/m4.md#rec-read-001) | Persist one downstream projection or Bronze receipt with a cursor | Pending assessment |

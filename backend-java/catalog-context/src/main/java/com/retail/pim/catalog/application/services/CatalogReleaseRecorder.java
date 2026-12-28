@@ -1,6 +1,7 @@
 package com.retail.pim.catalog.application.services;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.retail.pim.catalog.application.facades.CatalogRecoveryFacts;
 import com.retail.pim.catalog.application.facades.CatalogReleaseHistory.Release;
 import com.retail.pim.catalog.application.ports.ScopedPolicyPort.Decision;
 import com.retail.pim.catalog.domain.model.ProductFamily;
@@ -18,10 +19,12 @@ public class CatalogReleaseRecorder {
 
     private final PostgresCatalogReleaseHistory history;
     private final ObjectMapper json;
+    private final CatalogRecoveryFacts facts;
 
-    public CatalogReleaseRecorder(PostgresCatalogReleaseHistory history, ObjectMapper json) {
+    public CatalogReleaseRecorder(PostgresCatalogReleaseHistory history, ObjectMapper json, CatalogRecoveryFacts facts) {
         this.history = history;
         this.json = json;
+        this.facts = facts;
     }
 
     Release record(ProductFamily family, Map<UUID, Decision> evidence, String market, String channel, Publisher publisher) {
@@ -63,7 +66,10 @@ public class CatalogReleaseRecorder {
             item.set("dimensions", json.valueToTree(member.getDimensions()));
             item.set("assets", json.valueToTree(member.getDigitalAssets()));
         }
-        return history.append(family.getId(), family.getCategoryId(), first.schemaVersion(), market, channel,
+        var release = history.append(family.getId(), family.getCategoryId(), first.schemaVersion(), market, channel,
                 publisher.issuer(), publisher.subject(), payload);
+        facts.release(release, members.stream().map(member -> new CatalogRecoveryFacts.Member(
+                member.getId(), member.getSku(), member.getPublishedVersion())).toList());
+        return release;
     }
 }

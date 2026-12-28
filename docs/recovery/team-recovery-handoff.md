@@ -36,7 +36,7 @@ For example, let PIM decide whether a held SKU can expose product fields. The AI
 
 ## First work to coordinate
 
-The live tracker now records **37 DONE**, **0 READY**, **2 IN_PROGRESS**, **16 BLOCKED**, **7 NOT_STARTED**, **16 DEFERRED**. The inventory includes historical status rows and dated updates. Check the live tracker before starting a task.
+The live tracker now records **42 DONE**, **3 READY**, **0 IN_PROGRESS**, **10 BLOCKED**, **7 NOT_STARTED**, **16 DEFERRED**. The inventory includes historical status rows and dated updates. Check the live tracker before starting a task.
 
 | PIM lead | AI integration lead | Result you can review together |
 | --- | --- | --- |
@@ -160,15 +160,15 @@ Prove one supplier-to-release journey. The agent relies on the version, evidence
 | --- | --- | --- | --- |
 | [REC-TAX-001](tasks/m3.md#rec-tax-001) | Publish immutable category schemas and validate typed values | PIM · joint review | [DONE](remediation-tracker.md#rec-tax-001) · 27 Dec |
 | [REC-INT-001](tasks/m3.md#rec-int-001) | Stage raw supplier evidence and quarantine invalid records | PIM | [DONE](remediation-tracker.md#rec-int-001) · PIM lab |
-| [REC-INT-002](tasks/m3.md#rec-int-002) | Promote validated staged facts to a governed Catalog draft | PIM | [BLOCKED](remediation-tracker.md#rec-int-002) |
-| [REC-AI-001](tasks/m3.md#rec-ai-001) | Persist typed revision-bound proposals and evidence | PIM · joint review | [IN_PROGRESS](remediation-tracker.md#rec-ai-001) · PIM provenance and review projection verified |
-| [REC-AI-002](tasks/m3.md#rec-ai-002) | Enforce protected-field precedence and attributable review | PIM · joint review | [IN_PROGRESS](remediation-tracker.md#rec-ai-002) · Isolated field review and cross-command precedence verified |
-| [REC-AI-003](tasks/m3.md#rec-ai-003) | Make stale or repeated promotion conflict atomically | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-ai-003) |
+| [REC-INT-002](tasks/m3.md#rec-int-002) | Promote validated staged facts to a governed Catalog draft | PIM | [READY](remediation-tracker.md#rec-int-002) |
+| [REC-AI-001](tasks/m3.md#rec-ai-001) | Persist typed revision-bound proposals and evidence | PIM · joint review | [DONE](remediation-tracker.md#rec-ai-001) · Loopback provider verified |
+| [REC-AI-002](tasks/m3.md#rec-ai-002) | Enforce protected-field precedence and attributable review | PIM · joint review | [DONE](remediation-tracker.md#rec-ai-002) · PIM review verified |
+| [REC-AI-003](tasks/m3.md#rec-ai-003) | Make stale or repeated promotion conflict atomically | PIM · joint review | [DONE](remediation-tracker.md#rec-ai-003) · PIM draft promotion |
 | [REC-DOM-002](tasks/m3.md#rec-dom-002) | Persist immutable releases and exact family/SKU history | PIM · joint review | [DONE](remediation-tracker.md#rec-dom-002) · PIM lab · 28 Dec |
 | [REC-EVT-001](tasks/m3.md#rec-evt-001) | Specify public event facts, identity and ordering | PIM · joint review | [DONE](remediation-tracker.md#rec-evt-001) · 27 Dec |
-| [REC-EVT-002](tasks/m3.md#rec-evt-002) | Commit release, restriction and covered event rows atomically | PIM | [BLOCKED](remediation-tracker.md#rec-evt-002) |
+| [REC-EVT-002](tasks/m3.md#rec-evt-002) | Commit release, restriction and covered event rows atomically | PIM | [DONE](remediation-tracker.md#rec-evt-002) · Atomic persistence |
 | [REC-API-001](tasks/m3.md#rec-api-001) | Reconcile enabled HTTP contracts and domain error responses | PIM · joint review | [DONE](remediation-tracker.md#rec-api-001) · Packaged readiness accepted |
-| [REC-API-002](tasks/m3.md#rec-api-002) | Expose scoped product, proposal and historical release discovery | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-api-002) |
+| [REC-API-002](tasks/m3.md#rec-api-002) | Expose scoped product, proposal and historical release discovery | PIM · joint review | [READY](remediation-tracker.md#rec-api-002) |
 | [REC-TEST-002](tasks/m3.md#rec-test-002) | Prove supplier-to-release through the governed API | PIM · joint review | [NOT_STARTED](remediation-tracker.md#rec-test-002) |
 
 ### M4 — Delivery and recovery
@@ -177,9 +177,9 @@ Prove one approved subscriber with durable receipts, restriction handling, and r
 
 | Task | Work | Proposed lead | 14 Dec snapshot |
 | --- | --- | --- | --- |
-| [REC-EVT-003](tasks/m4.md#rec-evt-003) | Deliver outbox rows through one acknowledged recovery path | PIM | [BLOCKED](remediation-tracker.md#rec-evt-003) |
+| [REC-EVT-003](tasks/m4.md#rec-evt-003) | Deliver outbox rows through one acknowledged recovery path | PIM | [DONE](remediation-tracker.md#rec-evt-003) · Isolated Kafka relay |
 | [REC-EVT-004](tasks/m4.md#rec-evt-004) | Provision message routing and independent subscription identities | PIM | [DONE](remediation-tracker.md#rec-evt-004) · 27 Dec |
-| [REC-EVT-005](tasks/m4.md#rec-evt-005) | Commit consumer receipt and effect together | PIM | [BLOCKED](remediation-tracker.md#rec-evt-005) |
+| [REC-EVT-005](tasks/m4.md#rec-evt-005) | Commit consumer receipt and effect together | PIM | [READY](remediation-tracker.md#rec-evt-005) |
 | [REC-READ-001](tasks/m4.md#rec-read-001) | Persist one downstream projection or Bronze receipt with a cursor | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-read-001) |
 | [REC-READ-002](tasks/m4.md#rec-read-002) | Rebuild downstream state and reconcile from a watermark | PIM | [NOT_STARTED](remediation-tracker.md#rec-read-002) |
 | [REC-SAFE-001](tasks/m4.md#rec-safe-001) | Prevent stale or unknown downstream eligibility from becoming available | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-safe-001) |

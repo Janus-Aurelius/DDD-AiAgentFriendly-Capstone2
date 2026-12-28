@@ -117,7 +117,7 @@ public final class PimProposalCommands {
         var member = family.getVariants().stream().filter(sku -> sku.getId().equals(target.skuId()))
                 .findFirst().orElseThrow(PimProposalCommands::denied);
         if (family.getVersion() != target.familyVersion() || member.getPublishedVersion() != target.skuVersion()) {
-            throw new DomainException("Proposal base content changed");
+            throw new PostgresProposalSubmissions.ProposalConflict("Proposal base content changed");
         }
 
         var prospective = new HashMap<>(family.getAttributes());
@@ -131,7 +131,7 @@ public final class PimProposalCommands {
         return proposals.append(submission);
     }
 
-    private static CategorySchemas.Value typed(AttributeValue attribute) {
+    static CategorySchemas.Value typed(AttributeValue attribute) {
         var value = attribute.getValue();
         boolean supported = switch (attribute.getType()) {
             case STRING -> value instanceof String;
