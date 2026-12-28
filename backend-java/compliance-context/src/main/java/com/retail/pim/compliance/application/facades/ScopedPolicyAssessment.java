@@ -91,7 +91,7 @@ public class ScopedPolicyAssessment implements ScopedPolicyPort {
         var assessment = engine.assessScoped(target);
         UUID id = UUID.randomUUID();
         journal.record(id, target, assessment, release);
-        return new Decision(id, assessment.outcome());
+        return new Decision(id, assessment.outcome(), release == null ? null : release.schemaVersion());
     }
 
     private static Request normalize(Request request) {

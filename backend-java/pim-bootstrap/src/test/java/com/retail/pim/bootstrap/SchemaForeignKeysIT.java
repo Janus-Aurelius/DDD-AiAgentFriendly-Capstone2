@@ -17,6 +17,12 @@ class SchemaForeignKeysIT {
             database.applyScript("07-scoped-policy-assessment.sql");
             database.applyScript("08-category-schema-versions.sql");
             database.applyScript("09-release-eligibility-evidence.sql");
+            database.applyScript("10-catalog-release-history.sql");
+            database.applyScript("11-catalog-draft-edit-audit.sql");
+            database.applyScript("12-catalog-proposal-submissions.sql");
+            database.applyScript("13-catalog-proposal-review.sql");
+            database.applyScript("14-catalog-evidence-read-failure.sql");
+            database.applyScript("15-taxonomy-schema-admin-audit.sql");
             assertThat(foreignKeys(database)).isEmpty();
 
             database.execute("""

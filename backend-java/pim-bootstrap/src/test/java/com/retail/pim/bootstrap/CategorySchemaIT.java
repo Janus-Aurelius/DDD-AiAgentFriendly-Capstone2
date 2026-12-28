@@ -1,5 +1,9 @@
 package com.retail.pim.bootstrap;
 
+import com.retail.pim.bootstrap.security.PimJwtIdentity;
+import com.retail.pim.bootstrap.security.PimJwtIdentity.Actor;
+import com.retail.pim.bootstrap.security.PimJwtIdentity.ActorType;
+import com.retail.pim.bootstrap.security.PimSchemaAdministration;
 import com.retail.pim.catalog.domain.model.ProductFamily;
 import com.retail.pim.catalog.domain.repository.ProductRepository;
 import com.retail.pim.catalog.domain.valueobjects.AttributeValue;
@@ -12,6 +16,7 @@ import com.retail.pim.taxonomy.application.facades.CategorySchemas.Violation;
 import com.retail.pim.taxonomy.application.services.CategorySchemaService;
 import com.retail.pim.taxonomy.domain.model.CategoryNode;
 import com.retail.pim.taxonomy.domain.repository.CategoryRepository;
+import com.retail.pim.taxonomy.infrastructure.persistence.PostgresSchemaPublishAudit;
 import java.math.BigDecimal;
 import java.util.Map;
 import java.util.Set;
@@ -22,6 +27,11 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -30,6 +40,59 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class CategorySchemaIT {
+    @Test
+    void narrowlyGrantsSchemaPublicationAndRollsBackIfAttributionFails() throws Exception {
+        try (var database = PostgresTestDatabase.create()) {
+            database.installSchema();
+            database.applyScript("08-category-schema-versions.sql");
+            database.applyScript("15-taxonomy-schema-admin-audit.sql");
+            try (var app = database.startApplication()) {
+                var category = app.getBean(CategoryRepository.class)
+                        .save(CategoryNode.createRoot("SCHEMA-ADMIN", "Schema stewardship", "")).getId();
+                String issuer = "https://issuer.example.invalid";
+                var identity = new PimJwtIdentity(issuer, "pim", Map.of("human", ActorType.HUMAN, "machine", ActorType.MACHINE));
+                var actor = new Actor(issuer, "schema-steward", ActorType.HUMAN);
+                var grant = new PimSchemaAdministration.Grant(actor, category);
+                var schemas = app.getBean(CategorySchemaService.class);
+                var audit = app.getBean(PostgresSchemaPublishAudit.class);
+                var tx = new TransactionTemplate(app.getBean(PlatformTransactionManager.class));
+                var commands = new PimSchemaAdministration(identity, schemas, audit, tx, Map.of(grant, "schema-v1"));
+                var definitions = Map.of("material", new Definition(Type.TEXT, null, true, null, Set.of()));
+                var steward = schemaToken(identity, issuer, "human", actor.subject());
+                assertThatThrownBy(() -> commands.publish(steward, UUID.randomUUID(), 0, definitions))
+                        .isInstanceOf(AccessDeniedException.class);
+                assertThatThrownBy(() -> commands.publish(schemaToken(identity, issuer, "human", "policy-admin"), category, 0, definitions))
+                        .isInstanceOf(AccessDeniedException.class);
+                assertThatThrownBy(() -> commands.publish(schemaToken(identity, issuer, "machine", actor.subject()), category, 0, definitions))
+                        .isInstanceOf(AccessDeniedException.class);
+                var receipt = commands.publish(steward, category, 0, definitions);
+                assertThat(receipt.version()).isEqualTo(1);
+                var jdbc = app.getBean(JdbcTemplate.class);
+                assertThat(jdbc.queryForMap("""
+                        SELECT actor_issuer, actor_subject, category_id, grant_policy_version, expected_version, result_version
+                        FROM taxonomy.schema_publish_audit WHERE decision_id = ?
+                        """, receipt.decisionId())).containsEntry("actor_issuer", issuer)
+                        .containsEntry("actor_subject", actor.subject()).containsEntry("category_id", category)
+                        .containsEntry("grant_policy_version", "schema-v1").containsEntry("expected_version", 0L)
+                        .containsEntry("result_version", 1L);
+                assertThatThrownBy(() -> commands.publish(steward, category, 0, definitions))
+                        .isInstanceOf(DomainException.class).hasMessage("Category schema version conflict");
+                jdbc.execute("ALTER TABLE taxonomy.schema_publish_audit ADD CHECK (grant_policy_version <> 'fail-audit')");
+                var failure = new PimSchemaAdministration(identity, schemas, audit, tx, Map.of(grant, "fail-audit"));
+                assertThatThrownBy(() -> failure.publish(steward, category, 1, definitions))
+                        .isInstanceOf(DataIntegrityViolationException.class);
+                assertThat(schemas.current(category).orElseThrow().version()).isEqualTo(1);
+                assertThat(jdbc.queryForObject("SELECT count(*) FROM taxonomy.schema_publish_audit", Long.class)).isEqualTo(1L);
+            }
+        }
+    }
+
+    private static JwtAuthenticationToken schemaToken(PimJwtIdentity identity, String issuer, String client, String subject) {
+        var jwt = Jwt.withTokenValue("verified-schema-fixture").header("alg", "RS256")
+                .issuer(issuer).subject(subject).claim("azp", client).build();
+        return (JwtAuthenticationToken) identity.authenticationConverter().convert(jwt);
+    }
+
     @Test
     void preservesOldDefinitionsAndValidatesIndependentCategoriesAfterRestart() throws Exception {
         try (var database = PostgresTestDatabase.create()) {

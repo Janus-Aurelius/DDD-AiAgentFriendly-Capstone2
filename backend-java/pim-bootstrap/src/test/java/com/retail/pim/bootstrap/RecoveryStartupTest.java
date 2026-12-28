@@ -49,6 +49,10 @@ class RecoveryStartupTest {
                 .isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(http.postForEntity("/api/v1/compliance/recalls", "{}", String.class).getStatusCode())
                 .isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(http.getForEntity("/api/v1/governance/rules", String.class).getStatusCode())
+                .isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(http.postForEntity("/api/v1/governance/rules", "{}", String.class).getStatusCode())
+                .isEqualTo(HttpStatus.NOT_FOUND);
     }
 
     @Test

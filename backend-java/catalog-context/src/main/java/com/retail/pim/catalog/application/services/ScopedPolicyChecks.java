@@ -11,6 +11,8 @@ import com.retail.pim.catalog.domain.repository.ProductRepository;
 import com.retail.pim.shared.exceptions.DomainException;
 import com.retail.pim.catalog.domain.repository.VariantRevisionRepository;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -65,11 +67,12 @@ public class ScopedPolicyChecks {
                 .orElseGet(ScopedPolicyChecks::unavailable);
     }
 
-    public void requireReleaseCandidates(ProductFamily family, String market, String channel) {
+    public Map<UUID, Decision> requireReleaseCandidates(ProductFamily family, String market, String channel) {
         var candidates = family.getVariants().stream().filter(Variant::isPublishable).toList();
         if (policy.isEmpty() || candidates.isEmpty()) {
             throw new DomainException("Release policy assessment is unavailable");
         }
+        var decisions = new LinkedHashMap<UUID, Decision>();
         for (Variant candidate : candidates) {
             var facts = new HashMap<>(family.getAttributes());
             facts.putAll(candidate.getAttributes());
@@ -78,7 +81,9 @@ public class ScopedPolicyChecks {
             if (decision.outcome() != Outcome.PASS) {
                 throw new DomainException("Release policy assessment did not pass");
             }
+            decisions.put(candidate.getId(), decision);
         }
+        return decisions;
     }
 
     private static Decision unavailable() {

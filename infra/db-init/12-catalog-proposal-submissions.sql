@@ -1,0 +1,20 @@
+CREATE TABLE IF NOT EXISTS catalog.proposal_submission (
+    id UUID PRIMARY KEY,
+    actor_issuer TEXT NOT NULL,
+    actor_subject TEXT NOT NULL,
+    actor_type TEXT NOT NULL CHECK (actor_type IN ('HUMAN', 'MACHINE')),
+    submission_key UUID NOT NULL,
+    family_id UUID NOT NULL,
+    sku_id UUID NOT NULL,
+    category_id UUID NOT NULL,
+    family_version BIGINT NOT NULL CHECK (family_version >= 0),
+    sku_version BIGINT NOT NULL CHECK (sku_version > 0),
+    schema_version BIGINT NOT NULL CHECK (schema_version > 0),
+    evidence_id UUID NOT NULL,
+    source TEXT NOT NULL,
+    run_id UUID NOT NULL,
+    field_diff JSONB NOT NULL CHECK (jsonb_typeof(field_diff) = 'object' AND field_diff <> '{}'::jsonb),
+    status TEXT NOT NULL DEFAULT 'PENDING_REVIEW' CHECK (status = 'PENDING_REVIEW'),
+    submitted_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+    UNIQUE (actor_issuer, actor_subject, actor_type, submission_key)
+);

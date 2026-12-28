@@ -5,11 +5,14 @@ import com.retail.pim.bootstrap.security.PimJwtIdentity.ActorType;
 import com.retail.pim.catalog.application.commands.CreateDraftProductCommand;
 import com.retail.pim.catalog.application.services.AuditedDraftCreation;
 import com.retail.pim.catalog.application.services.AuditedDraftCreation.Decision;
+import com.retail.pim.catalog.application.services.AuditedDraftCreation.EditDecision;
 import com.retail.pim.catalog.domain.valueobjects.AttributeValue;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import com.retail.pim.catalog.application.services.ProductLifecycleService.DraftTargetUnavailable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.access.AccessDeniedException;
@@ -28,18 +31,34 @@ public final class PimDraftCommands {
         }
     }
 
+    public record EditGrant(Actor actor, UUID familyId, UUID categoryId, Set<String> draftAttributes) {
+        public EditGrant {
+            Assert.notNull(actor, "Edit grant requires an actor");
+            Assert.notNull(familyId, "Edit grant requires a family");
+            Assert.notNull(categoryId, "Edit grant requires a category");
+            draftAttributes = Set.copyOf(draftAttributes);
+        }
+    }
+
     private final PimJwtIdentity identity;
     private final AuditedDraftCreation drafts;
     private final String policyVersion;
     private final List<Grant> grants;
+    private final List<EditGrant> edits;
 
     public PimDraftCommands(PimJwtIdentity identity, AuditedDraftCreation drafts,
                             String policyVersion, List<Grant> grants) {
+        this(identity, drafts, policyVersion, grants, List.of());
+    }
+
+    public PimDraftCommands(PimJwtIdentity identity, AuditedDraftCreation drafts, String policyVersion,
+                            List<Grant> grants, List<EditGrant> edits) {
         Assert.hasText(policyVersion, "Draft grant policy version is required");
         this.identity = identity;
         this.drafts = drafts;
         this.policyVersion = policyVersion;
         this.grants = List.copyOf(grants);
+        this.edits = List.copyOf(edits);
     }
 
     public Decision create(JwtAuthenticationToken authentication, CreateDraftProductCommand requested) {
@@ -60,6 +79,33 @@ public final class PimDraftCommands {
         var command = new CreateDraftProductCommand(requested.code(), requested.name(), requested.description(),
                 requested.categoryId(), attributes, null);
         return drafts.create(command, actor.issuer(), actor.subject(), policyVersion);
+    }
+
+    public EditDecision edit(JwtAuthenticationToken authentication, UUID familyId, long expectedVersion,
+                             Map<String, AttributeValue> requested) {
+        if (authentication == null || !authentication.isAuthenticated() || familyId == null) {
+            throw denied();
+        }
+        var actor = identity.actor(authentication.getToken());
+        if (actor.type() != ActorType.HUMAN || !actor.issuer().equals(authentication.getToken().getClaimAsString("iss"))) {
+            throw denied();
+        }
+        var fields = requested == null ? Map.<String, AttributeValue>of() : Map.copyOf(requested);
+        if (fields.isEmpty() || fields.keySet().stream().anyMatch(key -> key.isBlank() || !key.equals(key.strip()))) {
+            throw denied();
+        }
+        var categories = edits.stream()
+                .filter(grant -> grant.familyId().equals(familyId) && grant.actor().equals(actor)
+                        && grant.draftAttributes().containsAll(fields.keySet()))
+                .map(EditGrant::categoryId).collect(Collectors.toUnmodifiableSet());
+        if (categories.isEmpty()) {
+            throw denied();
+        }
+        try {
+            return drafts.edit(familyId, categories, expectedVersion, fields, actor.issuer(), actor.subject(), policyVersion);
+        } catch (DraftTargetUnavailable rejected) {
+            throw denied();
+        }
     }
 
     private AccessDeniedException denied() {

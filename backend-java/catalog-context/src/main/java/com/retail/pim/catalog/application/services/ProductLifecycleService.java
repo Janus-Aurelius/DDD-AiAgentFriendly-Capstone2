@@ -1,6 +1,8 @@
 package com.retail.pim.catalog.application.services;
 
 import com.retail.pim.catalog.application.commands.CreateDraftProductCommand;
+import com.retail.pim.catalog.application.facades.CatalogReleaseHistory;
+import com.retail.pim.catalog.application.services.CatalogReleaseRecorder.Publisher;
 import com.retail.pim.catalog.application.commands.PublishProductCommand;
 import com.retail.pim.catalog.application.ports.ReleaseRestrictionGuard;
 import com.retail.pim.catalog.application.compliance.UomPrerequisiteValidator;
@@ -29,6 +31,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.Set;
+import org.springframework.dao.OptimisticLockingFailureException;
 
 /**
  * Application Orchestration Service: Manages ProductFamily lifecycle transitions.
@@ -67,6 +71,13 @@ public class ProductLifecycleService {
         this.compliancePolicy = compliancePolicy;
         this.uomPrerequisites = uomPrerequisites;
         this.activationEvidence = activationEvidence;
+    }
+
+    private CatalogReleaseRecorder releaseRecorder;
+
+    @Autowired
+    void configureReleaseRecorder(CatalogReleaseRecorder recorder) {
+        releaseRecorder = recorder;
     }
 
     private Optional<ScopedPolicyChecks> scopedPolicy = Optional.empty();
@@ -135,6 +146,30 @@ public class ProductLifecycleService {
         return saved;
     }
 
+    ProductFamily editAuthorizedDraft(UUID familyId, Set<UUID> categories, long expectedVersion,
+                                      Map<String, AttributeValue> fields) {
+        ProductFamily draft = productRepository.findById(familyId)
+                .filter(product -> categories.contains(product.getCategoryId()))
+                .orElseThrow(() -> new DraftTargetUnavailable());
+        if (draft.getVersion() != expectedVersion) {
+            throw new OptimisticLockingFailureException("Draft version changed");
+        }
+        if (draft.getStatus() != ProductLifecycleState.DRAFT) {
+            throw new DomainException("Only a working draft may be edited");
+        }
+        fields.forEach(draft::setAttribute);
+        ProductFamily saved = productRepository.save(draft);
+        dispatchDomainEvents(draft);
+        return saved;
+    }
+
+    /** Generic outcome for missing or out-of-scope draft targets. */
+    public static final class DraftTargetUnavailable extends DomainException {
+        public DraftTargetUnavailable() {
+            super("Draft target is unavailable");
+        }
+    }
+
     /**
      * Use Case: Transitions aggregate from ENRICHED -> APPROVED.
      * Evaluates decoupled regulatory compliance policy and updates variant availability.
@@ -155,6 +190,21 @@ public class ProductLifecycleService {
      * Enforces primary image on publishable SKUs and writes ProductPublished domain event to Outbox table.
      */
     public ProductFamily publishProduct(PublishProductCommand command) {
+        return publish(command, null).family();
+    }
+
+    /** For internal use by an assembly that authorized the publisher for this scope. */
+    public CatalogReleaseHistory.Release publishReviewed(UUID familyId, String market, String channel, Publisher publisher) {
+        java.util.Objects.requireNonNull(publisher);
+        if (scopedPolicy.isEmpty() || restrictionGuard.isEmpty() || releaseRecorder == null) {
+            throw new DomainException("Guarded release history is unavailable");
+        }
+        return publish(new PublishProductCommand(familyId, market, channel, publisher.subject()), publisher).release();
+    }
+
+    private record Publication(ProductFamily family, CatalogReleaseHistory.Release release) {}
+
+    private Publication publish(PublishProductCommand command, Publisher publisher) {
         restrictionGuard.ifPresent(guard -> {
             if (scopedPolicy.isPresent()) {
                 guard.requireReleaseWithFreshAssessment(command.productId(), command.targetLocale(), command.targetChannel());
@@ -182,14 +232,16 @@ public class ProductLifecycleService {
         }
 
         activateReviewedSkus(product, command);
-        scopedPolicy.ifPresent(checks ->
-                checks.requireReleaseCandidates(product, command.targetLocale(), command.targetChannel()));
+        var evidence = scopedPolicy.map(checks ->
+                checks.requireReleaseCandidates(product, command.targetLocale(), command.targetChannel())).orElseGet(Map::of);
         product.publish();
 
         ProductFamily saved = productRepository.save(product);
+        var release = publisher == null ? null : releaseRecorder.record(product, evidence,
+                command.targetLocale(), command.targetChannel(), publisher);
         dispatchDomainEvents(product);
 
-        return saved;
+        return new Publication(saved, release);
     }
 
     private void activateReviewedSkus(ProductFamily product, PublishProductCommand command) {

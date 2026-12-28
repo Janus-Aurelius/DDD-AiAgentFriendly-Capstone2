@@ -157,7 +157,7 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | Area | Consequence and next action |
 | --- | --- |
 | PIM authority | Approved per-command grants bind actors to the actual resource, fields and scope. Distinct submitter and reviewer identities require separate synthetic fixture accounts. Paths lacking exact hold, reviewed revision or policy bindings stay gated. [Decision brief](../tasks/m2.md#rec-sec-004) |
-| Audit and operations | The manual draft journal shares the write transaction. PostgreSQL verified stored attribution and rollback when the audit insert fails. This first slice logs denials with a sanitized reason. Evidence-linked and durable failed-attempt records are open. |
+| Audit and operations | The manual draft journal shares the write transaction. PostgreSQL verified stored attribution and rollback when the audit insert fails. This first slice logs denials with a sanitized reason. Draft edits also require an exact working version and roll back with their audit. Publisher grants bind family, market and channel. Isolated review decisions now retain the reviewer and grant policy version alongside the original evidence-bound proposal. Duplicate decisions conflict. Evidence reads filter protected fields and separately journal denied or unavailable attempts. Schema publication requires a versioned category grant and atomic Taxonomy audit. Other command failure coverage remains open. Legacy policy mutation and recall remain isolated. |
 | AI and consumer | Proposal submission conveys no review, publish or clearance power. Existing fixture-only access stays gated. Shared error and evidence visibility contracts require AI integration review before adoption. |
 
 ### REC-ARCH-002
@@ -192,7 +192,7 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 
 | Area | Consequence and next action |
 | --- | --- |
-| PIM | Guarded release holds shared Taxonomy locks through commit. Policy writes can wait for an in-flight release. Historical reports require exact subject, version and scope. Previously cleared targets stay gated pending immutable schema and hold evidence. [Implementation record](../tasks/m2.md#rec-pol-002) |
+| PIM | Guarded release holds shared Taxonomy locks through commit. Policy writes can wait for an in-flight release. Historical reports require exact subject, version and scope. Previously cleared targets require fresh schema, policy and hold checks before release. [Implementation record](../tasks/m2.md#rec-pol-002) |
 | Agent and downstream | No payload or permission change. Consumers must continue to treat absent or stale eligibility as unavailable. |
 
 ### REC-TAX-002
@@ -208,6 +208,22 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | --- | --- |
 | PIM | New schema publications append one version and retain older definitions. Revalidate against the new exact schema before using stored values in a current decision. REC-POL-002 and REC-DOM-002 can use the versioned owner port. [Implementation record](../tasks/m3.md#rec-tax-001) |
 | AI integration | Future proposals must identify category and schema version, and preserve typed values, units and stable validation outcomes. No transport, live data visibility or write permission was added. Review the external mapping during the applicable integration task. |
+
+## REC-DOM-002
+
+| Area | Consequence and action |
+| --- | --- |
+| PIM | Release versions are family-wide. Scoped histories can skip version numbers as releases are recorded in other scopes. Keep current eligibility independent of history. Release manifests bind exact SKU versions to persisted policy decisions and the validated category schema. Use those recorded references in downstream delivery and discovery. |
+| Legacy | Retain old snapshots. Treat missing release history as unknown until provenance is established. |
+| AI integration | Review identity, version addressing, scope visibility and missing-release errors when agent contracts are defined. Internal history conveys no permission or availability. Keep live agent access gated. [Implementation record](../tasks/m3.md#rec-dom-002) |
+
+## REC-AI-001
+
+| Area | Consequence and action |
+| --- | --- |
+| PIM | Submissions are pending proposals bound to actor, evidence, exact target and versions. A successful receipt acknowledges storage. Review must resolve the stored submitter and recheck target versions before any decision or promotion. |
+| Replay | Exact replay returns the original receipt, including after a schema update. Changed content or provenance under an existing actor/key conflicts. Use a new key for a revised submission. |
+| AI integration | No new tool, HTTP response or permission. The future consumer contract must settle evidence visibility, version fields and how to present a stored pending receipt or conflict. [Implementation record](../tasks/m3.md#rec-ai-001) |
 
 ## Task index
 
@@ -253,7 +269,7 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | [REC-HOLD-001](../tasks/m2.md#rec-hold-001) | Persist hold reasons through placement and restoration | [PostgreSQL hold repair verified](#rec-hold-001) |
 | [REC-HOLD-002](../tasks/m2.md#rec-hold-002) | Identify scoped holds and authorize exact clearance | [Scoped hold and clearance verified](#rec-hold-002) |
 | [REC-POL-001](../tasks/m2.md#rec-pol-001) | Evaluate one authoritative scoped policy for revisions and release | [Guarded policy commands verified](#rec-pol-001) |
-| [REC-POL-002](../tasks/m2.md#rec-pol-002) | Invalidate stale clearance and recheck holds at release | [Policy recheck verified, schema binding open](#rec-pol-002) |
+| [REC-POL-002](../tasks/m2.md#rec-pol-002) | Invalidate stale clearance and recheck holds at release | [Schema and hold freshness verified](#rec-pol-002) |
 | [REC-TAX-002](../tasks/m2.md#rec-tax-002) | Maintain or deliberately restrict category hierarchy mutations | [Hierarchy repair verified](#rec-tax-002) |
 | [REC-FIN-001](../tasks/m2.md#rec-fin-001) | Align active product-owned logistics and commercial attributes | [Ownership repair verified](#rec-fin-001) |
 
@@ -264,10 +280,10 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | [REC-TAX-001](../tasks/m3.md#rec-tax-001) | Publish immutable category schemas and validate typed values | [Verified internal schema versions](#rec-tax-001) |
 | [REC-INT-001](../tasks/m3.md#rec-int-001) | Stage raw supplier evidence and quarantine invalid records | Pending assessment |
 | [REC-INT-002](../tasks/m3.md#rec-int-002) | Promote validated staged facts to a governed Catalog draft | Pending assessment |
-| [REC-AI-001](../tasks/m3.md#rec-ai-001) | Persist typed revision-bound proposals and evidence | Pending assessment |
+| [REC-AI-001](../tasks/m3.md#rec-ai-001) | Persist typed revision-bound proposals and evidence | [Isolated submission verified](#rec-ai-001) |
 | [REC-AI-002](../tasks/m3.md#rec-ai-002) | Enforce protected-field precedence and attributable review | Pending assessment |
 | [REC-AI-003](../tasks/m3.md#rec-ai-003) | Make stale or repeated promotion conflict atomically | Pending assessment |
-| [REC-DOM-002](../tasks/m3.md#rec-dom-002) | Persist immutable releases and exact family/SKU history | Pending assessment |
+| [REC-DOM-002](../tasks/m3.md#rec-dom-002) | Persist immutable releases and exact family/SKU history | [PIM lab verified](#rec-dom-002) |
 | [REC-EVT-001](../tasks/m3.md#rec-evt-001) | Specify public event facts, identity and ordering | [Approved v1 contract](#rec-evt-001) |
 | [REC-EVT-002](../tasks/m3.md#rec-evt-002) | Commit release, restriction and covered event rows atomically | Pending assessment |
 | [REC-API-001](../tasks/m3.md#rec-api-001) | Reconcile enabled HTTP contracts and domain error responses | Pending assessment |

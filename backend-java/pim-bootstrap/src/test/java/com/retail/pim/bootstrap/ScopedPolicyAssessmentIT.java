@@ -2,6 +2,14 @@ package com.retail.pim.bootstrap;
 
 import com.retail.pim.catalog.application.ports.ScopedPolicyPort.Outcome;
 import com.retail.pim.catalog.application.commands.CreateDraftProductCommand;
+import com.retail.pim.catalog.application.facades.CatalogReleaseHistory;
+import com.retail.pim.catalog.application.services.CatalogReleaseRecorder.Publisher;
+import com.retail.pim.bootstrap.security.PimJwtIdentity;
+import com.retail.pim.bootstrap.security.PimReleaseCommands;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.authority.AuthorityUtils;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import com.retail.pim.catalog.application.commands.PublishProductCommand;
 import com.retail.pim.catalog.application.services.ProductLifecycleService;
 import com.retail.pim.catalog.application.services.VariantRevisionService;
@@ -116,6 +124,10 @@ class ScopedPolicyAssessmentIT {
             database.applyScript("08-category-schema-versions.sql");
             database.applyScript("07-scoped-policy-assessment.sql");
             database.applyScript("09-release-eligibility-evidence.sql");
+            database.applyScript("10-catalog-release-history.sql");
+            UUID familyId;
+            CatalogReleaseHistory.Release first;
+            CatalogReleaseHistory.Release second;
             try (var app = database.startApplication(context -> TestPropertyValues.of(
                     "pim.recovery.scoped-policy=true", "pim.recovery.scoped-holds=true").applyTo(context))) {
                 var rules = app.getBean(ComplianceRuleRepository.class);
@@ -129,7 +141,7 @@ class ScopedPolicyAssessmentIT {
                 var catalog = app.getBean(ProductLifecycleService.class);
                 var revisions = app.getBean(VariantRevisionService.class);
                 var facts = Map.of("approved", AttributeValue.ofBoolean(true));
-                var familyId = catalog.createDraftProduct(new CreateDraftProductCommand(
+                familyId = catalog.createDraftProduct(new CreateDraftProductCommand(
                         "POLICY-COMMAND", "Fixture family", null, category, facts, null)).getId();
                 var skuId = UUID.randomUUID();
                 catalog.addVariant(familyId, new Variant(skuId, "POLICY-READY", "Ready SKU", BigDecimal.ONE, "USD",
@@ -189,11 +201,34 @@ class ScopedPolicyAssessmentIT {
 
                 var transaction = new TransactionTemplate(app.getBean(PlatformTransactionManager.class));
                 var executor = Executors.newFixedThreadPool(2);
+                String issuer = "https://fixture.example.invalid";
+                var publisher = new Publisher(issuer, "publisher");
+                var identity = new PimJwtIdentity(issuer, "pim", Map.of(
+                        "publisher-ui", PimJwtIdentity.ActorType.HUMAN, "agent", PimJwtIdentity.ActorType.MACHINE));
+                var commands = new PimReleaseCommands(identity, catalog,
+                        Set.of(new PimReleaseCommands.Grant(publisher, familyId, "VN", "ONLINE")));
+                var token = publisherToken(issuer, "publisher-ui");
+                assertThatThrownBy(() -> commands.publish(publisherToken(issuer, "agent"), familyId, "VN", "ONLINE"))
+                        .isInstanceOf(AccessDeniedException.class);
+                assertThatThrownBy(() -> commands.publish(token, familyId, "VN", "STORE"))
+                        .isInstanceOf(AccessDeniedException.class);
+                assertThatThrownBy(() -> commands.publish(token, UUID.randomUUID(), "VN", "ONLINE"))
+                        .isInstanceOf(AccessDeniedException.class);
+                var releases = app.getBean(CatalogReleaseHistory.class);
+                assertThat(releases.find(familyId, 1)).isEmpty();
+                transaction.executeWithoutResult(status -> {
+                    commands.publish(token, familyId, "VN", "ONLINE");
+                    assertThat(releases.find(familyId, 1)).isPresent();
+                    status.setRollbackOnly();
+                });
+                assertThat(releases.find(familyId, 1)).isEmpty();
+                assertThat(catalog.getProductById(familyId).getPublishedSnapshot()).isNull();
                 var releaseSnapshot = new java.util.concurrent.atomic.AtomicReference<Map<String, Object>>();
                 try {
                     var started = new CountDownLatch(2);
                     var update = transaction.execute(status -> {
-                        releaseSnapshot.set(catalog.publishProduct(publish).getPublishedSnapshot());
+                        commands.publish(token, familyId, "VN", "ONLINE");
+                        releaseSnapshot.set(catalog.getProductById(familyId).getPublishedSnapshot());
                         var competing = executor.submit(() -> {
                             started.countDown();
                             return rules.save(rule("REQUIRED", RuleSeverity.BLOCKING, "false"));
@@ -240,8 +275,53 @@ class ScopedPolicyAssessmentIT {
                     rules.save(rule("SCAN-" + index, RuleSeverity.INFO, jsonRule));
                 }
                 measurePolicyScan(checks, familyId, 101);
+
+                first = releases.current(familyId, "VN", "ONLINE").orElseThrow();
+                assertThat(first.version()).isEqualTo(1);
+                assertThat(first.schemaVersion()).isEqualTo(3);
+                assertThat(first.publisherIssuer()).isEqualTo(issuer);
+                assertThat(first.publisherSubject()).isEqualTo("publisher");
+                var members = first.payload().path("members");
+                assertThat(members.size()).isEqualTo(1);
+                assertThat(members.get(0).path("id").asText()).isEqualTo(skuId.toString());
+                assertThat(members.get(0).path("revision").longValue())
+                        .isEqualTo(published.getVariantBySku("POLICY-READY").getPublishedVersion());
+                assertThat(members.get(0).path("attributes").path("approved").path("value").booleanValue()).isTrue();
+                UUID decisionId = UUID.fromString(members.get(0).path("decisionId").asText());
+                assertThat(jdbc.queryForObject("SELECT schema_version FROM compliance.scoped_policy_assessment WHERE id = ?",
+                        Long.class, decisionId)).isEqualTo(first.schemaVersion());
+
+                catalog.startDraftRevision(familyId);
+                var addedSku = UUID.randomUUID();
+                catalog.addVariant(familyId, new Variant(addedSku, "POLICY-NEW", "New SKU", BigDecimal.TEN, "USD",
+                        new Dimensions(BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, "cm"),
+                        facts, List.of(DigitalAsset.primaryImage("https://example.invalid/next.png")), true));
+                catalog.enrichProduct(familyId, Map.of("en", "Next release description"), facts);
+                assertThat(releases.current(familyId, "VN", "ONLINE")).contains(first);
+                catalog.approveProduct(familyId);
+                schemas.publish(category, 4, allowed);
+                second = commands.publish(token, familyId, "VN", "ONLINE");
+                assertThat(second.version()).isEqualTo(2);
+                assertThat(second.schemaVersion()).isEqualTo(5);
+                assertThat(second.payload().path("members")).extracting(item -> item.path("id").asText())
+                        .containsExactlyInAnyOrder(skuId.toString(), addedSku.toString());
+                assertThat(second.payload().path("localizedDescriptions").path("en").asText())
+                        .isEqualTo("Next release description");
+                assertThat(releases.find(familyId, 1)).contains(first);
+            }
+            try (var app = database.startApplication()) {
+                var releases = app.getBean(CatalogReleaseHistory.class);
+                assertThat(releases.find(familyId, 1)).contains(first);
+                assertThat(releases.current(familyId, "VN", "ONLINE")).contains(second);
+                assertThat(releases.find(familyId, 3)).isEmpty();
             }
         }
+    }
+
+    private static JwtAuthenticationToken publisherToken(String issuer, String client) {
+        var jwt = Jwt.withTokenValue("verified-fixture").header("alg", "RS256")
+                .claim("iss", issuer).subject("publisher").claim("azp", client).build();
+        return new JwtAuthenticationToken(jwt, AuthorityUtils.NO_AUTHORITIES);
     }
 
     private static void measurePolicyScan(ScopedPolicyChecks checks, UUID familyId, int ruleCount) {

@@ -2,6 +2,7 @@ package com.retail.pim.bootstrap;
 
 import com.retail.pim.catalog.application.commands.CreateDraftProductCommand;
 import com.retail.pim.catalog.application.facades.CatalogProductFacts;
+import com.retail.pim.catalog.application.facades.CatalogReleaseHistory;
 import com.retail.pim.catalog.application.commands.PublishProductCommand;
 import com.retail.pim.catalog.application.services.ProductLifecycleService;
 import com.retail.pim.catalog.domain.enums.FamilyLifecycleState;
@@ -77,12 +78,14 @@ class CatalogRestorationIT {
                 assertThat(outboxCount(jdbc, id)).isEqualTo(outboxRows);
             }
 
+            database.applyScript("10-catalog-release-history.sql");
             try (var restarted = database.startApplication()) {
                 var repository = restarted.getBean(ProductRepository.class);
                 var jdbc = restarted.getBean(JdbcTemplate.class);
                 var reloaded = repository.findBySku("READY-SKU").orElseThrow();
                 assertThat(reloaded).usingRecursiveComparison().isEqualTo(published);
                 assertThat(reloaded.getDomainEvents()).isEmpty();
+                assertThat(restarted.getBean(CatalogReleaseHistory.class).find(published.getId(), 1)).isEmpty();
                 assertThat(outboxCount(jdbc, published.getId())).isEqualTo(outboxRows);
             }
         }

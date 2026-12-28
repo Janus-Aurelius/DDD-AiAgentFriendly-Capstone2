@@ -15,7 +15,11 @@ public interface ScopedPolicyPort {
         }
     }
 
-    record Decision(UUID id, Outcome outcome) {}
+    record Decision(UUID id, Outcome outcome, Long schemaVersion) {
+        public Decision(UUID id, Outcome outcome) {
+            this(id, outcome, null);
+        }
+    }
 
     Decision assess(Request request);
 
