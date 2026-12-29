@@ -1,0 +1,7 @@
+{
+  "name": "pim-semantic-lab",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test semantic.test.mjs" },
+  "dependencies": { "graphql": "16.12.0", "ajv": "8.17.1" }
+}

@@ -1,0 +1,110 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { laboratory, principal as analytical } from '../agent-lab/fixture.mjs';
+import { discoverSemantics, describeSemantics, executeQuery, invokeCapability, publication, publish } from './semantic.mjs';
+import { scopedPlannerState } from './task-state.mjs';
+
+const scopeId = 'vn-online-sku1';
+const pin = { ...publication, scopeId };
+const principal = { scopes: [scopeId], permissions: [...analytical.permissions, 'pim:read', 'pim:schema', 'pim:propose'] };
+const targetAt = '2026-12-30T00:00:00Z';
+const forecastVersion = 'gold-fixture-v1';
+const productQuery = `query Product($scope: ID!) {
+  product(scopeId: $scope) {
+    skuId revision category { version attributes { key required unit } }
+    forecast(version: "gold-fixture-v1") { units version }
+    eligibility { state }
+    metric(input:{metricId:"analytics:expectedDemand", forecastVersion:"gold-fixture-v1", dimension:SKU,
+      aggregation:POINT, targetAt:"2026-12-30T00:00:00Z"}) { units evidenceId }
+  }
+}`;
+
+function providers() {
+    const { state, call } = laboratory();
+    const submitted = [];
+    const adapter = {
+        product: () => ({ skuId: 'sku1', revision: 'r2', categoryId: 'bottle', schemaVersion: 's3' }),
+        category: (actor, scope, category, version) => ({ id: category, version,
+            attributes: [{ key: 'volume', type: 'DECIMAL', required: true, unit: 'mL' }] }),
+        forecast: async (actor, scope, version) => {
+            const result = await call('getForecast', { forecastVersion: version }, actor);
+            return result.code === 'OK' ? { ...result.value, targetAt } : null;
+        },
+        eligibility: async (actor) => (await call('checkCurrentEligibility', {}, actor)).value,
+        evaluateScenario: (actor, scope, input) => call('evaluateScenario', input, actor),
+        submitProposal: (actor, scope, input) => {
+            if (!actor.permissions.includes('pim:propose') || !actor.scopes.includes(scope)) return { code: 'DENIED' };
+            if (input?.revision !== 'r2' || input.schemaVersion !== 's3') return { code: 'STALE' };
+            if (!input.evidenceId || input.diff?.volume <= 0 || typeof input.diff?.volume !== 'number') {
+                return { code: 'INVALID_INPUT' };
+            }
+            submitted.push(input);
+            return { code: 'OK', state: 'PENDING_REVIEW' };
+        }
+    };
+    return { adapter, state, submitted };
+}
+
+test('publishes referenced bindings and denies drift or unauthorized discovery', () => {
+    const source = JSON.parse(readFileSync(new URL('./catalog.v1.json', import.meta.url)));
+    assert.equal(publish(source), publication.digest);
+    source.records.at(-1).coordinate = 'Product.unknown';
+    assert.throws(() => publish(source), /Binding drift/);
+    source.records.at(-1).target = 'analytics:absent';
+    assert.throws(() => publish(source), /Unresolved semantic reference/);
+    const limited = { ...principal, permissions: ['pim:read'] };
+    assert.deepEqual(discoverSemantics(pin, limited).records.map(r => r.id), ['pim:sku', 'binding:product']);
+    const product = describeSemantics({ ...pin, refs: [{ id: 'pim:sku', version: 1 }] }, limited);
+    assert.deepEqual(product.records[0].relationships, []);
+    assert.equal(describeSemantics({ ...pin, refs: [{ id: 'pim:category', version: 1 }] }, limited).code, 'UNKNOWN');
+    assert.equal(discoverSemantics({ ...pin, digest: 'old' }, principal).code, 'STALE');
+});
+
+test('composes operational context, forecast, metric and eligibility in one validated query', async () => {
+    const { adapter } = providers();
+    const query = { ...pin, document: productQuery, variables: { scope: scopeId } };
+    const result = await executeQuery(query, principal, adapter);
+    assert.equal(result.code, 'OK');
+    assert.equal(result.data.product.category.attributes[0].unit, 'mL');
+    assert.equal(result.data.product.forecast.units, result.data.product.metric.units);
+    assert.equal(result.data.product.eligibility.state, 'ELIGIBLE');
+    const wrongTime = await executeQuery({ ...query, document: productQuery.replace(targetAt, 'wrong') }, principal, adapter);
+    assert.equal(wrongTime.errors[0].code, 'INCOMPATIBLE_PERIOD');
+    const incompatible = await executeQuery({ ...query, document: productQuery.replace('aggregation:POINT', 'aggregation:SUM') }, principal, adapter);
+    assert.equal(incompatible.code, 'INVALID_QUERY');
+    const scoped = await executeQuery({ ...query, variables: { scope: 'wrong' } }, principal, adapter);
+    assert.equal(scoped.errors[0].code, 'DENIED');
+    const denied = await executeQuery(query, { ...principal, permissions: ['pim:read'] }, adapter);
+    assert.equal(denied.data.product.forecast, null);
+    assert.equal(denied.errors.every(e => e.code === 'DENIED'), true);
+    const aliases = Array.from({ length: 45 }, (_, i) => `a${i}:skuId`).join(' ');
+    assert.equal((await executeQuery({ ...pin, document: `{ product(scopeId:"${scopeId}") { ${aliases} } }` }, principal, adapter)).code, 'INVALID_QUERY');
+});
+
+test('submits a draft after refresh and withholds scenarios after authority changes', async () => {
+    const { adapter, state, submitted } = providers();
+    const proposal = { ...pin, id: 'pim:propose', version: 1,
+        input: { revision: 'r1', schemaVersion: 's3', evidenceId: 'e1', diff: { volume: 0 } } };
+    assert.equal((await invokeCapability(proposal, principal, adapter)).code, 'STALE');
+    proposal.input.revision = 'r2';
+    assert.equal((await invokeCapability(proposal, principal, adapter)).code, 'INVALID_INPUT');
+    proposal.input.diff.volume = 500;
+    assert.equal((await invokeCapability(proposal, principal, adapter)).state, 'PENDING_REVIEW');
+    assert.equal(submitted.length, 1);
+    const scenario = { ...pin, id: 'analytics:scenario', version: 1,
+        input: { forecastVersion, budgetsMinor: [0, 2000, 1000] } };
+    assert.equal((await invokeCapability(scenario, principal, adapter)).code, 'OK');
+    state.eligibility = 'WITHHELD';
+    assert.equal((await invokeCapability(scenario, principal, adapter)).code, 'WITHHELD');
+    assert.equal((await executeQuery({ ...pin, document: productQuery, variables: { scope: scopeId } }, principal, adapter))
+        .data.product.forecast.version, forecastVersion);
+});
+
+test('bounds semantic state across turns and strips unselected thread history', () => {
+    const state = scopedPlannerState({ objective: 'Check launch', scopeId, ...publication,
+        refs: [{ id: 'pim:sku', version: 1 }], verifiedIds: ['sku1'], receipts: [],
+        outcome: 'REFRESH', threadHistory: 'unrelated content' });
+    assert.equal('threadHistory' in state, false);
+    assert.throws(() => scopedPlannerState({ ...state, objective: 'x'.repeat(400) }), /budget/);
+});

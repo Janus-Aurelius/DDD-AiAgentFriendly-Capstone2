@@ -283,6 +283,7 @@ The path from scope/authority decisions and required PostgreSQL proof converges 
 | Local core acceptance and relay/consumer work after atomic fact commit | Use an identical envelope, release/restriction fixture and expected stream sequence. Coordinate inbox transactions with consumer projection schema and operational runbooks. |
 | UAT, migration rehearsal and performance test after eligible gates | Share approved fixtures and isolation, use separate experiment databases, and preserve matched permissions. Higher-risk migrations and exposure remain under their owners. |
 | REC-ANL-004 model integration and REC-AI-004 offline contract preparation | Bounded Gold, broker replay, Python batch benchmark, and external executor binding to scoped Gold/PIM verified. [Measurements](analytical-stack-assessment.md#bounded-batching-benchmark-and-default-decision) · [Joint approval](rec-ai-004-joint-approval.md). Existing live-runtime and security gates apply. |
+| [SEM-001 isolated semantic engineering](semantic-workstream.md) and REC-AI-004 offline verification | Owner approved the semantic target. Catalog and semantic GraphQL progress in the isolated workstream. Completed PIM/analytics evidence and live-activation gates remain. |
 
 ## 13. Milestone acceptance gates
 

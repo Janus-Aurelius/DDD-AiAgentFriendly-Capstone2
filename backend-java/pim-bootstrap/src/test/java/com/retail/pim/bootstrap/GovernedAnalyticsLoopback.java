@@ -117,6 +117,8 @@ final class GovernedAnalyticsLoopback {
         boolean stale = !publishedAt.plusSeconds(86400).isAfter(Instant.now());
         if (operation.equals("getForecast")) return ok(JSON.createObjectNode().put("version", version)
                 .put("units", artifact.path("units").asDouble()).put("evidenceId", version).put("stale", stale)
+                .put("targetAt", artifact.path("targetAt").asText())
+                .put("skuId", artifact.path("skuId").asText())
                 .put("freshUntil", publishedAt.plusSeconds(86400).toEpochMilli()));
         if (operation.equals("getEvidence")) {
             var value = JSON.createObjectNode().put("evidenceId", version).put("forecastVersion", version);
