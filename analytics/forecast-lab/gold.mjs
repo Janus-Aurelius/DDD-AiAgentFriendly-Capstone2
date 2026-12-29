@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { instantNs, reconstructRelease } from './rebuild.mjs';
 import { fit } from './ridge.mjs';
+import { shadowFit } from './shadow.mjs';
 
 const dayMs = 86400000;
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -46,17 +47,29 @@ export function trainGold({ receipts, commercial, members, cutoff }) {
     }
     if (samples.length < 5 || !forecastInputs.length) throw new Error('Insufficient eligible history');
     const weights = fit(samples, 5);
-    const training = { cutoff, modelVersion, samples, weights };
-    const trainingVersion = hash(training);
-    const forecasts = forecastInputs.map(({ x, lags, ...scope }) => {
-        const artifact = {
-            schemaVersion: 1, ...scope, cutoff, targetAt: timestamp(Date.parse(cutoff) + dayMs),
-            modelVersion, trainingVersion, units: Math.max(0, weights.reduce((sum, weight, i) => sum + weight * x[i], 0)),
-            observationIds: lags.map(row => row.id)
-        };
-        return { ...artifact, version: hash(artifact) };
-    });
-    return { trainingVersion, training, forecasts };
+    const predictions = forecastInputs.map(({ x }) =>
+        Math.max(0, weights.reduce((sum, weight, i) => sum + weight * x[i], 0)));
+    const artifacts = (modelVersion, weights, predictions, runtime) => {
+        const training = { cutoff, modelVersion, samples, weights, ...(runtime && { runtime }) };
+        const trainingVersion = hash(training);
+        const forecasts = forecastInputs.map(({ lags, skuId, familyId, releaseId, receipts }, index) => {
+            const artifact = {
+                schemaVersion: 1, familyId, skuId, releaseId, receipts, cutoff,
+                targetAt: timestamp(Date.parse(cutoff) + dayMs), modelVersion, trainingVersion,
+                units: predictions[index], observationIds: lags.map(row => row.id)
+            };
+            return { ...artifact, version: hash(artifact) };
+        });
+        return { trainingVersion, training, forecasts };
+    };
+    const reference = {
+        ...artifacts(modelVersion, weights, predictions),
+        seasonal: artifacts('seasonal-naive-1d-v1', [], forecastInputs.map(({ lags }) => lags[0].units))
+    };
+    if (!process.env.PIM_RIDGE_PYTHON) return reference;
+    const candidate = shadowFit(samples, forecastInputs.map(({ x }) => x), 5, weights, predictions);
+    return { ...reference, shadow: artifacts('ridge-pim-1d-python-shadow-v1', candidate.weights,
+        candidate.predictions, candidate.measurements.runtime) };
 }
 
 if (process.argv[2] === '--gold-stdin') {

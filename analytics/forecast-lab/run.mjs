@@ -1,16 +1,24 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import { generate, seeds, tiers, version } from './generate.mjs';
 import { fit } from './ridge.mjs';
+import { closeNumber, shadowBatch, shadowFit } from './shadow.mjs';
 import { visibleObservation } from './visibility.mjs';
 
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const tier = Number(process.argv[2] ?? 1);
 if (!tiers[tier]) throw new Error('Choose approved tier 1 or 2');
 const [skus, days] = tiers[tier];
+const frozen = process.env.PIM_RIDGE_PYTHON && new Map(readFileSync(
+    new URL(`../../docs/recovery/evidence/rec-anl-003-tier${tier}.jsonl`, import.meta.url), 'utf8'
+).trim().split('\n').map(line => {
+    const entry = JSON.parse(line);
+    return [entry.seed, entry];
+}));
 
-function compare(observed, horizon) {
+function compare(observed, horizon, shadow, benchmarkSeed) {
     const trainEnd = Math.floor(days * .70), testStart = Math.floor(days * .85);
     const train = [], heldOut = [];
     let opportunities = 0;
@@ -33,9 +41,18 @@ function compare(observed, horizon) {
         if (row.day < trainEnd && row.recorded < trainEnd) train.push(sample);
         if (row.day >= testStart) heldOut.push(sample);
     }
+    if (benchmarkSeed !== undefined) {
+        const name = 'tier' + tier + '-' + benchmarkSeed + '-h' + horizon + '.json';
+        writeFileSync(process.env.PIM_RIDGE_BATCH_DIR + '/' + name, JSON.stringify({
+            features: train.map(row => row.x), labels: train.map(row => row.y),
+            predict: heldOut.map(row => row.x), columns: [6, 10]
+        }));
+    }
+    const fitStarted = performance.now();
     const models = [fit(train, 6), fit(train, 10)];
     const predict = (x, model) => Math.max(0, model.reduce((sum, weight, i) => sum + weight * x[i], 0));
-    const score = rows => [s => s.weekly, ...models.map(model => s => predict(s.x, model))].map(fn => {
+    const referencePredictors = models.map(model => s => predict(s.x, model));
+    const score = (rows, predictors) => [s => s.weekly, ...predictors].map(fn => {
         let error = 0, signed = 0, actual = 0;
         for (const s of rows) {
             const delta = fn(s) - s.y;
@@ -44,15 +61,44 @@ function compare(observed, horizon) {
         return { n: rows.length, mae: rows.length ? error / rows.length : null,
             bias: rows.length ? signed / rows.length : null, wape: actual ? error / actual : null };
     });
+    const cohorts = {
+        overall: heldOut, launch: heldOut.filter(s => s.launch),
+        ...Object.fromEntries(['weak', 'moderate', 'complex'].map(e => [e, heldOut.filter(s => s.segment === e)]))
+    };
+    const referenceMetrics = Object.fromEntries(Object.entries(cohorts)
+        .map(([name, rows]) => [name, score(rows, referencePredictors)]));
+    if (shadow) {
+        const predictionRows = heldOut.map(s => s.x);
+        const referencePredictions = referencePredictors.map(predictor => heldOut.map(predictor));
+        const jsElapsedMs = performance.now() - fitStarted;
+        const batch = process.env.PIM_RIDGE_BATCH === '1'
+            ? shadowBatch(train, predictionRows, [6, 10], models, referencePredictions) : null;
+        const candidates = batch?.candidates ?? [6, 10].map((columns, i) =>
+            shadowFit(train, predictionRows, columns, models[i], referencePredictions[i]));
+        const rowsByIndex = new Map(heldOut.map((row, index) => [row, index]));
+        const predictors = candidates.map(candidate => row => candidate.predictions[rowsByIndex.get(row)]);
+        let maxMetricError = 0;
+        for (const [name, rows] of Object.entries(cohorts)) {
+            score(rows, predictors).forEach((metrics, i) => {
+                const reference = referenceMetrics[name][i];
+                assert.equal(metrics.n, reference.n);
+                for (const key of ['mae', 'bias', 'wape']) {
+                    if (reference[key] === null) assert.equal(metrics[key], null);
+                    else maxMetricError = Math.max(maxMetricError, closeNumber(metrics[key], reference[key]));
+                }
+            });
+        }
+        shadow.push({ horizon, train: train.length, scored: heldOut.length, maxMetricError, jsElapsedMs,
+            jsProcessPeakRssKiB: process.resourceUsage().maxRSS, batch: batch?.measurements, models: candidates.map(c => c.measurements) });
+    }
     return { horizon, trainEnd, testStart, train: train.length, coverage: heldOut.length / opportunities,
         conditions: {
             missing: observed.filter(r => r.day >= testStart && r.sales === null).length,
             held: observed.filter(r => r.day >= testStart && r.held).length,
             stockout: observed.filter(r => r.day >= testStart && r.stockout).length
         },
-        overall: score(heldOut), launch: score(heldOut.filter(s => s.launch)),
-        environments: Object.fromEntries(['weak', 'moderate', 'complex'].map(e =>
-            [e, score(heldOut.filter(s => s.segment === e))])) };
+        overall: referenceMetrics.overall, launch: referenceMetrics.launch,
+        environments: Object.fromEntries(['weak', 'moderate', 'complex'].map(e => [e, referenceMetrics[e]])) };
 }
 
 for (const seed of seeds) {
@@ -61,9 +107,14 @@ for (const seed of seeds) {
     assert.equal(observed.length, skus * days);
     assert.equal(truth.length, observed.length);
     assert.ok(observed.every(r => !('demand' in r) && !('uplift' in r)));
-    const results = [1, 7].map(h => compare(observed, h));
+    const shadow = process.env.PIM_RIDGE_PYTHON ? [] : undefined;
+    const results = [1, 7].map(h => compare(observed, h, shadow, process.env.PIM_RIDGE_BATCH_DIR ? seed : undefined));
     const transformed = performance.now();
     const digest = hash(observed);
+    if (frozen) {
+        assert.equal(digest, frozen.get(seed).digest);
+        assert.deepEqual(results, frozen.get(seed).results);
+    }
     const replayStart = performance.now();
     const replay = generate(skus, days, seed).observed;
     assert.equal(hash(replay), digest);
@@ -71,5 +122,5 @@ for (const seed of seeds) {
     console.log(JSON.stringify({ version, tier, seed, rows: observed.length, digest,
         observedBytes: Buffer.byteLength(JSON.stringify(observed)), generateMs: generated - start,
         transformAndFitMs: transformed - generated, replayMs: performance.now() - replayStart,
-        peakRssKiB: process.resourceUsage().maxRSS, results }));
+        peakRssKiB: process.resourceUsage().maxRSS, results, shadow }));
 }

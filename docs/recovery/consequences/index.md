@@ -386,7 +386,7 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | Area | Consequence and action |
 | --- | --- |
 | Agent capabilities | The external registry currently infers mutation approval from tool names. Use explicit registration and server-side grants, then verify the exact analytical adapter offline before requesting activation. [Contract review](../rec-ai-004-analytics-contract-draft.md) |
-| Gold model lineage | Keep both accepted experiments and connect model training to actual receipts under the follow-up. Require versioned Gold lineage before the agent can offer an analytical recommendation. [Follow-up](../tasks/m6.md#rec-anl-004) |
+| Gold model lineage | Keep both accepted experiments and connect model training to actual receipts under the follow-up. Bounded Gold lineage and broker replay passed. The external loopback verified actual PIM withholding, while deployment scope and live-provider decisions remain gated. Keep JavaScript as the default pending a future switch review. [Follow-up](../tasks/m6.md#rec-anl-004) |
 
 ## Task index
 

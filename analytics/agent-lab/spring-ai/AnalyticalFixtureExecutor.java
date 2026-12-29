@@ -21,14 +21,22 @@ final class AnalyticalFixtureExecutor implements ToolExecutor {
     private final Set<String> permissions;
     private final Set<String> scopes;
     private final Supplier<JsonNode> authority;
+    private final java.util.function.Function<JsonNode, String> provider;
     private final List<String> allowed = new ArrayList<>();
 
     AnalyticalFixtureExecutor(Path root, ToolRegistry registry, Set<String> permissions, Set<String> scopes,
                               Supplier<JsonNode> authority) throws Exception {
+        this(root, registry, permissions, scopes, authority, null);
+    }
+
+    AnalyticalFixtureExecutor(Path root, ToolRegistry registry, Set<String> permissions, Set<String> scopes,
+                              Supplier<JsonNode> authority, java.util.function.Function<JsonNode, String> provider)
+            throws Exception {
         this.root = root;
         this.permissions = Set.copyOf(permissions);
         this.scopes = Set.copyOf(scopes);
         this.authority = authority;
+        this.provider = provider;
         registrations = json.readTree(root.resolve("tools.v1.json").toFile()).path("tools");
         registrations.properties().forEach(entry -> {
             var definition = entry.getValue();
@@ -64,6 +72,13 @@ final class AnalyticalFixtureExecutor implements ToolExecutor {
         if (!scopes.contains(input.path("scopeId").asText())) return error("DENIED");
         var call = json.createObjectNode();
         call.putObject("request").put("contractVersion", 1).put("operation", name).set("input", input);
+        if (provider != null) {
+            try {
+                return provider.apply(call.path("request"));
+            } catch (RuntimeException unavailable) {
+                return error("UNAVAILABLE");
+            }
+        }
         call.set("authority", authority.get());
         Process process = null;
         try {

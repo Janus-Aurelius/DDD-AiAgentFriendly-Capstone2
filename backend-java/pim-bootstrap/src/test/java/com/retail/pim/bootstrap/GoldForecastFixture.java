@@ -47,49 +47,83 @@ final class GoldForecastFixture {
         assertThat(initial.path("forecasts").size()).isEqualTo(2);
         assertThat(initial.at("/training/samples").size()).isGreaterThan(10);
         assertThat(initial.at("/training/samples").toString()).doesNotContain(skus.get(0) + "-13");
+        int models = initial.has("shadow") ? 3 : 2;
+        assertThat(initial.at("/seasonal/training/modelVersion").asText()).isEqualTo("seasonal-naive-1d-v1");
+        for (var forecast : initial.at("/seasonal/forecasts")) {
+            int skuIndex = skus.indexOf(UUID.fromString(forecast.path("skuId").asText()));
+            assertThat(skuIndex).isNotNegative();
+            assertThat(forecast.path("units").asInt()).isEqualTo(42 + 15 * skuIndex);
+        }
+        if (System.getenv("PIM_RIDGE_PYTHON") != null) assertThat(models).isEqualTo(3);
         persist(database, initial);
         replay.run();
         var repeated = rebuild(database, input);
         assertThat(repeated).isEqualTo(initial);
         persist(database, repeated);
-        assertThat(database.queryForObject("SELECT count(*) FROM gold.forecast", Long.class)).isEqualTo(2);
+        assertThat(database.queryForObject("SELECT count(*) FROM gold.forecast", Long.class)).isEqualTo(2L * models);
 
         input.put("cutoff", timestamp(start.plus(24, ChronoUnit.DAYS)));
         var later = rebuild(database, input);
         assertThat(later.path("trainingVersion")).isNotEqualTo(initial.path("trainingVersion"));
         assertThat(later.at("/training/samples").toString()).contains(skus.get(0) + "-13");
         persist(database, later);
-        assertThat(database.queryForObject("SELECT count(*) FROM gold.forecast", Long.class)).isEqualTo(4);
-        for (var artifact : initial.path("forecasts")) {
+        assertThat(database.queryForObject("SELECT count(*) FROM gold.forecast", Long.class)).isEqualTo(4L * models);
+        verifyRead(database, family, initial);
+        verifyRead(database, family, initial.path("seasonal"));
+        if (models == 3) {
+            var candidate = initial.path("shadow");
+            assertThat(candidate.path("trainingVersion")).isNotEqualTo(initial.path("trainingVersion"));
+            assertThat(candidate.at("/training/samples")).isEqualTo(initial.at("/training/samples"));
+            for (int i = 0; i < skus.size(); i++) {
+                var reference = initial.path("forecasts").get(i);
+                var shadow = candidate.path("forecasts").get(i);
+                var comparable = ((com.fasterxml.jackson.databind.node.ObjectNode) shadow).deepCopy();
+                for (String key : List.of("modelVersion", "trainingVersion", "version", "units")) {
+                    comparable.set(key, reference.path(key));
+                }
+                assertThat((JsonNode) comparable).isEqualTo(reference);
+            }
+            verifyRead(database, family, candidate);
+        }
+        System.out.printf("ANL004 boundedSkus=%d samples=%d replayReceipts=%d persistedForecasts=%d models=%d%n",
+                skus.size(), initial.at("/training/samples").size(),
+                database.queryForObject("SELECT count(*) FROM bronze.receipt", Long.class), 4 * models, models);
+    }
+
+    private static void verifyRead(JdbcTemplate database, UUID family, JsonNode result) throws Exception {
+        for (var artifact : result.path("forecasts")) {
             assertThat(artifact.path("receipts").size()).isEqualTo(1);
-            assertThat(artifact.path("trainingVersion")).isEqualTo(initial.path("trainingVersion"));
+            assertThat(artifact.path("trainingVersion")).isEqualTo(result.path("trainingVersion"));
             var stored = database.queryForObject("SELECT gold.read_forecast(?, ?, ?)::text", String.class,
                     family, UUID.fromString(artifact.path("skuId").asText()), artifact.path("version").asText());
             assertThat(database.queryForObject("SELECT gold.read_forecast(?, ?, ?)::text", String.class,
                     family, UUID.randomUUID(), artifact.path("version").asText())).isNull();
             assertThat(JSON.readTree(stored)).isEqualTo(artifact);
         }
-        System.out.printf("ANL004 boundedSkus=%d samples=%d replayReceipts=%d persistedForecasts=4%n", skus.size(),
-                initial.at("/training/samples").size(),
-                database.queryForObject("SELECT count(*) FROM bronze.receipt", Long.class));
     }
 
-    private static void persist(JdbcTemplate database, JsonNode result) {
+    static void persist(JdbcTemplate database, JsonNode result) {
         new org.springframework.transaction.support.TransactionTemplate(
                 new org.springframework.jdbc.datasource.DataSourceTransactionManager(database.getDataSource()))
                 .executeWithoutResult(status -> {
-                    database.update("INSERT INTO gold.training VALUES (?, ?::jsonb) ON CONFLICT DO NOTHING",
-                            result.path("trainingVersion").asText(), result.path("training").toString());
-                    for (var artifact : result.path("forecasts")) {
-                        database.update("INSERT INTO gold.forecast VALUES (?, ?, ?, ?, ?::jsonb) ON CONFLICT DO NOTHING",
-                                artifact.path("version").asText(), result.path("trainingVersion").asText(),
-                                UUID.fromString(artifact.path("familyId").asText()),
-                                UUID.fromString(artifact.path("skuId").asText()), artifact.toString());
-                    }
+                    saveModel(database, result);
+                    saveModel(database, result.path("seasonal"));
+                    if (result.has("shadow")) saveModel(database, result.path("shadow"));
                 });
     }
 
-    private static JsonNode rebuild(JdbcTemplate database, com.fasterxml.jackson.databind.node.ObjectNode input)
+    private static void saveModel(JdbcTemplate database, JsonNode result) {
+        database.update("INSERT INTO gold.training VALUES (?, ?::jsonb) ON CONFLICT DO NOTHING",
+                            result.path("trainingVersion").asText(), result.path("training").toString());
+        for (var artifact : result.path("forecasts")) {
+            database.update("INSERT INTO gold.forecast VALUES (?, ?, ?, ?, ?::jsonb) ON CONFLICT DO NOTHING",
+                    artifact.path("version").asText(), result.path("trainingVersion").asText(),
+                    UUID.fromString(artifact.path("familyId").asText()),
+                    UUID.fromString(artifact.path("skuId").asText()), artifact.toString());
+        }
+    }
+
+    static JsonNode rebuild(JdbcTemplate database, com.fasterxml.jackson.databind.node.ObjectNode input)
             throws Exception {
         var receipts = input.putArray("receipts");
         database.query("""

@@ -1,4 +1,6 @@
-/** Synthetic, single-SKU scenario evaluation. Money uses integer minor units. */
+import { expectedDemand } from './expected-demand.mjs';
+
+/** Synthetic, single-SKU scenario evaluation. Money inputs use integer minor units. */
 export function evaluateScenario(input) {
     const { context, baseline, response, constraints, spendMinor } = input;
     for (const value of [context.skuId, context.market, context.channel, context.horizon,
@@ -17,7 +19,12 @@ export function evaluateScenario(input) {
         return BigInt(value);
     };
     const spend = amount(spendMinor);
-    const baselineUnits = amount(baseline.units);
+    const policy = input.quantityPolicy;
+    if (policy !== undefined && policy !== 'EXPECTED_DEMAND_V1') throw new TypeError('Unknown quantity policy');
+    if (policy && constraints.wholeUnitsRequired !== undefined && typeof constraints.wholeUnitsRequired !== 'boolean') {
+        throw new TypeError('Expected a boolean whole-unit requirement');
+    }
+    const baselineUnits = policy ? undefined : amount(baseline.units);
     const unitRevenue = amount(baseline.netRevenuePerUnitMinor);
     const unitCost = amount(baseline.variableCostPerUnitMinor);
     const supply = amount(constraints.sellableUnits);
@@ -29,7 +36,7 @@ export function evaluateScenario(input) {
     }
 
     const trace = {
-        contractVersion: 1,
+        contractVersion: policy ? 2 : 1,
         context: { skuId: context.skuId, market: context.market, channel: context.channel,
             horizon: context.horizon, currency: context.currency },
         evidenceKind: 'SYNTHETIC_SCENARIO',
@@ -41,6 +48,13 @@ export function evaluateScenario(input) {
     if (constraints.pimEligibility !== 'ELIGIBLE') {
         const reason = constraints.pimEligibility === 'WITHHELD' ? 'PRODUCT_WITHHELD' : 'ELIGIBILITY_UNAVAILABLE';
         return { ...trace, status: 'BLOCKED', reason };
+    }
+
+    if (policy) {
+        return { ...trace, status: 'EVALUATED', ...expectedDemand({
+            units: baseline.units, spend, responseUnits, referenceSpend, upliftCap, supply,
+            unitRevenue, unitCost, wholeUnitsRequired: constraints.wholeUnitsRequired
+        }) };
     }
 
     const min = (a, b) => a < b ? a : b;

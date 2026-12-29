@@ -289,6 +289,7 @@ class RecoveryChannelInboxIT {
                 if (analytics != null) {
                     analytics.capture(Map.of("bootstrap.servers", broker.getBrokersAsString()), partition, 4);
                     analytics.beforeHold(availability, target, replacementRelease);
+                    analytics.verifyExternal(availability, target, true);
                     try (var locked = database.dataSource().getConnection()) {
                         locked.setAutoCommit(false);
                         try (var statement = locked.prepareStatement(
@@ -311,6 +312,7 @@ class RecoveryChannelInboxIT {
                 assertThat(relay.relayNext()).isTrue();
                 await(() -> offset(admin, partition) == 5);
                 assertThat(view.find(family, sku).state()).isEqualTo(State.WITHHELD);
+                if (analytics != null) analytics.verifyExternal(availability, target, false);
                 assertThat(relay.relayNext()).isFalse();
                 committed = eventIds(jdbc, family, false);
                 assertThat(committed).hasSize(5).doesNotHaveDuplicates().containsExactlyElementsOf(eventIds(jdbc, family, true));

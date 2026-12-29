@@ -27,6 +27,8 @@ final class AnalyticsConvergenceFixture implements AutoCloseable {
     private final PimJwtIdentity identity;
     private Instant cutoff;
     private JsonNode historical;
+    private String governedForecastVersion;
+    private Instant governedPublishedAt;
 
     AnalyticsConvergenceFixture() throws Exception {
         sink = PostgresTestDatabase.create();
@@ -69,6 +71,7 @@ final class AnalyticsConvergenceFixture implements AutoCloseable {
         assertThat(historical.at("/silver/releaseId").asText()).isEqualTo(release.toString());
         assertThat(historical.at("/silver/receipts").size()).isEqualTo(4);
         assertThat(historical.at("/scenarios/1/status").asText()).isEqualTo("EVALUATED");
+        if (System.getProperty("pim.analytics.gold") != null) saveGovernedForecast(availability, target, authorized);
     }
 
     void afterHold(RecoverySkuAvailability availability, RecoverySkuAvailability.Target target) throws Exception {
@@ -78,6 +81,12 @@ final class AnalyticsConvergenceFixture implements AutoCloseable {
         assertThat(result.path("silver")).isEqualTo(historical.path("silver"));
         assertThat(result.at("/scenarios/1/status").asText()).isEqualTo("BLOCKED");
         assertThat(result.at("/scenarios/1/reason").asText()).isEqualTo("ELIGIBILITY_UNAVAILABLE");
+        if (governedForecastVersion != null) {
+            var scenario = governedScenario(target, current).at("/scenarios/1");
+            assertThat(scenario.path("status").asText()).isEqualTo("BLOCKED");
+            assertThat(scenario.path("forecastVersion").asText()).isEqualTo(governedForecastVersion);
+            assertThat(scenario.has("expectedFulfilledUnits")).isFalse();
+        }
     }
 
     void verifyLaterCutoff(RecoverySkuAvailability availability, RecoverySkuAvailability.Target target) throws Exception {
@@ -89,6 +98,82 @@ final class AnalyticsConvergenceFixture implements AutoCloseable {
         assertThat(result.at("/silver/receipts").size()).isEqualTo(5);
         assertThat(result.at("/scenarios/1/status").asText()).isEqualTo("BLOCKED");
         assertThat(historical.at("/silver/historicallyEligible").asBoolean()).isTrue();
+    }
+
+    private void saveGovernedForecast(RecoverySkuAvailability availability, RecoverySkuAvailability.Target target,
+                                      String bearer) throws Exception {
+        var database = new JdbcTemplate(sink.dataSource());
+        var goldScript = java.nio.file.Path.of(System.getProperty("pim.analytics.gold"));
+        database.execute(java.nio.file.Files.readString(goldScript.resolveSibling("gold.sql")));
+        var input = new ObjectMapper().createObjectNode();
+        // Commercial history advances on a synthetic clock, with the actual Bronze release as its anchor.
+        var start = cutoff.truncatedTo(java.time.temporal.ChronoUnit.MILLIS).plusSeconds(1);
+        input.put("cutoff", timestamp(start.plus(Duration.ofDays(18))));
+        input.putArray("members").addObject().put("familyId", target.familyId().toString())
+                .put("skuId", target.skuId().toString());
+        var observations = input.putArray("commercial");
+        for (int day = 0; day <= 18; day++) {
+            var dated = timestamp(start.plus(Duration.ofDays(day)));
+            observations.addObject().put("skuId", target.skuId().toString()).put("id", "gold-" + day)
+                    .put("effectiveAt", dated).put("recordedAt", dated).put("units", 90 + day % 7)
+                    .put("stockout", false);
+        }
+        var result = GoldForecastFixture.rebuild(database, input);
+        GoldForecastFixture.persist(database, result);
+        var selected = result.has("shadow") ? result.path("shadow") : result;
+        governedForecastVersion = selected.at("/forecasts/0/version").asText();
+        governedPublishedAt = Instant.now();
+        var scenario = governedScenario(target, eligibility(availability, target, bearer)).at("/scenarios/1");
+        assertThat(scenario.path("status").asText()).isEqualTo("EVALUATED");
+        assertThat(scenario.path("forecastVersion").asText()).isEqualTo(governedForecastVersion);
+        assertThat(scenario.path("operationalRounding").asText()).isEqualTo("FLOOR_EACH_SUPPLY_CAPPED_PLAN");
+        assertThat(scenario.path("expectedFulfilledUnits").asDouble())
+                .isGreaterThan(scenario.path("operationalCampaignUnits").asDouble());
+    }
+
+    private JsonNode readGovernedForecast(RecoverySkuAvailability.Target target) throws Exception {
+        var database = new JdbcTemplate(sink.dataSource());
+        var payload = database.queryForObject("SELECT gold.read_forecast(?, ?, ?)::text", String.class,
+                target.familyId(), target.skuId(), governedForecastVersion);
+        return new ObjectMapper().readTree(payload);
+    }
+
+    private JsonNode governedScenario(RecoverySkuAvailability.Target target, String current) throws Exception {
+        return governedScenario(target, current, null);
+    }
+
+    private JsonNode governedScenario(RecoverySkuAvailability.Target target, String current, JsonNode budgets) throws Exception {
+        var json = new ObjectMapper();
+        var input = json.createObjectNode();
+        input.set("forecast", readGovernedForecast(target));
+        if (budgets != null) input.set("budgetsMinor", budgets);
+        input.putObject("authority").put("familyId", target.familyId().toString())
+                .put("skuId", target.skuId().toString()).put("eligibility", current)
+                .put("market", "VN").put("channel", "ONLINE");
+        var script = java.nio.file.Path.of(System.getProperty("pim.analytics.gold")).resolveSibling("gold-scenario.mjs");
+        var child = new ProcessBuilder("node", script.toString()).redirectError(ProcessBuilder.Redirect.INHERIT).start();
+        try (var stdin = child.getOutputStream()) {
+            json.writeValue(stdin, input);
+        }
+        var output = child.getInputStream().readAllBytes();
+        assertThat(child.waitFor(10, TimeUnit.SECONDS)).isTrue();
+        assertThat(child.exitValue()).isZero();
+        return json.readTree(output);
+    }
+
+    void verifyExternal(RecoverySkuAvailability availability, RecoverySkuAvailability.Target target, boolean eligible)
+            throws Exception {
+        String command = System.getProperty("pim.analytics.external");
+        if (command == null) return;
+        String bearer = "Bearer " + issuer.token("analytics", "bronze-reader");
+        GovernedAnalyticsLoopback.verify(command, bearer, governedForecastVersion, eligible, governedPublishedAt,
+                token -> eligibility(availability, target, token), () -> {
+                    try {
+                        return readGovernedForecast(target);
+                    } catch (Exception failure) {
+                        throw new IllegalStateException("Gold query failed", failure);
+                    }
+                }, (current, budgets) -> governedScenario(target, current, budgets));
     }
 
     private record AnalyticsRun(int ingested, int rebuilds, double elapsedMs, long cpuMicros, long residentBytes) {}

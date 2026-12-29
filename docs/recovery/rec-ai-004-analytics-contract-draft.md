@@ -80,3 +80,21 @@ node analytics/agent-lab/contract.test.mjs
 ```
 
 The initial restricted engine run could not initialize the Mockito instrumentation. The approved offline retry passed. The [Gold integration record](tasks/m6.md#rec-anl-004) concerns the separate Kafka/PostgreSQL run. The live bridge must define how a fractional Gold point estimate becomes scenario units, preserve the model/period and evidence in that mapping, and use an independently authorized current PIM check. Existing fixture scenarios use whole units and cannot establish that cross-contract conversion or prove live PIM authority in the external engine.
+
+## Fractional forecast and provider binding review
+
+Gold stores numerical expected units. Transport that value unchanged with family/SKU scope, cutoff, target period, model version and lineage. The proposed scenario v2 profile preserves fractional expected demand, incremental uplift and expected amounts in minor units. Expected money is an analytical expectation. The opt-in EXPECTED_DEMAND_V1 policy applies supply caps and only floors units if authoritative commercial constraints require whole units. It floors each supply-capped plan and counterfactual separately, so operational quantities cannot change the analytical result. Evidence records the quantity policy and operational rounding. The v1 tool manifest and integer fixture retain their current semantics pending joint review.
+
+Bind requests in this order:
+
+1. Authenticate the analytical identity and resolve its opaque scope into authorized family, SKU, market, channel, purpose and period. Resolve the exact forecast version via the scoped Gold lookup. Validate artifact schema, horizon and freshness. Generate the authorized evidence ID from the forecast and lineage. Preserve the historical artifact across current eligibility changes.
+2. Resolve commercial constraints for the same scope and horizon server-side, including whole-unit requirements, response version, available stock and economic definitions. Call the authoritative PIM guard with the authorized scope. Use the approved withholding vocabulary for denied, unknown or unavailable authority. Recheck current eligibility and freshness before returning actionable advice.
+3. Review and version the wire schema for expected financial metrics and optional operational units. Verify the external executor through the isolated services with an actual fractional Gold artifact, a current PIM hold and stale/unavailable conditions. Keep the model evaluation gate separate from deterministic verification.
+
+Joint review needs to select the eligible forecast horizon and freshness, expected-value display precision, the authority for whole-unit requirements, hold-reason disclosure and service-to-service grants. The approved provider can then run the existing multi-turn rubric. A future Python worker sits behind the same Gold binding. [Stack assessment](analytical-stack-assessment.md)
+
+### Connected authority evidence from the Python shadow trial
+
+The isolated governed PIM journey passed with a persisted fractional Python-shadow Gold forecast. It retrieved the immutable version through the family/SKU lookup, used the signed scoped lab identity against the real PIM availability guard, and applied the expected-demand calculation and evidenced operational floor. The same forecast version was withheld during the existing lock and actual hold checks and after replay. Commercial history uses a synthetic clock anchored to the actual Bronze release, and daily response and supply assumptions are synthetic. The PIM guard remains authoritative at evaluation time. This test has an in-process signed lab binding and no public route.
+
+The pinned Spring AI executor suite also passed again against its deterministic wire fixture. These two checks establish a real Gold/PIM scenario path in the isolated backend and preservation of the offline external consumer baseline. A single test across the external executor and approved analytical provider still depends on exact schema, credential grants, freshness/disclosure and transport approval. The owner and AI integration lead must additionally approve the provider/model pins and retention settings before genuine multi-turn model evaluation. [Shadow and architecture evidence](analytical-stack-assessment.md#accepted-architecture-and-trial-result)

@@ -105,14 +105,26 @@ class BronzeIngestionIT {
                 assertThat(relay.relayNext()).isTrue();
                 try (var consumer = new BronzeLabConsumer(writer, connection(broker), TOPIC)) {
                     pollTo(consumer, admin, 1);
-                    if (System.getProperty("pim.analytics.gold") != null) {
-                        GoldForecastFixture.verify(sink, family, List.of(sku, secondSku), () -> {
-                            publish(app, family, envelopes.get(0));
-                            pollTo(consumer, admin, 2);
-                        });
-                        // The dedicated Gold run finishes after replaying the bounded release.
-                        return;
-                    }
+                }
+                if (System.getProperty("pim.analytics.gold") != null) {
+                    GoldForecastFixture.verify(sink, family, List.of(sku, secondSku), () -> {
+                        app.close();
+                        var kafka = broker.getCluster().brokers().values().iterator().next();
+                        kafka.shutdown();
+                        kafka.awaitShutdown();
+                        kafka.startup();
+                        broker.getCluster().waitForReadyBrokers();
+                        String bootstrap = broker.getCluster().bootstrapServers();
+                        Map<String, Object> freshConnection = Map.of("bootstrap.servers", bootstrap);
+                        try (var restartedApp = deliveryApp(source, bootstrap);
+                             var restartedAdmin = Admin.create(freshConnection);
+                             var restarted = new BronzeLabConsumer(writer, freshConnection, TOPIC)) {
+                            assertThat(offset(restartedAdmin, BronzeLabConsumer.GROUP)).isEqualTo(1);
+                            publish(restartedApp, family, envelopes.get(0));
+                            pollTo(restarted, restartedAdmin, 2);
+                        }
+                    });
+                    return;
                 }
 
                 // Bronze stays offline while PIM transports and projects both subsequent facts.
@@ -200,10 +212,15 @@ class BronzeIngestionIT {
 
     private static org.springframework.context.ConfigurableApplicationContext deliveryApp(
             PostgresTestDatabase source, EmbeddedKafkaKraftBroker broker) {
+        return deliveryApp(source, broker.getBrokersAsString());
+    }
+
+    private static org.springframework.context.ConfigurableApplicationContext deliveryApp(
+            PostgresTestDatabase source, String bootstrap) {
         return source.startApplication(context -> TestPropertyValues.of(
                 "pim.recovery.fact-outbox=true", "pim.recovery.fact-relay=true", "pim.recovery.channel-consumer=true",
                 "spring.kafka.consumer.auto-offset-reset=earliest",
-                "spring.kafka.bootstrap-servers=" + broker.getBrokersAsString()).applyTo(context));
+                "spring.kafka.bootstrap-servers=" + bootstrap).applyTo(context));
     }
 
     private static Map<String, Object> connection(EmbeddedKafkaKraftBroker broker) {
