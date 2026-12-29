@@ -381,6 +381,13 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | Forecast evidence | The synthetic comparison has a fixed target population and separate hidden truth. Retain the per-seed exports and coverage before interpreting forecast lift. |
 | Operations | The paired probe verified concurrent lab progress. Measure sustained contention with bounded-memory transforms before increasing scale. Preserve historical forecasts and revalidate current PIM authority before offering actionable plans. [Experiment record](../rec-anl-003-experiment.md) |
 
+## REC-AI-004 and REC-ANL-004
+
+| Area | Consequence and action |
+| --- | --- |
+| Agent capabilities | The external registry currently infers mutation approval from tool names. Use explicit registration and server-side grants, then verify the exact analytical adapter offline before requesting activation. [Contract review](../rec-ai-004-analytics-contract-draft.md) |
+| Gold model lineage | Keep both accepted experiments and connect model training to actual receipts under the follow-up. Require versioned Gold lineage before the agent can offer an analytical recommendation. [Follow-up](../tasks/m6.md#rec-anl-004) |
+
 ## Task index
 
 ### M0
@@ -465,7 +472,7 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | Task | Title | Consequences |
 | --- | --- | --- |
 | [REC-UI-001](../tasks/m5.md#rec-ui-001) | Demonstrate one steward journey using the approved interface | Pending assessment |
-| [REC-AI-004](../tasks/m5.md#rec-ai-004) | Connect the approved external agent runtime when selected | Pending assessment |
+| [REC-AI-004](../tasks/m5.md#rec-ai-004) | Connect the approved external agent runtime when selected | [Contract preparation](#rec-ai-004-and-rec-anl-004) |
 | [REC-TEST-004](../tasks/m5.md#rec-test-004) | Measure accepted lab workload and resource envelope | [DEC-08 lab measured](#rec-test-004) |
 | [REC-RES-001](../tasks/m5.md#rec-res-001) | Evaluate agent understanding and recovery with matched safeguards | Pending assessment |
 | [REC-RES-002](../tasks/m5.md#rec-res-002) | Compare human-only and AI-assisted steward outcomes | Pending assessment |
@@ -495,3 +502,4 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | [REC-ANL-002](../tasks/m6.md#rec-anl-002) | Assess larger analytics, search and deployment only against measured needs | [Relational assessment verified](#rec-anl-002) |
 | [REC-INT-003](../tasks/m6.md#rec-int-003) | Version and review reusable supplier mappings if retained | Pending assessment |
 | [REC-ANL-003](../tasks/m6.md#rec-anl-003) | Validate forecasting and decision support if retained | [Forecast and connected lab consequences](#rec-anl-003) |
+| [REC-ANL-004](../tasks/m6.md#rec-anl-004) | Integrate versioned forecast models into Bronze-to-Gold | [Gold model lineage](#rec-ai-004-and-rec-anl-004) |
