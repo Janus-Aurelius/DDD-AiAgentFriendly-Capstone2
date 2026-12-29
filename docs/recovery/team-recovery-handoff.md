@@ -36,7 +36,7 @@ For example, let PIM decide whether a held SKU can expose product fields. The AI
 
 ## First work to coordinate
 
-The live tracker now records **53 DONE**, **2 READY**, **0 IN_PROGRESS**, **6 BLOCKED**, **1 NOT_STARTED**, **16 DEFERRED**. The inventory includes historical status rows and dated updates. Check the live tracker before starting a task.
+The live tracker now records **54 DONE**, **1 READY**, **0 IN_PROGRESS**, **6 BLOCKED**, **1 NOT_STARTED**, **16 DEFERRED**. The inventory includes historical status rows and dated updates. Check the live tracker before starting a task.
 
 | PIM lead | AI integration lead | Result you can review together |
 | --- | --- | --- |
@@ -200,7 +200,7 @@ Prove the selected interface and experience, review compatibility and safe expos
 | [REC-RES-002](tasks/m5.md#rec-res-002) | Compare human-only and AI-assisted steward outcomes | AI integration · joint review | [BLOCKED](remediation-tracker.md#rec-res-002) |
 | [REC-DATA-006](tasks/m5.md#rec-data-006) | Cut over working data, contracts and retained release history safely | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-data-006) |
 | [REC-MAINT-001](tasks/m5.md#rec-maint-001) | Retire superseded relay, state and adapter paths after cutover | PIM | [NOT_STARTED](remediation-tracker.md#rec-maint-001) |
-| [REC-MAINT-002](tasks/m5.md#rec-maint-002) | Align onboarding and historical progress references with verified behavior | PIM · joint review | [READY](remediation-tracker.md#rec-maint-002) |
+| [REC-MAINT-002](tasks/m5.md#rec-maint-002) | Align onboarding and historical progress references with verified behavior | PIM · joint review | [DONE](remediation-tracker.md#rec-maint-002) · Verified onboarding and historical pointers |
 | [REC-SEC-005](tasks/m5.md#rec-sec-005) | Verify safe exposure of the approved recovery slice | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-sec-005) |
 | [REC-BASE-011](tasks/m5.md#rec-base-011) | Accept resumption of normal feature development | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-base-011) |
 

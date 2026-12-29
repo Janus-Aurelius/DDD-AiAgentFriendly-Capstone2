@@ -1,5 +1,8 @@
 # Backend Hardening, Contract Sync & Infrastructure Completion Plan
 
+> **Historical snapshot.** This page preserves its original scope and evidence. See the [live recovery tracker](../recovery/remediation-tracker.md) for current progress and the verified runtime.
+
+
 > **Scope:** Complete all remaining backend Java modules, database schemas, REST/AsyncAPI contracts, tests, and local Docker infrastructure.  
 > **Explicitly Out of Scope (Deferred):** `ai-python/` (Phase 3 Python AI Agent) and `frontend/` (Phase 6 Merchandising UI).  
 > **Baseline Verification:** `mvn test` across 9 Maven modules (131 passing tests as of 2026-11-29).

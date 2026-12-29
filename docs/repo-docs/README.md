@@ -1,5 +1,8 @@
 # DDD AI-Agent Friendly PIM Platform — Repo Docs
 
+> **Historical snapshot.** This page preserves its original scope and evidence. See the [live recovery tracker](../recovery/remediation-tracker.md) for current progress and the verified runtime.
+
+
 This guide explains how the **Product Information Management (PIM)** platform works in Phase 1, starting from a single real product-lifecycle flow rather than a directory tour.
 
 ## What Problem This Repo Solves

@@ -1,5 +1,8 @@
 # Master Codebase State, Progress Audit & Architectural Roadmap
 
+> **Historical snapshot.** This page preserves its original scope and evidence. See the [live recovery tracker](recovery/remediation-tracker.md) for current progress and the verified runtime.
+
+
 > **Platform:** Enterprise AI-Agent-Friendly Product Information Management (PIM) Platform  
 > **Architecture:** Domain-Driven Design (DDD), Hexagonal Architecture (Ports & Adapters), Event Choreography, CQRS Edge  
 > **Status Date:** November 2026  

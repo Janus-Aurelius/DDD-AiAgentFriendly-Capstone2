@@ -1,5 +1,8 @@
 # PIM Lifecycle State Machine & Event-Driven Resilience: Master Implementation Plan & Tracker
 
+> **Historical snapshot.** This page preserves its original scope and evidence. See the [live recovery tracker](../recovery/remediation-tracker.md) for current progress and the verified runtime.
+
+
 * **Document Owner:** Thien An Nguyen
 * **Status:** All Slices Completed (100% Implemented & Verified)
 * **Design Specification Reference:** [pim-lifecycle-state-machine-and-resilience.md](file:///home/annguyen/master_projects/DDD-AiAgentFriendly-Capstone2/docs/designs/pim-lifecycle-state-machine-and-resilience.md)

@@ -350,6 +350,14 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | Lab scope | The timed run measures internal PIM authority with one SKU per family, PostgreSQL, and one Kafka partition. Record scheduler delay and relay cadence alongside response p95 and inbox lag. Larger families and higher sustained rates need separately approved measurements. |
 | Agent integration | Keep future GraphQL, network and model latency separate from the PIM authority baseline. Reuse the mix and the same safety checks when measuring the approved adapter. The workload creates no live agent dependency or new permissions. |
 
+## REC-MAINT-002
+
+| Area | Consequence and action |
+| --- | --- |
+| Onboarding | Use the live tracker for status and gate decisions. Earlier walkthroughs and progress percentages remain available as historical evidence. |
+| Readiness test | The current reactor reproduced a 503 at the immediate post-reconnection assertion on native and Docker PostgreSQL. Track the timing separately from packaged startup and existing delivery evidence. |
+| Integration | The onboarding contract distinguishes the health-only packaged runtime from isolated business fixtures. Future provider and UI changes should update the verified paths and their evidence together. |
+
 ## Task index
 
 ### M0
@@ -440,7 +448,7 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | [REC-RES-002](../tasks/m5.md#rec-res-002) | Compare human-only and AI-assisted steward outcomes | Pending assessment |
 | [REC-DATA-006](../tasks/m5.md#rec-data-006) | Cut over working data, contracts and retained release history safely | Pending assessment |
 | [REC-MAINT-001](../tasks/m5.md#rec-maint-001) | Retire superseded relay, state and adapter paths after cutover | Pending assessment |
-| [REC-MAINT-002](../tasks/m5.md#rec-maint-002) | Align onboarding and historical progress references with verified behavior | Pending assessment |
+| [REC-MAINT-002](../tasks/m5.md#rec-maint-002) | Align onboarding and historical progress references with verified behavior | [Onboarding and historical links verified](#rec-maint-002) |
 | [REC-SEC-005](../tasks/m5.md#rec-sec-005) | Verify safe exposure of the approved recovery slice | Pending assessment |
 | [REC-BASE-011](../tasks/m5.md#rec-base-011) | Accept resumption of normal feature development | Pending assessment |
 
