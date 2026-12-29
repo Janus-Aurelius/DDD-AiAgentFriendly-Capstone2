@@ -84,7 +84,15 @@ class RecoveryFactRelayIT {
                         command.execute("ALTER DATABASE " + database.name() + " ALLOW_CONNECTIONS true");
                     }
                 }
-                assertThat(health.readiness().getStatusCode().value()).isEqualTo(200);
+                // PostgreSQL accepting connections and the pool obtaining a usable connection are separate events.
+                long recoveryStarted = System.nanoTime();
+                int restoredStatus = health.readiness().getStatusCode().value();
+                while (restoredStatus == 503 && System.nanoTime() - recoveryStarted < TimeUnit.SECONDS.toNanos(6)) {
+                    Thread.sleep(100);
+                    restoredStatus = health.readiness().getStatusCode().value();
+                }
+                assertThat(restoredStatus).isEqualTo(200);
+                assertThat(Duration.ofNanos(System.nanoTime() - recoveryStarted)).isLessThan(Duration.ofSeconds(6));
                 assertThat(readiness.check()).isEqualTo(RecoveryDeliveryReadiness.Status.READY);
                 try (var lock = database.dataSource().getConnection(); var statement = lock.createStatement()) {
                     lock.setAutoCommit(false);

@@ -4,7 +4,7 @@ Prepared 14 December 2026 for the two-person project team. The inventory reflect
 
 ## What we are agreeing to
 
-**Recovery comes first.** Finish the approved remediation scope and reach the `REC-BASE-011` decision before resuming normal feature development. All 78 tracker tasks appear in the inventory below, including completed work and the 16 deferred M6 tasks. Deferred work becomes a recovery obligation only after an explicit scope decision and the applicable gates. Tonight's agent restructuring discussion is preparation for that decision process. Record ideas, impacts and questions while keeping implementation within approved remediation. [Resumption gate](remediation-tracker.md#rec-base-011) · [Deferred scope](remediation-tracker.md#20-deferred-and-future-development-backlog)
+**Recovery comes first.** The [owner-approved synthetic analytics assessment](pim-medallion-agent-pilot.md) can run in parallel with recovery. Finish the approved remediation scope and reach the `REC-BASE-011` decision before resuming normal feature development. All 78 tracker tasks appear in the inventory below, including completed work and the M6 tasks. Deferred work becomes a recovery obligation only after an explicit scope decision and the applicable gates. Record ideas, impacts and questions while keeping implementation within approved remediation. [Resumption gate](remediation-tracker.md#rec-base-011) · [Deferred scope](remediation-tracker.md#20-deferred-and-future-development-backlog)
 
 The **PIM lead** owns the PIM workstream and has the final say on team scope, product behavior, shared contracts, consequential design choices, and acceptance. The **AI integration lead** owns the agent workstream and leads the technical investigation and proposals on that side. Both can make routine implementation choices within the agreed boundary. The PIM lead records the team decision after consulting the AI integration lead and obtaining any acceptance the tracker reserves for a supervisor, data owner, consumer owner, or operator. A work lead owns execution and evidence for a task. Approval authority follows the decision record. [Decision authority and required outputs](remediation-tracker.md#19-architectural-decision-backlog)
 
@@ -36,7 +36,7 @@ For example, let PIM decide whether a held SKU can expose product fields. The AI
 
 ## First work to coordinate
 
-The live tracker now records **54 DONE**, **1 READY**, **0 IN_PROGRESS**, **6 BLOCKED**, **1 NOT_STARTED**, **16 DEFERRED**. The inventory includes historical status rows and dated updates. Check the live tracker before starting a task.
+The live tracker now records **56 DONE**, **1 READY**, **0 IN_PROGRESS**, **6 BLOCKED**, **1 NOT_STARTED**, **14 DEFERRED**. The inventory includes historical status rows and dated updates. Check the live tracker before starting a task.
 
 | PIM lead | AI integration lead | Result you can review together |
 | --- | --- | --- |
@@ -222,7 +222,7 @@ Keep these visible for scope review. Each selected capability requires explicit 
 | [REC-LOC-001](tasks/m6.md#rec-loc-001) | Restore regional items and release one locale override reliably | PIM | [DEFERRED](remediation-tracker.md#rec-loc-001) |
 | [REC-FIN-002](tasks/m6.md#rec-fin-002) | Verify temporal financial and logistics history under concurrency | PIM | [DEFERRED](remediation-tracker.md#rec-fin-002) |
 | [REC-REL-001](tasks/m6.md#rec-rel-001) | Define and add approved merchandising relationships | PIM | [DEFERRED](remediation-tracker.md#rec-rel-001) |
-| [REC-ANL-001](tasks/m6.md#rec-anl-001) | Add independent Bronze ingestion for an approved additional analytics consumer | PIM | [DEFERRED](remediation-tracker.md#rec-anl-001) |
-| [REC-ANL-002](tasks/m6.md#rec-anl-002) | Assess larger analytics, search and deployment only against measured needs | PIM | [DEFERRED](remediation-tracker.md#rec-anl-002) |
+| [REC-ANL-001](tasks/m6.md#rec-anl-001) | Add independent Bronze ingestion for an approved additional analytics consumer | PIM | [DONE](remediation-tracker.md#rec-anl-001) · Isolated Bronze delivery and replay |
+| [REC-ANL-002](tasks/m6.md#rec-anl-002) | Assess larger analytics, search and deployment only against measured needs | PIM | [DONE](remediation-tracker.md#rec-anl-002) · [Verified relational assessment](pim-medallion-agent-pilot.md) |
 | [REC-INT-003](tasks/m6.md#rec-int-003) | Version and review reusable supplier mappings if retained | PIM | [DEFERRED](remediation-tracker.md#rec-int-003) |
 | [REC-ANL-003](tasks/m6.md#rec-anl-003) | Validate forecasting and decision support if retained | PIM | [DEFERRED](remediation-tracker.md#rec-anl-003) |

@@ -1,0 +1,11 @@
+{
+  "context": {"skuId": "SYNTHETIC-001", "market": "VN", "channel": "ONLINE", "horizon": "synthetic-quarter-01", "currency": "VND"},
+  "baseline": {"version": "fixture-baseline-v1", "units": 400, "netRevenuePerUnitMinor": 10000, "variableCostPerUnitMinor": 6000},
+  "response": {"version": "synthetic-response-v1", "unitsAtReferenceSpend": 300, "referenceSpendMinor": 2000000, "maxIncrementalUnits": 300},
+  "constraints": {"pimEligibility": "ELIGIBLE", "evidenceRef": "synthetic-eligibility-and-supply-01", "sellableUnits": 900},
+  "plans": [
+    {"name": "No campaign", "spendMinor": 0},
+    {"name": "Requested budget", "spendMinor": 2000000},
+    {"name": "Smaller trial", "spendMinor": 500000}
+  ]
+}

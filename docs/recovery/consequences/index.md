@@ -355,8 +355,24 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | Area | Consequence and action |
 | --- | --- |
 | Onboarding | Use the live tracker for status and gate decisions. Earlier walkthroughs and progress percentages remain available as historical evidence. |
-| Readiness test | The current reactor reproduced a 503 at the immediate post-reconnection assertion on native and Docker PostgreSQL. Track the timing separately from packaged startup and existing delivery evidence. |
+| Readiness test | The current reactor reproduced a 503 at the immediate post-reconnection assertion on native and Docker PostgreSQL. Track the timing separately from packaged startup and existing delivery evidence. The [readiness follow-up](../tasks/m4.md#rec-ops-002) verifies bounded recovery. |
 | Integration | The onboarding contract distinguishes the health-only packaged runtime from isolated business fixtures. Future provider and UI changes should update the verified paths and their evidence together. |
+
+## REC-ANL-002
+
+| Area | Consequence and action |
+| --- | --- |
+| Relational decision | The fixed extract and replay yielded the same scenario outputs at each cutoff. Use the fixed extract as the control and confirm the sink and replay operator before enabling the independent Bronze group. |
+| Source facts | The operational v1 event lacks independent effective and recorded timestamps and full product attributes. Preserve unknowns and obtain additional facts only through an approved source. Keep the Bronze group and offsets separate from the operational projection. |
+| Scenario and agent | The fixture shows arithmetic and feasibility. Its forecast and response inputs are synthetic. Future tools must resolve evidence, revalidate current eligibility, and distinguish total revenue, incremental revenue and contribution after marketing. [Pilot contracts](../pim-medallion-agent-pilot.md) |
+
+## REC-ANL-001
+
+| Area | Consequence and action |
+| --- | --- |
+| Delivery boundary | Bronze owns a separate database and group. Append-only receipts retain raw bytes and separate ingestion time. Replay leaves operational offsets alone. A failed sink write prevents Bronze offset progress. |
+| Analytical use | A contiguous family sequence is evidence about observed source facts. Inspect partition coverage, rejected receipts, and source watermarks before claiming completeness. Future Silver uses the historical cutoff and PIM still decides current eligibility. |
+| Operations | The verified adapter is lab-only. Assign the persistent sink/replay operator and approve retention before ongoing activation. [Implementation record](../tasks/m6.md#rec-anl-001) |
 
 ## Task index
 
@@ -468,7 +484,7 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | [REC-LOC-001](../tasks/m6.md#rec-loc-001) | Restore regional items and release one locale override reliably | Pending assessment |
 | [REC-FIN-002](../tasks/m6.md#rec-fin-002) | Verify temporal financial and logistics history under concurrency | Pending assessment |
 | [REC-REL-001](../tasks/m6.md#rec-rel-001) | Define and add approved merchandising relationships | Pending assessment |
-| [REC-ANL-001](../tasks/m6.md#rec-anl-001) | Add independent Bronze ingestion for an approved additional analytics consumer | Pending assessment |
-| [REC-ANL-002](../tasks/m6.md#rec-anl-002) | Assess larger analytics, search and deployment only against measured needs | Pending assessment |
+| [REC-ANL-001](../tasks/m6.md#rec-anl-001) | Add independent Bronze ingestion for an approved additional analytics consumer | [Synthetic delivery and replay verified](#rec-anl-001) |
+| [REC-ANL-002](../tasks/m6.md#rec-anl-002) | Assess larger analytics, search and deployment only against measured needs | [Relational assessment verified](#rec-anl-002) |
 | [REC-INT-003](../tasks/m6.md#rec-int-003) | Version and review reusable supplier mappings if retained | Pending assessment |
 | [REC-ANL-003](../tasks/m6.md#rec-anl-003) | Validate forecasting and decision support if retained | Pending assessment |

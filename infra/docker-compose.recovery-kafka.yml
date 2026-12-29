@@ -19,7 +19,8 @@ services:
         user_admin="disposable-admin"
         user_relay="disposable-relay"
         user_projection="disposable-projection"
-        user_audit_fixture="disposable-audit-fixture";
+        user_audit_fixture="disposable-audit-fixture"
+        user_bronze="disposable-bronze";
       KAFKA_AUTHORIZER_CLASS_NAME: org.apache.kafka.metadata.authorizer.StandardAuthorizer
       KAFKA_SUPER_USERS: User:admin;User:ANONYMOUS
       KAFKA_ALLOW_EVERYONE_IF_NO_ACL_FOUND: "false"

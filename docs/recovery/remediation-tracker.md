@@ -197,8 +197,8 @@ Hard prerequisites link to index rows. Source references use existing gap/decisi
 | <a id="rec-loc-001"></a>[REC-LOC-001](tasks/m6.md#rec-loc-001) | Restore regional items and release one locale override reliably | L | M6 | P4 | DEFERRED | [REC-BASE-008](#rec-base-008), [REC-DATA-003](#rec-data-003), [REC-POL-002](#rec-pol-002), [REC-EVT-005](#rec-evt-005) | L | [GAP-LOC-01](#gap-loc-01), [GAP-POL-02](#gap-pol-02), [GAP-EVT-04](#gap-evt-04), [GAP-DAM-02](#gap-dam-02) |
 | <a id="rec-fin-002"></a>[REC-FIN-002](tasks/m6.md#rec-fin-002) | Verify temporal financial and logistics history under concurrency | C | M6 | P4 | DEFERRED | [REC-FIN-001](#rec-fin-001), [REC-DATA-006](#rec-data-006), [REC-BASE-002](#rec-base-002) | M | [GAP-FIN-01](#gap-fin-01), [GAP-DATA-02](#gap-data-02), [GAP-DATA-03](#gap-data-03) |
 | <a id="rec-rel-001"></a>[REC-REL-001](tasks/m6.md#rec-rel-001) | Define and add approved merchandising relationships | L | M6 | P4 | DEFERRED | [REC-BASE-002](#rec-base-002), [REC-DATA-006](#rec-data-006) | M | [GAP-REL-01](#gap-rel-01), [GAP-BND-01](#gap-bnd-01), [GAP-SCOPE-01](#gap-scope-01) |
-| <a id="rec-anl-001"></a>[REC-ANL-001](tasks/m6.md#rec-anl-001) | Add independent Bronze ingestion for an approved additional analytics consumer | R | M6 | P4 | DEFERRED | [REC-BASE-007](#rec-base-007), [REC-TEST-003](#rec-test-003) | L | [GAP-ANL-01](#gap-anl-01), [GAP-EVT-01](#gap-evt-01), [GAP-EVT-02](#gap-evt-02), [GAP-READ-01](#gap-read-01) |
-| <a id="rec-anl-002"></a>[REC-ANL-002](tasks/m6.md#rec-anl-002) | Assess larger analytics, search and deployment only against measured needs | R | M6 | P4 | DEFERRED | [REC-TEST-004](#rec-test-004), [REC-TEST-003](#rec-test-003) | M | [GAP-ANL-01](#gap-anl-01), [GAP-OPS-01](#gap-ops-01), [GAP-RES-01](#gap-res-01), [GAP-SCOPE-01](#gap-scope-01) |
+| <a id="rec-anl-001"></a>[REC-ANL-001](tasks/m6.md#rec-anl-001) | Add independent Bronze ingestion for an approved additional analytics consumer | R | M6 | P4 | DONE | [REC-BASE-007](#rec-base-007), [REC-TEST-003](#rec-test-003) | L | [GAP-ANL-01](#gap-anl-01), [GAP-EVT-01](#gap-evt-01), [GAP-EVT-02](#gap-evt-02), [GAP-READ-01](#gap-read-01) |
+| <a id="rec-anl-002"></a>[REC-ANL-002](tasks/m6.md#rec-anl-002) | Assess larger analytics, search and deployment only against measured needs | R | M6 | P4 | DONE | [REC-TEST-004](#rec-test-004), [REC-TEST-003](#rec-test-003) | M | [GAP-ANL-01](#gap-anl-01), [GAP-OPS-01](#gap-ops-01), [GAP-RES-01](#gap-res-01), [GAP-SCOPE-01](#gap-scope-01) |
 | <a id="rec-int-003"></a>[REC-INT-003](tasks/m6.md#rec-int-003) | Version and review reusable supplier mappings if retained | F | M6 | P4 | DEFERRED | [REC-BASE-002](#rec-base-002), [REC-INT-002](#rec-int-002) | M | [GAP-INT-01](#gap-int-01), [GAP-TAX-01](#gap-tax-01), [GAP-SCOPE-01](#gap-scope-01) |
 | <a id="rec-anl-003"></a>[REC-ANL-003](tasks/m6.md#rec-anl-003) | Validate forecasting and decision support if retained | R | M6 | P4 | DEFERRED | [REC-ANL-001](#rec-anl-001), [REC-ANL-002](#rec-anl-002), [REC-BASE-009](#rec-base-009) | L | [GAP-ANL-01](#gap-anl-01), [GAP-RES-01](#gap-res-01), [GAP-SCOPE-01](#gap-scope-01) |
 
@@ -231,6 +231,10 @@ flowchart LR
     Test["OPS-003 / TEST-003"]
     Close["M5 Migration, UAT, experiments and acceptance"]
     Ext["M6 Selected extensions"]
+    Workload["TEST-004 workload evidence"]
+    Assessment["ANL-002 isolated assessment"]
+    Bronze["ANL-001 Bronze acceptance"]
+    Forecast["ANL-003 forecast acceptance"]
     M0 --> D
     P --> D
     M0 --> Gate
@@ -246,9 +250,17 @@ flowchart LR
     View --> Test
     Test --> Close
     Close -. scope decision .-> Ext
+    Test --> Assessment
+    Workload --> Assessment
+    Test --> Bronze
+    Assessment -. pilot activation decision .-> Bronze
+    Assessment --> Forecast
+    Bronze --> Forecast
 ```
 
 **Graph check.** 78 task nodes and 203 hard edges. All prerequisites resolve, the graph is acyclic, every edge stays within its milestone or points to an earlier milestone, and no M0–M5 task depends on M6.
+
+The owner-approved [parallel analytics pilot](pim-medallion-agent-pilot.md) proceeds under REC-ANL-002 after TEST-003 and TEST-004. The diagram shows a proposed activation sequence for Bronze. The live rows retain the hard dependencies and formal acceptance gates.
 
 ## 11. Critical recovery path
 
@@ -570,6 +582,8 @@ The six v0.2 ADRs are proposed. AI draft ADR-1…5 use the older namespace. DEC-
 | AI draft ADR-5 | Compliance, security and architecture owners | [REC-BASE-006](#rec-base-006), [REC-SEC-004](#rec-sec-004), [REC-EVT-004](#rec-evt-004), [REC-SAFE-003](#rec-safe-003) | Protect deterministic restrictions from unrelated AI/analytics; retain or disposition precise performance obligations. |
 | November § Open Questions | Product, architecture and affected operations owner | [REC-BASE-002](#rec-base-002), [REC-BASE-006](#rec-base-006), [REC-BASE-007](#rec-base-007) | Preserve documented per-schema outboxes and 60-second recovery, and standard monotonic external price/stock upserts into Elasticsearch where those paths are retained. Record an explicit supersession for any approved replacement. |
 
+**Owner direction · PIM, Medallion and AI.** The [pilot record](pim-medallion-agent-pilot.md) records the approved parallel scope and application of DEC-01/04/05/06/07/08. Preserve the original decision records and existing exposure gates.
+
 ## 20. Deferred and future development backlog
 
 Scope dispositions today are planning recommendations against candidate v0.2. A retained historical commitment is still a release obligation for its applicable capability. Out-of-slice high-severity paths remain isolated with SEC-002 until their owner gates clear. Revisit at DEC-01/06 or after the measurements and partner evidence below.
@@ -582,7 +596,7 @@ Scope dispositions today are planning recommendations against candidate v0.2. A 
 | Licensed content and localized variants | [REC-DAM-001](#rec-dam-001), [REC-DAM-002](#rec-dam-002), [REC-DAM-003](#rec-dam-003), [REC-LOC-001](#rec-loc-001) | Activate only if required by selected category/market. Can retain references alone when approved. Prove rights, expiry and reconstitution. |
 | Financial temporal depth and merchandising relations | [REC-FIN-002](#rec-fin-002), [REC-REL-001](#rec-rel-001) | Revisit retained historical use cases, external ownership and clear business evidence. Track local historical records through data migration. |
 | External Spring AI vs fixture, richer interface | [REC-BASE-008](#rec-base-008), [REC-AI-004](#rec-ai-004), [REC-UI-001](#rec-ui-001) | UI/API choice is decided in M0. Real runtime only when required by acceptance. Richer UI remains uncommitted. |
-| Additional Bronze, Silver/Gold/forecasting and advanced infrastructure | [REC-ANL-001](#rec-anl-001), [REC-ANL-002](#rec-anl-002), [REC-ANL-003](#rec-anl-003) | First Bronze fits READ-001 if selected. Additional sinks, services, Redis/ES, CDC and compute expansion need approved demand or measured constraints. |
+| Additional Bronze, Silver/Gold/forecasting and advanced infrastructure | [REC-ANL-001](#rec-anl-001), [REC-ANL-002](#rec-anl-002), [REC-ANL-003](#rec-anl-003) | Owner approved the [isolated REC-ANL-002 pilot](pim-medallion-agent-pilot.md). Activation and verification of an independent Bronze consumer belong to ANL-001. Forecasting acceptance belongs to ANL-003. Additional infrastructure depends on measured need. |
 | Procurement/SRM, ERP/OMS execution, carrier/refund operations, storefront checkout and external analytics ownership | [REC-BASE-002](#rec-base-002), [REC-BASE-004](#rec-base-004), [REC-BASE-006](#rec-base-006) | External or excluded from candidate PIM authority. Reconsider only on approved product scope and owners. PIM integrates through governed contracts. |
 | Multitenancy, broad supplier portal, multiple taxonomies and full UI | [REC-ANL-002](#rec-anl-002), [REC-BASE-008](#rec-base-008) | Excluded from proposed initial slice, with explicit future option only on owner decision. |
 | Reusable supplier mapping and approvals | [REC-INT-003](#rec-int-003) | Retain only if charter business baseline/selected intake requires it. Core deterministic staging remains ready once its own decisions clear. |
@@ -670,6 +684,9 @@ Scope dispositions today are planning recommendations against candidate v0.2. A 
 | 29 Dec 2026 | Verified [REC-TEST-003](tasks/m4.md#rec-test-003) signed journey delivery, restart, duplicate replay and hold-safe rebuild. | DONE in isolated PIM. REC-TEST-004 and REC-MAINT-002 are eligible. |
 | 29 Dec 2026 | Measured [REC-TEST-004](tasks/m5.md#rec-test-004) approved E-08 workload and recovery on real PostgreSQL and Kafka. | DONE for the lab. |
 | 29 Dec 2026 | Verified [REC-MAINT-002](tasks/m5.md#rec-maint-002) onboarding, recovery links and packaged startup. | DONE. REC-BASE-011 still needs REC-SEC-005 and REC-RES-002. |
+| 29 Dec 2026 | Owner approved the [parallel synthetic analytics assessment](pim-medallion-agent-pilot.md). Verified the deterministic scenario slice. | REC-ANL-002 IN_PROGRESS. Bronze and forecasting retain their acceptance gates. |
+| 29 Dec 2026 | Completed [REC-ANL-002](tasks/m6.md#rec-anl-002) by comparing fixed extracts and relational replay at identical cutoffs. | DONE at assessment scope. Confirm the named Bronze operator before activation under REC-ANL-001. |
+| 29 Dec 2026 | Verified [REC-ANL-001](tasks/m6.md#rec-anl-001) independent Bronze storage, Kafka checkpoint recovery and isolated credentials. | DONE for synthetic lab. REC-ANL-003 technical prerequisites are complete. |
 | Pending | Per-task implementation, runtime commands/results, migrations, PRs and owner acceptance. | See task specifications. |
 
 **Completeness limitations.** All material finding IDs and proposed v0.2 requirement IDs in reviewed sources are mapped. The original business baseline’s exact BR-01–14, eight scenarios and six KPIs are outstanding and explicitly assigned to BASE-012. No known audit or gap ID is unmapped. Exact runtime feature wiring, real data shapes, external consumers, full module internals, private library behavior, production configuration and unpublished design decisions remain outside the verified baseline. Historical test and roadmap claims remain evidence for a limited context. There is no application rerun, live broker/storage evaluation, load result, rollout, secret or production data inspection for this planning pass. Conditional scopes and candidate files are explicit. Reconcile new evidence and task overlaps before changing shared code. No remaining prerequisite gaps, cycles or duplicate IDs were identified by the structural check.

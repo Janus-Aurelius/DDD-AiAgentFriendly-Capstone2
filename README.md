@@ -58,7 +58,7 @@ The [PostgreSQL CI workflow](.github/workflows/postgresql.yml) runs the reactor 
 mvn -f backend-java/pom.xml -B -Ppostgresql-it clean verify
 ```
 
-See the [latest verification record](docs/recovery/tasks/m5.md#rec-maint-002) for the relay readiness test result after database reconnection.
+See the [readiness verification record](docs/recovery/tasks/m4.md#rec-ops-002) for the bounded recovery check after database reconnection.
 
 ---
 
@@ -76,4 +76,4 @@ flowchart LR
 
 - Catalog owns family and SKU state, Taxonomy owns typed schema versions, and Compliance owns scoped policy and hold decisions. The [context map](docs/context-map.md) links the design and module boundaries.
 - The [signed supplier-to-release test](docs/recovery/tasks/m3.md#rec-test-002) verifies review authority, historical releases, and committed outbox facts. The [delivery and recovery test](docs/recovery/tasks/m4.md#rec-test-003) verifies the selected Kafka channel, projection, restart, and replay.
-- [Live agent integration](docs/recovery/tasks/m5.md#rec-ai-004) and the [steward UI](docs/recovery/tasks/m5.md#rec-ui-001) have separate approval and verification gates.
+- [Live agent integration](docs/recovery/tasks/m5.md#rec-ai-004) and the [steward UI](docs/recovery/tasks/m5.md#rec-ui-001) have separate approval and verification gates. The [PIM, Medallion, and agent pilot](docs/recovery/pim-medallion-agent-pilot.md) records the approved analytical direction.

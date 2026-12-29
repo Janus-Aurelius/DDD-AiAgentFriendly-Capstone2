@@ -4,6 +4,7 @@ set -euo pipefail
 topic=catalog.recovery.facts.v1
 projection_group=pim-recovery-channel-v1
 fixture_group=pim-recovery-audit-fixture-v1
+bronze_group=pim-recovery-bronze-lab-v1
 bootstrap=kafka:9092
 bin=/opt/kafka/bin
 config=$(mktemp)
@@ -27,8 +28,11 @@ case "${1:-}" in
     acls --add --allow-principal User:projection --consumer --topic "$topic" --group "$projection_group"
     acls --add --allow-principal User:audit_fixture --consumer --topic "$topic" --group "$fixture_group"
     ;;
-  check) ;;
-  *) echo "Usage: routes.sh provision|check" >&2; exit 2 ;;
+  provision-bronze)
+    acls --add --allow-principal User:bronze --consumer --topic "$topic" --group "$bronze_group"
+    ;;
+  check|check-bronze) ;;
+  *) echo "Usage: routes.sh provision|check|provision-bronze|check-bronze" >&2; exit 2 ;;
 esac
 
 description=$(topics --describe --topic "$topic")
@@ -57,3 +61,10 @@ require_acl TOPIC "$topic" projection READ
 require_acl TOPIC "$topic" audit_fixture READ
 require_acl GROUP "$projection_group" projection READ
 require_acl GROUP "$fixture_group" audit_fixture READ
+
+case "$1" in
+  provision-bronze|check-bronze)
+    require_acl TOPIC "$topic" bronze READ
+    require_acl GROUP "$bronze_group" bronze READ
+    ;;
+esac
