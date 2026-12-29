@@ -36,7 +36,7 @@ For example, let PIM decide whether a held SKU can expose product fields. The AI
 
 ## First work to coordinate
 
-The live tracker now records **47 DONE**, **3 READY**, **0 IN_PROGRESS**, **8 BLOCKED**, **4 NOT_STARTED**, **16 DEFERRED**. The inventory includes historical status rows and dated updates. Check the live tracker before starting a task.
+The live tracker now records **53 DONE**, **2 READY**, **0 IN_PROGRESS**, **6 BLOCKED**, **1 NOT_STARTED**, **16 DEFERRED**. The inventory includes historical status rows and dated updates. Check the live tracker before starting a task.
 
 | PIM lead | AI integration lead | Result you can review together |
 | --- | --- | --- |
@@ -160,7 +160,7 @@ Prove one supplier-to-release journey. The agent relies on the version, evidence
 | --- | --- | --- | --- |
 | [REC-TAX-001](tasks/m3.md#rec-tax-001) | Publish immutable category schemas and validate typed values | PIM · joint review | [DONE](remediation-tracker.md#rec-tax-001) · 27 Dec |
 | [REC-INT-001](tasks/m3.md#rec-int-001) | Stage raw supplier evidence and quarantine invalid records | PIM | [DONE](remediation-tracker.md#rec-int-001) · PIM lab |
-| [REC-INT-002](tasks/m3.md#rec-int-002) | Promote validated staged facts to a governed Catalog draft | PIM | [READY](remediation-tracker.md#rec-int-002) |
+| [REC-INT-002](tasks/m3.md#rec-int-002) | Promote validated staged facts to a governed Catalog draft | PIM | [DONE](remediation-tracker.md#rec-int-002) · Isolated supplier lineage |
 | [REC-AI-001](tasks/m3.md#rec-ai-001) | Persist typed revision-bound proposals and evidence | PIM · joint review | [DONE](remediation-tracker.md#rec-ai-001) · Loopback provider verified |
 | [REC-AI-002](tasks/m3.md#rec-ai-002) | Enforce protected-field precedence and attributable review | PIM · joint review | [DONE](remediation-tracker.md#rec-ai-002) · PIM review verified |
 | [REC-AI-003](tasks/m3.md#rec-ai-003) | Make stale or repeated promotion conflict atomically | PIM · joint review | [DONE](remediation-tracker.md#rec-ai-003) · PIM draft promotion |
@@ -168,8 +168,8 @@ Prove one supplier-to-release journey. The agent relies on the version, evidence
 | [REC-EVT-001](tasks/m3.md#rec-evt-001) | Specify public event facts, identity and ordering | PIM · joint review | [DONE](remediation-tracker.md#rec-evt-001) · 27 Dec |
 | [REC-EVT-002](tasks/m3.md#rec-evt-002) | Commit release, restriction and covered event rows atomically | PIM | [DONE](remediation-tracker.md#rec-evt-002) · Atomic persistence |
 | [REC-API-001](tasks/m3.md#rec-api-001) | Reconcile enabled HTTP contracts and domain error responses | PIM · joint review | [DONE](remediation-tracker.md#rec-api-001) · Packaged readiness accepted |
-| [REC-API-002](tasks/m3.md#rec-api-002) | Expose scoped product, proposal and historical release discovery | PIM · joint review | [READY](remediation-tracker.md#rec-api-002) |
-| [REC-TEST-002](tasks/m3.md#rec-test-002) | Prove supplier-to-release through the governed API | PIM · joint review | [NOT_STARTED](remediation-tracker.md#rec-test-002) |
+| [REC-API-002](tasks/m3.md#rec-api-002) | Expose scoped product, proposal and historical release discovery | PIM · joint review | [DONE](remediation-tracker.md#rec-api-002) · Isolated scoped discovery |
+| [REC-TEST-002](tasks/m3.md#rec-test-002) | Prove supplier-to-release through the governed API | PIM · joint review | [DONE](remediation-tracker.md#rec-test-002) · Signed synthetic governed journey |
 
 ### M4 — Delivery and recovery
 
@@ -184,8 +184,8 @@ Prove one approved subscriber with durable receipts, restriction handling, and r
 | [REC-READ-002](tasks/m4.md#rec-read-002) | Rebuild downstream state and reconcile from a watermark | PIM | [DONE](remediation-tracker.md#rec-read-002) · Checkpoint rebuild verified |
 | [REC-SAFE-001](tasks/m4.md#rec-safe-001) | Prevent stale or unknown downstream eligibility from becoming available | PIM · joint review | [DONE](remediation-tracker.md#rec-safe-001) · Isolated current-authority eligibility |
 | [REC-OPS-002](tasks/m4.md#rec-ops-002) | Expose readiness, lag, failed messages and bounded dependency behavior | PIM | [DONE](remediation-tracker.md#rec-ops-002) |
-| [REC-OPS-003](tasks/m4.md#rec-ops-003) | Rehearse deployment, backup restore and read-side recovery | PIM | [READY](remediation-tracker.md#rec-ops-003) |
-| [REC-TEST-003](tasks/m4.md#rec-test-003) | Prove full delivery and recovery against PostgreSQL and Kafka | PIM · joint review | [NOT_STARTED](remediation-tracker.md#rec-test-003) |
+| [REC-OPS-003](tasks/m4.md#rec-ops-003) | Rehearse deployment, backup restore and read-side recovery | PIM | [DONE](remediation-tracker.md#rec-ops-003) · Synthetic lab restore and replay |
+| [REC-TEST-003](tasks/m4.md#rec-test-003) | Prove full delivery and recovery against PostgreSQL and Kafka | PIM · joint review | [DONE](remediation-tracker.md#rec-test-003) · Signed delivery and recovery |
 
 ### M5 — Acceptance and evaluation
 
@@ -193,14 +193,14 @@ Prove the selected interface and experience, review compatibility and safe expos
 
 | Task | Work | Proposed lead | 14 Dec snapshot |
 | --- | --- | --- | --- |
-| [REC-UI-001](tasks/m5.md#rec-ui-001) | Demonstrate one steward journey using the approved interface | AI integration · joint review | [BLOCKED](remediation-tracker.md#rec-ui-001) |
+| [REC-UI-001](tasks/m5.md#rec-ui-001) | Demonstrate one steward journey using the approved interface | AI integration · joint review | [READY](remediation-tracker.md#rec-ui-001) |
 | [REC-AI-004](tasks/m5.md#rec-ai-004) | Connect the approved external agent runtime when selected | AI integration · joint review | [BLOCKED](remediation-tracker.md#rec-ai-004) |
-| [REC-TEST-004](tasks/m5.md#rec-test-004) | Measure accepted lab workload and resource envelope | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-test-004) |
+| [REC-TEST-004](tasks/m5.md#rec-test-004) | Measure accepted lab workload and resource envelope | PIM · joint review | [DONE](remediation-tracker.md#rec-test-004) · DEC-08 lab results |
 | [REC-RES-001](tasks/m5.md#rec-res-001) | Evaluate agent understanding and recovery with matched safeguards | AI integration · joint review | [BLOCKED](remediation-tracker.md#rec-res-001) |
 | [REC-RES-002](tasks/m5.md#rec-res-002) | Compare human-only and AI-assisted steward outcomes | AI integration · joint review | [BLOCKED](remediation-tracker.md#rec-res-002) |
 | [REC-DATA-006](tasks/m5.md#rec-data-006) | Cut over working data, contracts and retained release history safely | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-data-006) |
 | [REC-MAINT-001](tasks/m5.md#rec-maint-001) | Retire superseded relay, state and adapter paths after cutover | PIM | [NOT_STARTED](remediation-tracker.md#rec-maint-001) |
-| [REC-MAINT-002](tasks/m5.md#rec-maint-002) | Align onboarding and historical progress references with verified behavior | PIM · joint review | [NOT_STARTED](remediation-tracker.md#rec-maint-002) |
+| [REC-MAINT-002](tasks/m5.md#rec-maint-002) | Align onboarding and historical progress references with verified behavior | PIM · joint review | [READY](remediation-tracker.md#rec-maint-002) |
 | [REC-SEC-005](tasks/m5.md#rec-sec-005) | Verify safe exposure of the approved recovery slice | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-sec-005) |
 | [REC-BASE-011](tasks/m5.md#rec-base-011) | Accept resumption of normal feature development | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-base-011) |
 

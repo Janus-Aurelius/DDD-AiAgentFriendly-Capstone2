@@ -1,0 +1,133 @@
+PIM REC-TEST-004 E-08 aggregate and resource export
+Docker PostgreSQL 16.16, embedded Kafka 3.7.0, Java 25.0.2, Intel i5-1240P, 16 logical CPUs
+E08 hostMemoryBytes=16607211520
+E08 postgresContainer time=2026-12-29T05:22:05Z cpu=0.03% memory=32.19MiB / 15.47GiB io=0B / 52.6MB
+E08 fixture families=95 skus=95 seededProposals=94 schema=1 scope=VN/ONLINE
+E08 postgresContainer time=2026-12-29T05:22:36Z cpu=1.57% memory=70.75MiB / 15.47GiB io=0B / 64.7MB
+E08 sample run=1 index=0 heapBytes=77802096 kafkaLogBytes=2578 groupOffset=3 brokerLag=0 pg={bytes=10460183, numbackends=10, blks_read=43, blks_hit=67944}
+E08 postgresContainer time=2026-12-29T05:23:07Z cpu=0.83% memory=71.11MiB / 15.47GiB io=0B / 69.6MB
+E08 sample run=1 index=90 heapBytes=92482160 kafkaLogBytes=5434 groupOffset=7 brokerLag=0 pg={bytes=10484759, numbackends=10, blks_read=43, blks_hit=70220}
+E08 postgresContainer time=2026-12-29T05:23:38Z cpu=1.32% memory=72.09MiB / 15.47GiB io=0B / 87.1MB
+E08 sample run=1 index=180 heapBytes=105065072 kafkaLogBytes=8291 groupOffset=11 brokerLag=0 pg={bytes=10600975, numbackends=10, blks_read=43, blks_hit=78416}
+E08 postgresContainer time=2026-12-29T05:24:09Z cpu=0.84% memory=72.86MiB / 15.47GiB io=0B / 87.6MB
+E08 sample run=1 index=270 heapBytes=117647984 kafkaLogBytes=11866 groupOffset=16 brokerLag=0 pg={bytes=10682895, numbackends=10, blks_read=43, blks_hit=81069}
+E08 postgresContainer time=2026-12-29T05:24:40Z cpu=0.93% memory=72.65MiB / 15.47GiB io=0B / 88.5MB
+E08 sample run=1 index=360 heapBytes=89911520 kafkaLogBytes=14726 groupOffset=20 brokerLag=0 pg={bytes=10861591, numbackends=10, blks_read=43, blks_hit=85857}
+E08 postgresContainer time=2026-12-29T05:25:11Z cpu=0.88% memory=72.38MiB / 15.47GiB io=0B / 89.2MB
+E08 sample run=1 index=450 heapBytes=104591584 kafkaLogBytes=18301 groupOffset=25 brokerLag=0 pg={bytes=10927127, numbackends=10, blks_read=43, blks_hit=88989}
+E08 postgresContainer time=2026-12-29T05:25:42Z cpu=1.07% memory=72.62MiB / 15.47GiB io=0B / 89.9MB
+E08 sample run=1 index=540 heapBytes=77991896 kafkaLogBytes=21161 groupOffset=29 brokerLag=0 pg={bytes=10976279, numbackends=10, blks_read=43, blks_hit=94505}
+E08 postgresContainer time=2026-12-29T05:26:13Z cpu=0.94% memory=72.35MiB / 15.47GiB io=0B / 90.3MB
+E08 sample run=1 index=630 heapBytes=92671960 kafkaLogBytes=24736 groupOffset=34 brokerLag=0 pg={bytes=11017239, numbackends=10, blks_read=43, blks_hit=98408}
+E08 sample run=1 index=720 heapBytes=107352024 kafkaLogBytes=27596 groupOffset=38 brokerLag=0 pg={bytes=10895887, numbackends=10, blks_read=43, blks_hit=102613}
+E08 postgresContainer time=2026-12-29T05:26:45Z cpu=1.26% memory=72.45MiB / 15.47GiB io=0B / 90.8MB
+E08 sample run=1 index=810 heapBytes=84482504 kafkaLogBytes=31171 groupOffset=43 brokerLag=0 pg={bytes=10928655, numbackends=10, blks_read=43, blks_hit=106997}
+E08 postgresContainer time=2026-12-29T05:27:16Z cpu=1.06% memory=72.68MiB / 15.47GiB io=0B / 92.4MB
+E08 sample run=1 index=900 heapBytes=101259720 kafkaLogBytes=34031 groupOffset=47 brokerLag=0 pg={bytes=11107351, numbackends=10, blks_read=43, blks_hit=113857}
+E08 postgresContainer time=2026-12-29T05:27:47Z cpu=1.24% memory=73.09MiB / 15.47GiB io=0B / 95.6MB
+E08 sample run=1 index=990 heapBytes=120134088 kafkaLogBytes=37606 groupOffset=52 brokerLag=0 pg={bytes=11156503, numbackends=10, blks_read=43, blks_hit=118791}
+E08 postgresContainer time=2026-12-29T05:28:18Z cpu=1.14% memory=73.38MiB / 15.47GiB io=0B / 98.9MB
+E08 sample run=1 index=1080 heapBytes=90359664 kafkaLogBytes=40466 groupOffset=56 brokerLag=0 pg={bytes=11246615, numbackends=10, blks_read=43, blks_hit=127281}
+E08 postgresContainer time=2026-12-29T05:28:49Z cpu=1.33% memory=74.17MiB / 15.47GiB io=0B / 102MB
+E08 sample run=1 index=1170 heapBytes=109234032 kafkaLogBytes=44041 groupOffset=61 brokerLag=0 pg={bytes=11254807, numbackends=10, blks_read=43, blks_hit=135676}
+E08 postgresContainer time=2026-12-29T05:29:20Z cpu=1.11% memory=74.22MiB / 15.47GiB io=0B / 105MB
+E08 sample run=1 index=1260 heapBytes=82335344 kafkaLogBytes=46901 groupOffset=65 brokerLag=0 pg={bytes=11328535, numbackends=10, blks_read=43, blks_hit=144208}
+E08 postgresContainer time=2026-12-29T05:29:51Z cpu=1.35% memory=74.41MiB / 15.47GiB io=0B / 105MB
+E08 sample run=1 index=1350 heapBytes=101209712 kafkaLogBytes=50476 groupOffset=70 brokerLag=0 pg={bytes=11361303, numbackends=10, blks_read=43, blks_hit=153107}
+E08 postgresContainer time=2026-12-29T05:30:22Z cpu=1.13% memory=74.38MiB / 15.47GiB io=0B / 106MB
+E08 sample run=1 index=1440 heapBytes=122181232 kafkaLogBytes=53336 groupOffset=74 brokerLag=0 pg={bytes=11385879, numbackends=10, blks_read=43, blks_hit=163273}
+E08 postgresContainer time=2026-12-29T05:30:53Z cpu=1.16% memory=74.65MiB / 15.47GiB io=0B / 106MB
+E08 sample run=1 index=1530 heapBytes=97469800 kafkaLogBytes=56911 groupOffset=79 brokerLag=0 pg={bytes=11435031, numbackends=10, blks_read=43, blks_hit=172077}
+E08 postgresContainer time=2026-12-29T05:31:25Z cpu=1.90% memory=74.82MiB / 15.47GiB io=0B / 107MB
+E08 sample run=1 index=1620 heapBytes=118441320 kafkaLogBytes=59771 groupOffset=83 brokerLag=0 pg={bytes=11451415, numbackends=10, blks_read=43, blks_hit=182335}
+E08 postgresContainer time=2026-12-29T05:31:56Z cpu=1.32% memory=74.86MiB / 15.47GiB io=0B / 107MB
+E08 sample run=1 index=1710 heapBytes=93184968 kafkaLogBytes=63346 groupOffset=88 brokerLag=0 pg={bytes=11492375, numbackends=10, blks_read=43, blks_hit=191708}
+E08 postgresContainer time=2026-12-29T05:32:27Z cpu=1.22% memory=74.51MiB / 15.47GiB io=0B / 109MB
+E08 run=1 pilot=false reads=1260 writes=540 elapsed=600.000s attemptedRate=3.0000 successfulRate=3.0000 errors={} readMs=[p50=3.37,p95=4.30,p99=4.96,max=7.39] writeMs=[p50=7.89,p95=15.44,p99=19.76,max=22.87] startDelayMs=[p50=0.28,p95=0.50,p99=0.57,max=1.24] inboxObservedMs=[p50=1036.23,p95=1975.33,p99=2060.55,max=2060.55] processCpuMs=25660 relayErrors=[]
+E08 run=1 broker-restart-to-inbox-ms=2767.77
+E08 fixture families=95 skus=95 seededProposals=94 schema=1 scope=VN/ONLINE
+E08 postgresContainer time=2026-12-29T05:32:58Z cpu=0.89% memory=73.68MiB / 15.47GiB io=0B / 122MB
+E08 sample run=2 index=0 heapBytes=160666960 kafkaLogBytes=2578 groupOffset=3 brokerLag=0 pg={bytes=10494479, numbackends=10, blks_read=43, blks_hit=74184}
+E08 postgresContainer time=2026-12-29T05:33:29Z cpu=0.92% memory=74.23MiB / 15.47GiB io=0B / 126MB
+E08 sample run=2 index=90 heapBytes=171152720 kafkaLogBytes=5434 groupOffset=7 brokerLag=0 pg={bytes=10519055, numbackends=10, blks_read=43, blks_hit=77849}
+E08 postgresContainer time=2026-12-29T05:34:00Z cpu=0.78% memory=76.08MiB / 15.47GiB io=0B / 127MB
+E08 sample run=2 index=180 heapBytes=108797152 kafkaLogBytes=8291 groupOffset=11 brokerLag=0 pg={bytes=10763287, numbackends=10, blks_read=43, blks_hit=83719}
+E08 postgresContainer time=2026-12-29T05:34:31Z cpu=1.05% memory=76.38MiB / 15.47GiB io=0B / 127MB
+E08 sample run=2 index=270 heapBytes=123477216 kafkaLogBytes=11866 groupOffset=16 brokerLag=0 pg={bytes=10837015, numbackends=10, blks_read=43, blks_hit=86382}
+E08 postgresContainer time=2026-12-29T05:35:02Z cpu=0.89% memory=75.57MiB / 15.47GiB io=0B / 128MB
+E08 sample run=2 index=360 heapBytes=136060128 kafkaLogBytes=14726 groupOffset=20 brokerLag=0 pg={bytes=10707471, numbackends=10, blks_read=43, blks_hit=90387}
+E08 postgresContainer time=2026-12-29T05:35:33Z cpu=1.11% memory=75.81MiB / 15.47GiB io=0B / 129MB
+E08 sample run=2 index=450 heapBytes=150740192 kafkaLogBytes=18301 groupOffset=25 brokerLag=0 pg={bytes=10773007, numbackends=10, blks_read=43, blks_hit=93748}
+E08 postgresContainer time=2026-12-29T05:36:05Z cpu=0.91% memory=75.58MiB / 15.47GiB io=0B / 129MB
+E08 sample run=2 index=540 heapBytes=163323104 kafkaLogBytes=21161 groupOffset=29 brokerLag=0 pg={bytes=10959895, numbackends=10, blks_read=43, blks_hit=99911}
+E08 postgresContainer time=2026-12-29T05:36:36Z cpu=0.94% memory=76.32MiB / 15.47GiB io=0B / 130MB
+E08 sample run=2 index=630 heapBytes=92448960 kafkaLogBytes=24736 groupOffset=34 brokerLag=0 pg={bytes=11025431, numbackends=10, blks_read=43, blks_hit=103657}
+E08 postgresContainer time=2026-12-29T05:37:07Z cpu=0.85% memory=76.17MiB / 15.47GiB io=0B / 130MB
+E08 sample run=2 index=720 heapBytes=109226176 kafkaLogBytes=27596 groupOffset=38 brokerLag=0 pg={bytes=11041815, numbackends=10, blks_read=43, blks_hit=108777}
+E08 postgresContainer time=2026-12-29T05:37:38Z cpu=0.95% memory=76.43MiB / 15.47GiB io=0B / 131MB
+E08 sample run=2 index=810 heapBytes=123906240 kafkaLogBytes=31171 groupOffset=43 brokerLag=0 pg={bytes=11082775, numbackends=10, blks_read=43, blks_hit=113009}
+E08 postgresContainer time=2026-12-29T05:38:09Z cpu=0.92% memory=76.45MiB / 15.47GiB io=0B / 133MB
+E08 sample run=2 index=900 heapBytes=138586304 kafkaLogBytes=34031 groupOffset=47 brokerLag=0 pg={bytes=11140119, numbackends=10, blks_read=43, blks_hit=118506}
+E08 postgresContainer time=2026-12-29T05:38:40Z cpu=1.25% memory=76.75MiB / 15.47GiB io=0B / 136MB
+E08 sample run=2 index=990 heapBytes=155363520 kafkaLogBytes=37606 groupOffset=52 brokerLag=0 pg={bytes=11172887, numbackends=10, blks_read=43, blks_hit=123689}
+E08 postgresContainer time=2026-12-29T05:39:11Z cpu=1.24% memory=76.84MiB / 15.47GiB io=0B / 140MB
+E08 sample run=2 index=1080 heapBytes=174237888 kafkaLogBytes=40466 groupOffset=56 brokerLag=0 pg={bytes=11230231, numbackends=10, blks_read=43, blks_hit=132663}
+E08 postgresContainer time=2026-12-29T05:39:42Z cpu=1.30% memory=76.85MiB / 15.47GiB io=0B / 142MB
+E08 sample run=2 index=1170 heapBytes=99647424 kafkaLogBytes=44041 groupOffset=61 brokerLag=0 pg={bytes=11254807, numbackends=10, blks_read=43, blks_hit=140365}
+E08 sample run=2 index=1260 heapBytes=118521792 kafkaLogBytes=46901 groupOffset=65 brokerLag=0 pg={bytes=11353111, numbackends=10, blks_read=43, blks_hit=149907}
+E08 postgresContainer time=2026-12-29T05:40:13Z cpu=1.08% memory=76.95MiB / 15.47GiB io=0B / 144MB
+E08 sample run=2 index=1350 heapBytes=137396160 kafkaLogBytes=50476 groupOffset=70 brokerLag=0 pg={bytes=11369495, numbackends=10, blks_read=43, blks_hit=158796}
+E08 postgresContainer time=2026-12-29T05:40:45Z cpu=1.25% memory=77MiB / 15.47GiB io=0B / 145MB
+E08 sample run=2 index=1440 heapBytes=156270528 kafkaLogBytes=53336 groupOffset=74 brokerLag=0 pg={bytes=11418647, numbackends=10, blks_read=43, blks_hit=169180}
+E08 postgresContainer time=2026-12-29T05:41:16Z cpu=1.14% memory=77.04MiB / 15.47GiB io=0B / 145MB
+E08 sample run=2 index=1530 heapBytes=177242048 kafkaLogBytes=56911 groupOffset=79 brokerLag=0 pg={bytes=11451415, numbackends=10, blks_read=43, blks_hit=178290}
+E08 postgresContainer time=2026-12-29T05:41:47Z cpu=1.04% memory=77.59MiB / 15.47GiB io=0B / 146MB
+E08 sample run=2 index=1620 heapBytes=104315120 kafkaLogBytes=59771 groupOffset=83 brokerLag=0 pg={bytes=11467799, numbackends=10, blks_read=43, blks_hit=188234}
+E08 postgresContainer time=2026-12-29T05:42:18Z cpu=1.14% memory=77.25MiB / 15.47GiB io=0B / 146MB
+E08 sample run=2 index=1710 heapBytes=123189488 kafkaLogBytes=63346 groupOffset=88 brokerLag=0 pg={bytes=11516951, numbackends=10, blks_read=43, blks_hit=198042}
+E08 postgresContainer time=2026-12-29T05:42:49Z cpu=1.05% memory=77.2MiB / 15.47GiB io=0B / 147MB
+E08 run=2 pilot=false reads=1260 writes=540 elapsed=600.000s attemptedRate=3.0000 successfulRate=3.0000 errors={} readMs=[p50=2.73,p95=3.60,p99=4.65,max=11.66] writeMs=[p50=7.07,p95=14.73,p99=20.31,max=31.23] startDelayMs=[p50=0.27,p95=0.46,p99=0.53,max=1.27] inboxObservedMs=[p50=1102.09,p95=1969.96,p99=2052.85,max=2052.85] processCpuMs=19940 relayErrors=[]
+E08 run=2 broker-restart-to-inbox-ms=1566.51
+E08 fixture families=95 skus=95 seededProposals=94 schema=1 scope=VN/ONLINE
+E08 postgresContainer time=2026-12-29T05:43:20Z cpu=21.46% memory=74.04MiB / 15.47GiB io=0B / 160MB
+E08 sample run=3 index=0 heapBytes=143921056 kafkaLogBytes=2578 groupOffset=3 brokerLag=0 pg={bytes=10502671, numbackends=10, blks_read=43, blks_hit=73750}
+E08 postgresContainer time=2026-12-29T05:43:51Z cpu=1.21% memory=74.39MiB / 15.47GiB io=0B / 161MB
+E08 sample run=3 index=90 heapBytes=154406816 kafkaLogBytes=5434 groupOffset=7 brokerLag=0 pg={bytes=10527247, numbackends=10, blks_read=43, blks_hit=76901}
+E08 postgresContainer time=2026-12-29T05:44:22Z cpu=0.89% memory=74.57MiB / 15.47GiB io=0B / 166MB
+E08 sample run=3 index=180 heapBytes=164892576 kafkaLogBytes=8291 groupOffset=11 brokerLag=0 pg={bytes=10763287, numbackends=10, blks_read=43, blks_hit=80582}
+E08 postgresContainer time=2026-12-29T05:44:54Z cpu=1.16% memory=75.33MiB / 15.47GiB io=0B / 166MB
+E08 sample run=3 index=270 heapBytes=177475488 kafkaLogBytes=11866 groupOffset=16 brokerLag=0 pg={bytes=10837015, numbackends=10, blks_read=43, blks_hit=83223}
+E08 postgresContainer time=2026-12-29T05:45:25Z cpu=1.19% memory=75.23MiB / 15.47GiB io=0B / 167MB
+E08 sample run=3 index=360 heapBytes=190058400 kafkaLogBytes=14726 groupOffset=20 brokerLag=0 pg={bytes=10853399, numbackends=10, blks_read=43, blks_hit=87118}
+E08 postgresContainer time=2026-12-29T05:45:56Z cpu=1.04% memory=75.72MiB / 15.47GiB io=0B / 167MB
+E08 sample run=3 index=450 heapBytes=109927904 kafkaLogBytes=18301 groupOffset=25 brokerLag=0 pg={bytes=10927127, numbackends=10, blks_read=43, blks_hit=90269}
+E08 postgresContainer time=2026-12-29T05:46:27Z cpu=1.11% memory=75.38MiB / 15.47GiB io=0B / 168MB
+E08 sample run=3 index=540 heapBytes=122510816 kafkaLogBytes=21161 groupOffset=29 brokerLag=0 pg={bytes=10813967, numbackends=10, blks_read=43, blks_hit=95429}
+E08 postgresContainer time=2026-12-29T05:46:59Z cpu=0.92% memory=75.79MiB / 15.47GiB io=0B / 168MB
+E08 sample run=3 index=630 heapBytes=137190880 kafkaLogBytes=24736 groupOffset=34 brokerLag=0 pg={bytes=10854927, numbackends=10, blks_read=43, blks_hit=99351}
+E08 postgresContainer time=2026-12-29T05:47:30Z cpu=1.05% memory=75.72MiB / 15.47GiB io=0B / 169MB
+E08 sample run=3 index=720 heapBytes=151870944 kafkaLogBytes=27596 groupOffset=38 brokerLag=0 pg={bytes=11050007, numbackends=10, blks_read=43, blks_hit=105707}
+E08 postgresContainer time=2026-12-29T05:48:01Z cpu=1.00% memory=75.62MiB / 15.47GiB io=0B / 170MB
+E08 sample run=3 index=810 heapBytes=166551008 kafkaLogBytes=31171 groupOffset=43 brokerLag=0 pg={bytes=11090967, numbackends=10, blks_read=43, blks_hit=110161}
+E08 postgresContainer time=2026-12-29T05:48:32Z cpu=1.19% memory=75.88MiB / 15.47GiB io=0B / 172MB
+E08 sample run=3 index=900 heapBytes=183328224 kafkaLogBytes=34031 groupOffset=47 brokerLag=0 pg={bytes=11115543, numbackends=10, blks_read=43, blks_hit=114736}
+E08 postgresContainer time=2026-12-29T05:49:03Z cpu=1.06% memory=75.95MiB / 15.47GiB io=0B / 175MB
+E08 sample run=3 index=990 heapBytes=195911136 kafkaLogBytes=37606 groupOffset=52 brokerLag=0 pg={bytes=11148311, numbackends=10, blks_read=43, blks_hit=119743}
+E08 postgresContainer time=2026-12-29T05:49:34Z cpu=1.46% memory=76.08MiB / 15.47GiB io=0B / 178MB
+E08 sample run=3 index=1080 heapBytes=100421512 kafkaLogBytes=40466 groupOffset=56 brokerLag=0 pg={bytes=11222039, numbackends=10, blks_read=43, blks_hit=127689}
+E08 postgresContainer time=2026-12-29T05:50:06Z cpu=1.23% memory=76.08MiB / 15.47GiB io=0B / 181MB
+E08 sample run=3 index=1170 heapBytes=117198728 kafkaLogBytes=44041 groupOffset=61 brokerLag=0 pg={bytes=11246615, numbackends=10, blks_read=43, blks_hit=136157}
+E08 postgresContainer time=2026-12-29T05:50:37Z cpu=0.97% memory=76.25MiB / 15.47GiB io=0B / 183MB
+E08 sample run=3 index=1260 heapBytes=133975944 kafkaLogBytes=46901 groupOffset=65 brokerLag=0 pg={bytes=11320343, numbackends=10, blks_read=43, blks_hit=145965}
+E08 postgresContainer time=2026-12-29T05:51:08Z cpu=1.26% memory=76.8MiB / 15.47GiB io=0B / 183MB
+E08 sample run=3 index=1350 heapBytes=150753160 kafkaLogBytes=50476 groupOffset=70 brokerLag=0 pg={bytes=11353111, numbackends=10, blks_read=43, blks_hit=155283}
+E08 postgresContainer time=2026-12-29T05:51:39Z cpu=1.19% memory=77.03MiB / 15.47GiB io=0B / 184MB
+E08 sample run=3 index=1440 heapBytes=171724680 kafkaLogBytes=53336 groupOffset=74 brokerLag=0 pg={bytes=11394071, numbackends=10, blks_read=43, blks_hit=164913}
+E08 postgresContainer time=2026-12-29T05:52:10Z cpu=1.24% memory=77.11MiB / 15.47GiB io=0B / 184MB
+E08 sample run=3 index=1530 heapBytes=190599048 kafkaLogBytes=56911 groupOffset=79 brokerLag=0 pg={bytes=11443223, numbackends=10, blks_read=43, blks_hit=173640}
+E08 sample run=3 index=1620 heapBytes=209473416 kafkaLogBytes=59771 groupOffset=83 brokerLag=0 pg={bytes=11467799, numbackends=10, blks_read=43, blks_hit=183282}
+E08 postgresContainer time=2026-12-29T05:52:41Z cpu=1.19% memory=76.96MiB / 15.47GiB io=0B / 185MB
+E08 sample run=3 index=1710 heapBytes=111432680 kafkaLogBytes=63346 groupOffset=88 brokerLag=0 pg={bytes=11541527, numbackends=10, blks_read=43, blks_hit=192675}
+E08 postgresContainer time=2026-12-29T05:53:12Z cpu=1.28% memory=76.83MiB / 15.47GiB io=0B / 185MB
+E08 run=3 pilot=false reads=1260 writes=540 elapsed=600.000s attemptedRate=3.0000 successfulRate=3.0000 errors={} readMs=[p50=2.89,p95=3.90,p99=4.73,max=6.06] writeMs=[p50=7.74,p95=14.88,p99=17.72,max=29.44] startDelayMs=[p50=0.18,p95=0.34,p99=0.44,max=1.16] inboxObservedMs=[p50=1094.85,p95=1966.58,p99=2089.42,max=2089.42] processCpuMs=17210 relayErrors=[]
+E08 run=3 broker-restart-to-inbox-ms=1377.80

@@ -308,6 +308,48 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | Agent behavior | The agent requires zero operator integration for normal PIM business reads or refinement. When the semantic/GraphQL contract lands, map stale or unavailable PIM evidence to an explicit unavailable result the agent can recognize. Verify the service identity, field visibility, version tokens, and timeout behavior on both sides. Keep event UUIDs, queue positions, audit notes, credentials, and redrive outside agent schemas, tool arguments, and prompts. |
 | Estimated work when the agent arrives | Plan about 1–2 engineering days jointly across PIM and AI for one agreed read flow after the semantic contract and fixture are available: agree the status/error mapping, wire it, then run healthy, stale, unauthorized, timeout, and recovery checks. GraphQL implementation and the readiness rehearsal are separate. Operator assistance through AI would need a separate decision, human authorization, and its own estimate. |
 
+## REC-OPS-003
+
+| Area | Consequence and action |
+| --- | --- |
+| Restore and upgrades | The pinned manual path preserved synthetic release, hold, delivery and quarantine evidence. Operators should compare the restored database watermark with broker offsets before restarting delivery. Database archives carry no Kafka offset state. |
+| Agent integration | Keep guarded reads unavailable when evidence freshness is unknown during restore. When a semantic adapter exists, verify it handles unavailable and withheld responses during a synthetic interruption and recovers after authority catches up. The agent needs no backup or operator permissions. [Lab runbook](../lab-restore-runbook.md) |
+
+## REC-INT-002
+
+| Area | Consequence and action |
+| --- | --- |
+| Supplier mapping | Product codes are scoped to a trusted supplier/category mapping. Unmapped sources are denied. Onboarding a real source needs approved canonical IDs, a named submitter, a durable mapping lifecycle, and exact receipt lineage. |
+| AI handoff | Supplier receipt ID stabilizes retries. Re-import needs fresh review. Preserve receipt, proposal, review and version relationships in the semantic adapter without exposing raw supplier evidence to the agent. |
+
+## REC-API-002
+
+| Area | Consequence and action |
+| --- | --- |
+| Scope and versions | Working and historical reads use different version tokens. Field grants and historical market/channel grants must be carried into the future resolver. History makes no promise of current availability. |
+| AI handoff | Map scoped discovery and proposal status into the approved semantic contract. Keep evidence on its separate human audit path. Verify denied, stale, unavailable and successful flows with the AI teammate before exposure. |
+
+## REC-TEST-002
+
+| Area | Consequence and action |
+| --- | --- |
+| Verification boundary | The isolated journey proves committed releases, restrictions and outbox facts with signed synthetic identities. Kafka delivery, replay and projection recovery extend this path in REC-TEST-003. |
+| Agent and steward handoff | The future adapter must retain actor-specific visibility, exact target/version checks, and hold denial. Reuse the test cases and synthetic data while adding the approved provider/consumer and steward interaction checks. |
+
+## REC-TEST-003
+
+| Area | Consequence and action |
+| --- | --- |
+| Delivery and recovery | The selected channel preserves event identities and scoped holds through replay and rebuild. Compare authority, inbox and broker watermarks separately before resuming any retained environment. |
+| AI integration | A future semantic provider must preserve unavailable and withheld outcomes across outage and recovery. The agent needs no broker credentials, offsets or redrive permissions. The isolated audit group verifies separate consumption without activating an analytics capability. |
+
+## REC-TEST-004
+
+| Area | Consequence and action |
+| --- | --- |
+| Lab scope | The timed run measures internal PIM authority with one SKU per family, PostgreSQL, and one Kafka partition. Record scheduler delay and relay cadence alongside response p95 and inbox lag. Larger families and higher sustained rates need separately approved measurements. |
+| Agent integration | Keep future GraphQL, network and model latency separate from the PIM authority baseline. Reuse the mix and the same safety checks when measuring the approved adapter. The workload creates no live agent dependency or new permissions. |
+
 ## Task index
 
 ### M0
@@ -362,7 +404,7 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | --- | --- | --- |
 | [REC-TAX-001](../tasks/m3.md#rec-tax-001) | Publish immutable category schemas and validate typed values | [Verified internal schema versions](#rec-tax-001) |
 | [REC-INT-001](../tasks/m3.md#rec-int-001) | Stage raw supplier evidence and quarantine invalid records | [PIM lab verified](#rec-int-001) |
-| [REC-INT-002](../tasks/m3.md#rec-int-002) | Promote validated staged facts to a governed Catalog draft | Pending assessment |
+| [REC-INT-002](../tasks/m3.md#rec-int-002) | Promote validated staged facts to a governed Catalog draft | [Isolated lineage verified](#rec-int-002) |
 | [REC-AI-001](../tasks/m3.md#rec-ai-001) | Persist typed revision-bound proposals and evidence | [Loopback provider verified](#rec-ai-001) |
 | [REC-AI-002](../tasks/m3.md#rec-ai-002) | Enforce protected-field precedence and attributable review | [PIM review verified](#rec-ai-002) |
 | [REC-AI-003](../tasks/m3.md#rec-ai-003) | Make stale or repeated promotion conflict atomically | [PIM draft promotion verified](#rec-ai-003) |
@@ -370,8 +412,8 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | [REC-EVT-001](../tasks/m3.md#rec-evt-001) | Specify public event facts, identity and ordering | [Approved v1 contract](#rec-evt-001) |
 | [REC-EVT-002](../tasks/m3.md#rec-evt-002) | Commit release, restriction and covered event rows atomically | [PIM outbox verified](#rec-evt-002) |
 | [REC-API-001](../tasks/m3.md#rec-api-001) | Reconcile enabled HTTP contracts and domain error responses | [Packaged readiness accepted](#rec-api-001) |
-| [REC-API-002](../tasks/m3.md#rec-api-002) | Expose scoped product, proposal and historical release discovery | Pending assessment |
-| [REC-TEST-002](../tasks/m3.md#rec-test-002) | Prove supplier-to-release through the governed API | Pending assessment |
+| [REC-API-002](../tasks/m3.md#rec-api-002) | Expose scoped product, proposal and historical release discovery | [Isolated discovery verified](#rec-api-002) |
+| [REC-TEST-002](../tasks/m3.md#rec-test-002) | Prove supplier-to-release through the governed API | [Signed lab journey verified](#rec-test-002) |
 
 ### M4
 
@@ -384,8 +426,8 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | [REC-READ-002](../tasks/m4.md#rec-read-002) | Rebuild downstream state and reconcile from a watermark | [Checkpoint rebuild verified](#rec-read-002) |
 | [REC-SAFE-001](../tasks/m4.md#rec-safe-001) | Prevent stale or unknown downstream eligibility from becoming available | [Isolated authority check verified](#rec-safe-001) |
 | [REC-OPS-002](../tasks/m4.md#rec-ops-002) | Expose readiness, lag, failed messages and bounded dependency behavior | [Internal metrics and approved operator command](#rec-ops-002) |
-| [REC-OPS-003](../tasks/m4.md#rec-ops-003) | Rehearse deployment, backup restore and read-side recovery | Pending assessment |
-| [REC-TEST-003](../tasks/m4.md#rec-test-003) | Prove full delivery and recovery against PostgreSQL and Kafka | Pending assessment |
+| [REC-OPS-003](../tasks/m4.md#rec-ops-003) | Rehearse deployment, backup restore and read-side recovery | [Synthetic rehearsal verified](#rec-ops-003) |
+| [REC-TEST-003](../tasks/m4.md#rec-test-003) | Prove full delivery and recovery against PostgreSQL and Kafka | [Selected lab delivery and recovery verified](#rec-test-003) |
 
 ### M5
 
@@ -393,7 +435,7 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | --- | --- | --- |
 | [REC-UI-001](../tasks/m5.md#rec-ui-001) | Demonstrate one steward journey using the approved interface | Pending assessment |
 | [REC-AI-004](../tasks/m5.md#rec-ai-004) | Connect the approved external agent runtime when selected | Pending assessment |
-| [REC-TEST-004](../tasks/m5.md#rec-test-004) | Measure accepted lab workload and resource envelope | Pending assessment |
+| [REC-TEST-004](../tasks/m5.md#rec-test-004) | Measure accepted lab workload and resource envelope | [DEC-08 lab measured](#rec-test-004) |
 | [REC-RES-001](../tasks/m5.md#rec-res-001) | Evaluate agent understanding and recovery with matched safeguards | Pending assessment |
 | [REC-RES-002](../tasks/m5.md#rec-res-002) | Compare human-only and AI-assisted steward outcomes | Pending assessment |
 | [REC-DATA-006](../tasks/m5.md#rec-data-006) | Cut over working data, contracts and retained release history safely | Pending assessment |

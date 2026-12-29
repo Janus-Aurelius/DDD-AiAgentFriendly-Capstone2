@@ -5,8 +5,10 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.retail.pim.bootstrap.security.PimProposalCommands;
+import com.retail.pim.bootstrap.security.PimCatalogDiscovery;
 import com.retail.pim.bootstrap.security.PimProposalEvidence;
 import com.retail.pim.bootstrap.security.PimProposalReviews;
+import com.retail.pim.bootstrap.security.PimSupplierProposals;
 import com.retail.pim.catalog.domain.valueobjects.AttributeValue;
 import com.retail.pim.catalog.infrastructure.persistence.PostgresProposalSubmissions.ProposalConflict;
 import com.retail.pim.catalog.infrastructure.persistence.PostgresProposalSubmissions.Target;
@@ -21,6 +23,8 @@ import java.net.URI;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
@@ -56,11 +60,18 @@ final class LoopbackProposalProvider implements AutoCloseable {
     private final ObjectMapper json = new ObjectMapper().enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
             .enable(DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY);
+    record SupplierProposal(UUID receiptId, long familyVersion, long skuVersion) {}
+
+    record Historical(PimCatalogDiscovery.Subject subject, PimCatalogDiscovery.Scope scope, long version) {}
+    record Progress(Target target, UUID proposalId) {}
+
+    private final PimCatalogDiscovery discovery;
     private final HttpServer server;
+    private final PimSupplierProposals supplier;
     private final PimProposalCommands commands;
     private final PimProposalEvidence evidence;
     private final PimProposalReviews reviews;
-    private final Map<String, JwtAuthenticationToken> credentials;
+    private final Function<String, JwtAuthenticationToken> authenticate;
 
     LoopbackProposalProvider(PimProposalCommands commands, PimProposalEvidence evidence,
                              Map<String, JwtAuthenticationToken> credentials) throws IOException {
@@ -69,10 +80,29 @@ final class LoopbackProposalProvider implements AutoCloseable {
 
     LoopbackProposalProvider(PimProposalCommands commands, PimProposalEvidence evidence, PimProposalReviews reviews,
                              Map<String, JwtAuthenticationToken> credentials) throws IOException {
+        this(commands, evidence, reviews, null, credentials);
+    }
+
+    LoopbackProposalProvider(PimProposalCommands commands, PimProposalEvidence evidence, PimProposalReviews reviews,
+                             PimSupplierProposals supplier, Map<String, JwtAuthenticationToken> credentials) throws IOException {
+        this(commands, evidence, reviews, supplier, null, credentials);
+    }
+
+    LoopbackProposalProvider(PimProposalCommands commands, PimProposalEvidence evidence, PimProposalReviews reviews,
+                             PimSupplierProposals supplier, PimCatalogDiscovery discovery,
+                             Map<String, JwtAuthenticationToken> credentials) throws IOException {
+        this(commands, evidence, reviews, supplier, discovery, Map.copyOf(credentials)::get);
+    }
+
+    LoopbackProposalProvider(PimProposalCommands commands, PimProposalEvidence evidence, PimProposalReviews reviews,
+                             PimSupplierProposals supplier, PimCatalogDiscovery discovery,
+                             Function<String, JwtAuthenticationToken> authenticate) throws IOException {
+        this.discovery = discovery;
+        this.supplier = supplier;
         this.commands = commands;
         this.evidence = evidence;
         this.reviews = reviews;
-        this.credentials = Map.copyOf(credentials);
+        this.authenticate = authenticate;
         server = HttpServer.create(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0), 0);
         server.createContext("/", this::handle);
         server.start();
@@ -86,13 +116,17 @@ final class LoopbackProposalProvider implements AutoCloseable {
         try (exchange) {
             String path = exchange.getRequestURI().getPath();
             if (!"POST".equals(exchange.getRequestMethod())
-                    || !("/proposals".equals(path) || "/proposal-evidence".equals(path)
-                         || ("/proposal-review".equals(path) && reviews != null))) {
+                    || !(("/proposals".equals(path) && commands != null)
+                         || ("/proposal-evidence".equals(path) && evidence != null)
+                         || ("/proposal-review".equals(path) && reviews != null)
+                         || ("/supplier-proposal".equals(path) && supplier != null)
+                         || (discovery != null && ("/working".equals(path) || "/historical".equals(path)
+                         || "/proposal-progress".equals(path))))) {
                 reply(exchange, 404, Map.of("error", "not_found"));
                 return;
             }
             String authorization = exchange.getRequestHeaders().getFirst("Authorization");
-            var actor = authorization == null ? null : credentials.get(authorization);
+            var actor = authentication(authorization);
             if (actor == null) {
                 exchange.getResponseHeaders().set("WWW-Authenticate", "Bearer");
                 reply(exchange, 401, Map.of("error", "unauthenticated"));
@@ -106,6 +140,19 @@ final class LoopbackProposalProvider implements AutoCloseable {
                 Object result = switch (path) {
                     case "/proposals" -> commands.submit(actor, submission(json.readValue(body, Submit.class)));
                     case "/proposal-evidence" -> evidence.read(actor, json.readValue(body, PimProposalEvidence.Request.class));
+                    case "/working" -> discovery.working(actor, json.readValue(body, PimCatalogDiscovery.Subject.class));
+                    case "/historical" -> {
+                        var request = json.readValue(body, Historical.class);
+                        yield discovery.historical(actor, request.subject(), request.scope(), request.version());
+                    }
+                    case "/proposal-progress" -> {
+                        var request = json.readValue(body, Progress.class);
+                        yield discovery.progress(actor, request.target(), request.proposalId());
+                    }
+                    case "/supplier-proposal" -> {
+                        var request = json.readValue(body, SupplierProposal.class);
+                        yield supplier.propose(actor, request.receiptId(), request.familyVersion(), request.skuVersion());
+                    }
                     case "/proposal-review" -> reviews.decide(actor, json.readValue(body, PimProposalReviews.Request.class));
                     default -> throw new IllegalStateException("Unregistered fixture operation");
                 };
@@ -117,6 +164,17 @@ final class LoopbackProposalProvider implements AutoCloseable {
             } catch (DomainException | JsonProcessingException | IllegalArgumentException invalid) {
                 reply(exchange, 422, Map.of("error", "invalid_proposal"));
             }
+        }
+    }
+
+    private JwtAuthenticationToken authentication(String authorization) {
+        if (authorization == null) {
+            return null;
+        }
+        try {
+            return authenticate.apply(authorization);
+        } catch (JwtException invalid) {
+            return null;
         }
     }
 

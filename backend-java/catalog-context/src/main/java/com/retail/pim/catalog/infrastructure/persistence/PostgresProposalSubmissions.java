@@ -66,6 +66,23 @@ public class PostgresProposalSubmissions {
         }
     }
 
+    public enum Status { PENDING_REVIEW, APPROVED, REJECTED, PROMOTED }
+
+    public Optional<Status> status(UUID proposalId, Target target, Principal owner) {
+        return jdbc.query("""
+                SELECT CASE WHEN promoted.proposal_id IS NOT NULL THEN 'PROMOTED'
+                            ELSE coalesce(review.outcome, p.status) END
+                FROM catalog.proposal_submission p
+                LEFT JOIN catalog.proposal_review review ON review.proposal_id = p.id
+                LEFT JOIN catalog.proposal_promotion promoted ON promoted.proposal_id = p.id
+                WHERE p.id = ? AND p.family_id = ? AND p.sku_id = ? AND p.category_id = ?
+                  AND p.family_version = ? AND p.sku_version = ? AND p.schema_version = ?
+                  AND p.actor_issuer = ? AND p.actor_subject = ? AND p.actor_type = ?
+                """, (row, index) -> Status.valueOf(row.getString(1)), proposalId, target.familyId(), target.skuId(),
+                target.categoryId(), target.familyVersion(), target.skuVersion(), target.schemaVersion(),
+                owner.issuer(), owner.subject(), owner.type()).stream().findFirst();
+    }
+
     public enum ReadFailure { DENIED, UNAVAILABLE }
 
     private final JdbcTemplate jdbc;

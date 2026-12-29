@@ -21,10 +21,22 @@ public class PostgresSupplierIntake {
 
     public record Receipt(UUID id, Quarantine quarantine) {}
 
+    public record Validated(UUID supplierId, String externalCode, UUID categoryId, long schemaVersion,
+                            UUID evidenceId, String attributes) {}
+
     private final JdbcTemplate jdbc;
 
     public PostgresSupplierIntake(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
+    }
+
+    public Optional<Validated> validated(UUID id) {
+        return jdbc.query("""
+                SELECT supplier_id, external_code, category_id, schema_version, evidence_id, normalized_attributes::text
+                FROM catalog.supplier_submission WHERE id = ? AND quarantine_reason IS NULL
+                """, (row, index) -> new Validated(row.getObject(1, UUID.class), row.getString(2),
+                row.getObject(3, UUID.class), row.getLong(4), row.getObject(5, UUID.class), row.getString(6)),
+                id).stream().findFirst();
     }
 
     public Optional<Receipt> replay(Submission input) {

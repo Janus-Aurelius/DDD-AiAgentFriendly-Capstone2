@@ -2,6 +2,11 @@ package com.retail.pim.bootstrap;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.retail.pim.catalog.application.facades.CatalogRecoveryFacts;
+import com.retail.pim.catalog.infrastructure.persistence.RecoveryFactRelay;
+import com.retail.pim.bootstrap.workers.RecoverySkuAvailability;
+import com.retail.pim.compliance.application.services.ScopedHoldService;
+import com.retail.pim.compliance.domain.model.ScopedHold;
+import java.util.Set;
 import com.retail.pim.catalog.application.facades.CatalogReleaseHistory.Release;
 import com.retail.pim.syndication.infrastructure.database.RecoveryProjectionRebuild;
 import java.util.List;
@@ -251,6 +256,103 @@ class RecoveryChannelInboxIT {
                 broker.destroy();
             }
         }
+    }
+
+    static void verifyGovernedJourneyDelivery(PostgresTestDatabase database, UUID family, UUID sku,
+                                               UUID replacementRelease) throws Exception {
+        database.applyScript("23-syndication-recovery-inbox.sql");
+        database.applyScript("24-syndication-recovery-rebuild.sql");
+        var broker = new EmbeddedKafkaKraftBroker(1, 1, TOPIC);
+        broker.afterPropertiesSet();
+        var partition = new TopicPartition(TOPIC, 0);
+        var target = new RecoverySkuAvailability.Target(family, sku);
+        List<UUID> committed;
+        String originalRelease;
+        try {
+            try (var app = journeyDeliveryApp(database, broker);
+                 var admin = Admin.create(Map.of("bootstrap.servers", broker.getBrokersAsString()))) {
+                var jdbc = app.getBean(JdbcTemplate.class);
+                var relay = app.getBean(RecoveryFactRelay.class);
+                var view = app.getBean(RecoveryChannelProjection.class);
+                var availability = ScopedPolicyAssessmentIT.availability(app, Set.of(target));
+                assertThat(availability.check(target, "VN", "ONLINE"))
+                        .isEqualTo(RecoverySkuAvailability.Eligibility.UNAVAILABLE);
+                assertThat(eventIds(jdbc, family, false)).hasSize(4);
+                for (int i = 0; i < 4; i++) {
+                    assertThat(relay.relayNext()).isTrue();
+                }
+                await(() -> offset(admin, partition) == 4);
+                assertThat(view.find(family, sku).member().releaseId()).isEqualTo(replacementRelease);
+                assertThat(availability.check(target, "VN", "ONLINE"))
+                        .isEqualTo(RecoverySkuAvailability.Eligibility.ELIGIBLE);
+
+                app.getBean(ScopedHoldService.class).place(UUID.randomUUID(),
+                        new ScopedHold.Scope(family, sku, null, "VN", "ONLINE"), "SAFETY", UUID.randomUUID(),
+                        new ScopedHold.Actor("fixture", "steward"));
+                assertThat(view.find(family, sku).state()).isEqualTo(State.RELEASED);
+                assertThat(availability.check(target, "VN", "ONLINE"))
+                        .isEqualTo(RecoverySkuAvailability.Eligibility.UNAVAILABLE);
+                assertThat(relay.relayNext()).isTrue();
+                await(() -> offset(admin, partition) == 5);
+                assertThat(view.find(family, sku).state()).isEqualTo(State.WITHHELD);
+                assertThat(relay.relayNext()).isFalse();
+                committed = eventIds(jdbc, family, false);
+                assertThat(committed).hasSize(5).doesNotHaveDuplicates().containsExactlyElementsOf(eventIds(jdbc, family, true));
+                assertThat(jdbc.queryForObject("""
+                        SELECT count(*) FROM catalog.recovery_fact_outbox WHERE family_id = ? AND status = 'ACKNOWLEDGED'
+                        """, Long.class, family)).isEqualTo(5);
+                originalRelease = jdbc.queryForObject("""
+                        SELECT envelope::text FROM catalog.recovery_fact_outbox WHERE family_id = ? AND sequence = 3
+                        """, String.class, family);
+            }
+
+            var node = broker.getCluster().brokers().values().iterator().next();
+            node.shutdown();
+            node.awaitShutdown();
+            node.startup();
+            broker.getCluster().waitForReadyBrokers();
+            try (var app = journeyDeliveryApp(database, broker);
+                 var admin = Admin.create(Map.of("bootstrap.servers", broker.getBrokersAsString()))) {
+                var jdbc = app.getBean(JdbcTemplate.class);
+                var view = app.getBean(RecoveryChannelProjection.class);
+                assertThat(offset(admin, partition)).isEqualTo(5);
+                var held = view.find(family, sku);
+                assertThat(held.state()).isEqualTo(State.WITHHELD);
+                send(app, family, originalRelease);
+                await(() -> offset(admin, partition) == 6);
+
+                var rebuild = app.getBean(RecoveryProjectionRebuild.class);
+                assertThat(rebuild.rebuild(family, 5).through()).isEqualTo(5);
+                assertThat(view.find(family, sku)).isEqualTo(held);
+                assertThat(offset(admin, partition)).isEqualTo(6);
+                assertThat(eventIds(jdbc, family, true)).containsExactlyElementsOf(committed);
+                assertThat(jdbc.queryForObject("SELECT count(*) FROM syndication.recovery_quarantine", Long.class)).isZero();
+                assertThat(ScopedPolicyAssessmentIT.availability(app, Set.of(target)).check(target, "VN", "ONLINE"))
+                        .isEqualTo(RecoverySkuAvailability.Eligibility.UNAVAILABLE);
+            }
+        } finally {
+            broker.destroy();
+        }
+    }
+
+    private static List<UUID> eventIds(JdbcTemplate jdbc, UUID family, boolean inbox) {
+        if (inbox) {
+            return jdbc.queryForList("""
+                    SELECT event_id FROM syndication.recovery_inbox WHERE family_id = ? ORDER BY sequence
+                    """, UUID.class, family);
+        }
+        return jdbc.queryForList("""
+                SELECT event_id FROM catalog.recovery_fact_outbox WHERE family_id = ? ORDER BY sequence
+                """, UUID.class, family);
+    }
+
+    private static org.springframework.context.ConfigurableApplicationContext journeyDeliveryApp(
+            PostgresTestDatabase database, EmbeddedKafkaKraftBroker broker) {
+        return database.startApplication(context -> TestPropertyValues.of(
+                "pim.recovery.scoped-policy=true", "pim.recovery.scoped-holds=true",
+                "pim.recovery.fact-outbox=true", "pim.recovery.fact-relay=true",
+                "pim.recovery.channel-consumer=true", "spring.kafka.consumer.auto-offset-reset=earliest",
+                "spring.kafka.bootstrap-servers=" + broker.getBrokersAsString()).applyTo(context));
     }
 
     private static Release release(UUID family) {

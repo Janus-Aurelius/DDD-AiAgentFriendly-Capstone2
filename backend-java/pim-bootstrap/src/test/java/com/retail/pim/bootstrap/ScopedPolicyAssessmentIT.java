@@ -472,7 +472,7 @@ class ScopedPolicyAssessmentIT {
         }
     }
 
-    private static RecoverySkuAvailability availability(ApplicationContext app,
+    static RecoverySkuAvailability availability(ApplicationContext app,
                                                         Set<RecoverySkuAvailability.Target> simple) {
         return new RecoverySkuAvailability(app.getBean(RecoveryChannelProjection.class),
                 app.getBean(CatalogHoldTargetFacts.class), app.getBean(CatalogRecoveryJournal.class),

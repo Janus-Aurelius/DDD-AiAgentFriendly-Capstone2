@@ -68,10 +68,14 @@ public final class PimProposalCommands {
 
     public Receipt submit(JwtAuthenticationToken authentication, Request request) {
         return failures.record(PimCommandFailures.Operation.PROPOSAL_SUBMIT, identity, authentication,
-                () -> submitChecked(authentication, request));
+                () -> submitChecked(authentication, request, null));
     }
 
-    private Receipt submitChecked(JwtAuthenticationToken authentication, Request request) {
+    Receipt submitSupplier(JwtAuthenticationToken authentication, Request request, Evidence trustedEvidence) {
+        return submitChecked(authentication, request, java.util.Objects.requireNonNull(trustedEvidence));
+    }
+
+    private Receipt submitChecked(JwtAuthenticationToken authentication, Request request, Evidence trustedEvidence) {
         if (authentication == null || !authentication.isAuthenticated() || request == null) {
             throw denied();
         }
@@ -87,10 +91,10 @@ public final class PimProposalCommands {
                         && grant.categoryId().equals(target.categoryId()) && grant.fields().containsAll(request.diff().keySet()))) {
             throw denied();
         }
-        var bindings = evidence.stream().filter(binding -> binding.actor().equals(actor)
+        var bindings = trustedEvidence == null ? evidence.stream().filter(binding -> binding.actor().equals(actor)
                         && binding.familyId().equals(target.familyId()) && binding.skuId().equals(target.skuId())
                         && binding.evidence().id().equals(request.evidenceId()))
-                .map(EvidenceBinding::evidence).limit(2).toList();
+                .map(EvidenceBinding::evidence).limit(2).toList() : java.util.List.of(trustedEvidence);
         if (bindings.size() != 1) {
             throw denied();
         }
