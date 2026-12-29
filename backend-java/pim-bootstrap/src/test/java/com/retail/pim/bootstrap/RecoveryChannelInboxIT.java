@@ -268,7 +268,7 @@ class RecoveryChannelInboxIT {
         var target = new RecoverySkuAvailability.Target(family, sku);
         List<UUID> committed;
         String originalRelease;
-        try {
+        try (var analytics = System.getProperty("pim.analytics.script") == null ? null : new AnalyticsConvergenceFixture()) {
             try (var app = journeyDeliveryApp(database, broker);
                  var admin = Admin.create(Map.of("bootstrap.servers", broker.getBrokersAsString()))) {
                 var jdbc = app.getBean(JdbcTemplate.class);
@@ -286,12 +286,28 @@ class RecoveryChannelInboxIT {
                 assertThat(availability.check(target, "VN", "ONLINE"))
                         .isEqualTo(RecoverySkuAvailability.Eligibility.ELIGIBLE);
 
+                if (analytics != null) {
+                    analytics.capture(Map.of("bootstrap.servers", broker.getBrokersAsString()), partition, 4);
+                    analytics.beforeHold(availability, target, replacementRelease);
+                    try (var locked = database.dataSource().getConnection()) {
+                        locked.setAutoCommit(false);
+                        try (var statement = locked.prepareStatement(
+                                "SELECT id FROM catalog.product_family WHERE id = ? FOR UPDATE")) {
+                            statement.setObject(1, family);
+                            statement.executeQuery().close();
+                            analytics.afterHold(availability, target);
+                        } finally {
+                            locked.rollback();
+                        }
+                    }
+                }
                 app.getBean(ScopedHoldService.class).place(UUID.randomUUID(),
                         new ScopedHold.Scope(family, sku, null, "VN", "ONLINE"), "SAFETY", UUID.randomUUID(),
                         new ScopedHold.Actor("fixture", "steward"));
                 assertThat(view.find(family, sku).state()).isEqualTo(State.RELEASED);
                 assertThat(availability.check(target, "VN", "ONLINE"))
                         .isEqualTo(RecoverySkuAvailability.Eligibility.UNAVAILABLE);
+                if (analytics != null) analytics.afterHold(availability, target);
                 assertThat(relay.relayNext()).isTrue();
                 await(() -> offset(admin, partition) == 5);
                 assertThat(view.find(family, sku).state()).isEqualTo(State.WITHHELD);
@@ -326,6 +342,13 @@ class RecoveryChannelInboxIT {
                 assertThat(view.find(family, sku)).isEqualTo(held);
                 assertThat(offset(admin, partition)).isEqualTo(6);
                 assertThat(eventIds(jdbc, family, true)).containsExactlyElementsOf(committed);
+                if (analytics != null) {
+                    analytics.capture(Map.of("bootstrap.servers", broker.getBrokersAsString()), partition, 6);
+                    var guarded = ScopedPolicyAssessmentIT.availability(app, Set.of(target));
+                    analytics.afterHold(guarded, target);
+                    analytics.verifyLaterCutoff(guarded, target);
+                    analytics.compareLoad(app, guarded, target, Map.of("bootstrap.servers", broker.getBrokersAsString()), partition);
+                }
                 assertThat(jdbc.queryForObject("SELECT count(*) FROM syndication.recovery_quarantine", Long.class)).isZero();
                 assertThat(ScopedPolicyAssessmentIT.availability(app, Set.of(target)).check(target, "VN", "ONLINE"))
                         .isEqualTo(RecoverySkuAvailability.Eligibility.UNAVAILABLE);

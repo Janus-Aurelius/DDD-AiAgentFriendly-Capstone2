@@ -1,0 +1,33 @@
+16.16
+tier=1
+CREATE TABLE
+COPY 36500
+
+real	0m0.162s
+user	0m0.116s
+sys	0m0.057s
+Timing is on.
+CREATE INDEX
+Time: 17.420 ms
+36500|3547136
+Time: 2.347 ms
+34009
+Time: 16.649 ms
+DROP TABLE
+Time: 3.239 ms
+tier=2
+CREATE TABLE
+COPY 547500
+
+real	0m0.681s
+user	0m0.564s
+sys	0m0.188s
+Timing is on.
+CREATE INDEX
+Time: 198.303 ms
+547500|50167808
+Time: 13.496 ms
+516692
+Time: 443.138 ms
+DROP TABLE
+Time: 6.466 ms

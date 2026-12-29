@@ -36,7 +36,7 @@ For example, let PIM decide whether a held SKU can expose product fields. The AI
 
 ## First work to coordinate
 
-The live tracker now records **56 DONE**, **1 READY**, **0 IN_PROGRESS**, **6 BLOCKED**, **1 NOT_STARTED**, **14 DEFERRED**. The inventory includes historical status rows and dated updates. Check the live tracker before starting a task.
+The live tracker now records **57 DONE**, **1 READY**, **0 IN_PROGRESS**, **6 BLOCKED**, **1 NOT_STARTED**, **13 DEFERRED**. The inventory includes historical status rows and dated updates. Check the live tracker before starting a task.
 
 | PIM lead | AI integration lead | Result you can review together |
 | --- | --- | --- |
@@ -225,4 +225,4 @@ Keep these visible for scope review. Each selected capability requires explicit 
 | [REC-ANL-001](tasks/m6.md#rec-anl-001) | Add independent Bronze ingestion for an approved additional analytics consumer | PIM | [DONE](remediation-tracker.md#rec-anl-001) · Isolated Bronze delivery and replay |
 | [REC-ANL-002](tasks/m6.md#rec-anl-002) | Assess larger analytics, search and deployment only against measured needs | PIM | [DONE](remediation-tracker.md#rec-anl-002) · [Verified relational assessment](pim-medallion-agent-pilot.md) |
 | [REC-INT-003](tasks/m6.md#rec-int-003) | Version and review reusable supplier mappings if retained | PIM | [DEFERRED](remediation-tracker.md#rec-int-003) |
-| [REC-ANL-003](tasks/m6.md#rec-anl-003) | Validate forecasting and decision support if retained | PIM | [DEFERRED](remediation-tracker.md#rec-anl-003) |
+| [REC-ANL-003](tasks/m6.md#rec-anl-003) | Validate forecasting and decision support if retained | PIM | [DONE](remediation-tracker.md#rec-anl-003) |

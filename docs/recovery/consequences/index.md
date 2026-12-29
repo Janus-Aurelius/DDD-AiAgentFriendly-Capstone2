@@ -374,6 +374,13 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | Analytical use | A contiguous family sequence is evidence about observed source facts. Inspect partition coverage, rejected receipts, and source watermarks before claiming completeness. Future Silver uses the historical cutoff and PIM still decides current eligibility. |
 | Operations | The verified adapter is lab-only. Assign the persistent sink/replay operator and approve retention before ongoing activation. [Implementation record](../tasks/m6.md#rec-anl-001) |
 
+## REC-ANL-003
+
+| Area | Consequence and action |
+| --- | --- |
+| Forecast evidence | The synthetic comparison has a fixed target population and separate hidden truth. Retain the per-seed exports and coverage before interpreting forecast lift. |
+| Operations | The paired probe verified concurrent lab progress. Measure sustained contention with bounded-memory transforms before increasing scale. Preserve historical forecasts and revalidate current PIM authority before offering actionable plans. [Experiment record](../rec-anl-003-experiment.md) |
+
 ## Task index
 
 ### M0
@@ -487,4 +494,4 @@ The owner approved v1 for the isolated Vietnam online projection. Applying the g
 | [REC-ANL-001](../tasks/m6.md#rec-anl-001) | Add independent Bronze ingestion for an approved additional analytics consumer | [Synthetic delivery and replay verified](#rec-anl-001) |
 | [REC-ANL-002](../tasks/m6.md#rec-anl-002) | Assess larger analytics, search and deployment only against measured needs | [Relational assessment verified](#rec-anl-002) |
 | [REC-INT-003](../tasks/m6.md#rec-int-003) | Version and review reusable supplier mappings if retained | Pending assessment |
-| [REC-ANL-003](../tasks/m6.md#rec-anl-003) | Validate forecasting and decision support if retained | Pending assessment |
+| [REC-ANL-003](../tasks/m6.md#rec-anl-003) | Validate forecasting and decision support if retained | [Forecast and connected lab consequences](#rec-anl-003) |
