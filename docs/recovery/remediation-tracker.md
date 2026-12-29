@@ -201,7 +201,7 @@ Hard prerequisites link to index rows. Source references use existing gap/decisi
 | <a id="rec-anl-002"></a>[REC-ANL-002](tasks/m6.md#rec-anl-002) | Assess larger analytics, search and deployment only against measured needs | R | M6 | P4 | DONE | [REC-TEST-004](#rec-test-004), [REC-TEST-003](#rec-test-003) | M | [GAP-ANL-01](#gap-anl-01), [GAP-OPS-01](#gap-ops-01), [GAP-RES-01](#gap-res-01), [GAP-SCOPE-01](#gap-scope-01) |
 | <a id="rec-int-003"></a>[REC-INT-003](tasks/m6.md#rec-int-003) | Version and review reusable supplier mappings if retained | F | M6 | P4 | DEFERRED | [REC-BASE-002](#rec-base-002), [REC-INT-002](#rec-int-002) | M | [GAP-INT-01](#gap-int-01), [GAP-TAX-01](#gap-tax-01), [GAP-SCOPE-01](#gap-scope-01) |
 | <a id="rec-anl-003"></a>[REC-ANL-003](tasks/m6.md#rec-anl-003) | Validate forecasting and decision support if retained | R | M6 | P4 | DONE | [REC-ANL-001](#rec-anl-001), [REC-ANL-002](#rec-anl-002), [REC-BASE-009](#rec-base-009) | L | [GAP-ANL-01](#gap-anl-01), [GAP-RES-01](#gap-res-01), [GAP-SCOPE-01](#gap-scope-01) |
-| <a id="rec-anl-004"></a>[REC-ANL-004](tasks/m6.md#rec-anl-004) | Integrate versioned forecast models into the real Bronze-to-Gold path | R | M6 | P2 | READY | [REC-ANL-003](#rec-anl-003) | M | [GAP-ANL-01](#gap-anl-01), [GAP-RES-01](#gap-res-01) |
+| <a id="rec-anl-004"></a>[REC-ANL-004](tasks/m6.md#rec-anl-004) | Integrate versioned forecast models into the real Bronze-to-Gold path | R | M6 | P2 | IN_PROGRESS | [REC-ANL-003](#rec-anl-003) | M | [GAP-ANL-01](#gap-anl-01), [GAP-RES-01](#gap-res-01) |
 
 ## 9. Detailed task specifications
 
@@ -282,7 +282,7 @@ The path from scope/authority decisions and required PostgreSQL proof converges 
 | Typed schema/authoring and integration envelope contracts once their requirements are decided | Taxonomy, Catalog and selected consumer agree stable identifiers and versions. Stage/normalize fixtures can be developed alongside revision/eligibility work once their graph predecessors clear. |
 | Local core acceptance and relay/consumer work after atomic fact commit | Use an identical envelope, release/restriction fixture and expected stream sequence. Coordinate inbox transactions with consumer projection schema and operational runbooks. |
 | UAT, migration rehearsal and performance test after eligible gates | Share approved fixtures and isolation, use separate experiment databases, and preserve matched permissions. Higher-risk migrations and exposure remain under their owners. |
-| REC-ANL-004 model integration and REC-AI-004 offline contract preparation | Agree the immutable Gold artifact contract. Verified Gold gates analytical acceptance while existing live-runtime and security gates remain. |
+| REC-ANL-004 model integration and REC-AI-004 offline contract preparation | Bounded Gold and offline engine execution verified. Joint contract approval and binding scoped Gold/PIM providers remain. Existing live-runtime and security gates apply. |
 
 ## 13. Milestone acceptance gates
 

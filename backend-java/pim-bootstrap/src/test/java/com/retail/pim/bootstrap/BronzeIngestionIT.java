@@ -79,11 +79,17 @@ class BronzeIngestionIT {
             try (var app = deliveryApp(source, broker);
                  var admin = Admin.create(connection(broker))) {
                 UUID sku = UUID.randomUUID();
+                UUID secondSku = UUID.randomUUID();
                 var outbox = app.getBean(CatalogRecoveryFacts.class);
                 new TransactionTemplate(app.getBean(PlatformTransactionManager.class)).executeWithoutResult(status -> {
                     var release = new Release(UUID.randomUUID(), family, 1, UUID.randomUUID(), 1, "VN", "ONLINE",
                             "fixture", "publisher", new ObjectMapper().createObjectNode());
-                    outbox.release(release, List.of(new CatalogRecoveryFacts.Member(sku, "BRONZE", 1)));
+                    var members = new java.util.ArrayList<CatalogRecoveryFacts.Member>();
+                    members.add(new CatalogRecoveryFacts.Member(sku, "BRONZE", 1));
+                    if (System.getProperty("pim.analytics.gold") != null) {
+                        members.add(new CatalogRecoveryFacts.Member(secondSku, "BRONZE-2", 1));
+                    }
+                    outbox.release(release, members);
                     outbox.restriction(family, sku, "VN", "ONLINE", UUID.randomUUID(), 1, false);
                     outbox.retired(family, sku);
                 });
@@ -99,6 +105,14 @@ class BronzeIngestionIT {
                 assertThat(relay.relayNext()).isTrue();
                 try (var consumer = new BronzeLabConsumer(writer, connection(broker), TOPIC)) {
                     pollTo(consumer, admin, 1);
+                    if (System.getProperty("pim.analytics.gold") != null) {
+                        GoldForecastFixture.verify(sink, family, List.of(sku, secondSku), () -> {
+                            publish(app, family, envelopes.get(0));
+                            pollTo(consumer, admin, 2);
+                        });
+                        // The dedicated Gold run finishes after replaying the bounded release.
+                        return;
+                    }
                 }
 
                 // Bronze stays offline while PIM transports and projects both subsequent facts.

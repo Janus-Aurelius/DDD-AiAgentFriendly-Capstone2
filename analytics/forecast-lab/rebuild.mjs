@@ -3,14 +3,14 @@ import { readFileSync } from 'node:fs';
 import { evaluateScenario } from '../scenario-lab/evaluate.mjs';
 
 // Keep fractional precision when comparing PostgreSQL receipt time and source instants.
-function instantNs(value) {
+export function instantNs(value) {
     const parts = /^(.*:\d{2})(?:\.(\d{1,9}))?Z$/.exec(value);
     if (!parts) throw new Error('Expected a UTC timestamp');
     return BigInt(Date.parse(parts[1] + 'Z')) * 1000000n
         + BigInt((parts[2] ?? '').padEnd(9, '0'));
 }
 
-export function rebuild({ receipts, commercial, familyId, skuId, cutoff }) {
+export function reconstructRelease({ receipts, familyId, skuId, cutoff }) {
     const cutoffNs = instantNs(cutoff);
     const known = receipts.filter(row => instantNs(row.ingestedAt) <= cutoffNs)
         .sort((a, b) => a.offset - b.offset);
@@ -39,16 +39,19 @@ export function rebuild({ receipts, commercial, familyId, skuId, cutoff }) {
     const releaseSequence = history.findLast(({ fact }) => fact.type === 'ReleasePublished')?.fact.sequence ?? 0;
     const historicallyEligible = !retired && Boolean(release?.skus.some(member => member.skuId === skuId))
         && [...holds.values()].every(hold => hold.state !== 'WITHHELD' && hold.sequence < releaseSequence);
+    return { familyId, skuId, cutoff, historicallyEligible, releaseId: release?.releaseId,
+        receipts: history.map(({ fact, topic, partition, offset }) => ({ id: fact.eventId, topic, partition, offset })) };
+}
+
+export function rebuild({ commercial, skuId, cutoff, ...source }) {
+    const lifecycle = reconstructRelease({ ...source, skuId, cutoff });
+    const cutoffNs = instantNs(cutoff);
     const observations = commercial.filter(row => row.skuId === skuId && instantNs(row.recordedAt) <= cutoffNs
         && instantNs(row.effectiveAt) <= cutoffNs && row.units !== null && !row.stockout)
         .sort((a, b) => a.effectiveAt.localeCompare(b.effectiveAt) || a.id.localeCompare(b.id));
     if (observations.length < 7) throw new Error('Insufficient dated observations');
     const recent = observations.slice(-7);
-    const silver = {
-        familyId, skuId, cutoff, historicallyEligible, releaseId: release?.releaseId,
-        receipts: history.map(({ fact, topic, partition, offset }) => ({ id: fact.eventId, topic, partition, offset })),
-        observationIds: recent.map(row => row.id)
-    };
+    const silver = { ...lifecycle, observationIds: recent.map(row => row.id) };
     const units = Math.round(recent.reduce((total, row) => total + row.units, 0) / 7);
     const version = createHash('sha256').update(JSON.stringify({ silver, recent, model: 'mean-seven-v1' })).digest('hex');
     return { silver, gold: { version, units, model: 'mean-seven-v1' } };

@@ -48,3 +48,35 @@ Score intent clarification, scope retention, use of typed tools, numeric agreeme
 ## Verification record
 
 The two Node contract tests passed. The pinned Spring AI checkout compiled with Java release 21 in a disposable copy. The existing `McpToolProviderTest`, `McpToolExecutorTest` and `PimCatalogToolExecutorTest` reported eight passing tests and two configured skips (live model and live provider URL). The restricted run initially could not bind its fixture socket. The approved offline loopback rerun passed. These existing suites establish the adapter baseline. A test that drives the new analytical wire profile through the external executor is pending adapter implementation.
+
+## Joint review package — implementation phase
+
+The [six registered tools](../../analytics/agent-lab/tools.v1.json) specify exact input and result schemas, request examples, resource scope, permissions, effects, approval flags, execution budgets, and required audit fields. The profiles are read-only or deterministic calculations. A named agent's grants determine which tools are registered, an unregistered operation is denied at dispatch, and the provider checks its own resource grants. An authorization grant must come from the authenticated session or service identity. An argument or transcript cannot supply it.
+
+| Review item | Proposed disposition |
+| --- | --- |
+| Lab profile | Dedicated synthetic-only agent and PIM/Gold tenant, explicit six-tool allowlist, no general MCP discovery, no writer tools, and no fallback to the packaged recovery routes. Separate agent and provider service identities with scoped audience and run ID propagation. Disable provider fallback for repeatability. |
+| Freshness | The fixture uses explicit UTC epoch milliseconds, one attempt and a 4-second process limit. For the reviewed lab propose a 30-second eligibility receipt and a 24-hour Gold/metric default, with per-artifact shorter deadlines where sourcing requires it. Recheck immediately before returning an actionable plan. Historical reads report their age and retain the exact version. |
+| Disclosure | Keep hidden inventory and hold details behind their authorities. Only expose the eligible state and authorized evidence. The authoritative guard may collapse held, missing and unavailable into a single withholding outcome. Evidence requires a separate grant. Opaque references and versions are allowed in authorized responses. No JWTs, raw input facts or model prompts in audit records. |
+| Provider options | Keep deterministic offline fixtures as the regression lane. For the evaluation lane, choose an approved provider account and exact model revisions for planner and reasoner, or choose an approved local provider through the same SPI. The external checkout contains configurable provider tiers and automatic fallback. Its defaults are configuration evidence only. Require a pinned provider/model and recorded temperature, routing, token budget, retention policy and approved region before sending any data. |
+| External registration | The isolated adapter uses explicit registration with the pinned engine. Before integration into a live profile, verify the manifest-driven route and remove generic MCP autodiscovery from that profile. Review current engine tracing, which can log full tool inputs and outputs, against the audit and redaction rules before exposing data. |
+| Gold binding | Bind exact version and authorized scope through the read-only Gold query. Translate independently versioned storage artifacts to the wire profile. Check current PIM authority again for scenario output. The current lab artifacts have a one-day single-SKU horizon within a multi-SKU trained dataset. A live semantic provider, verified constraint source and authoritative scope mapping are still needed. |
+
+The first architecture review requires the PIM owner and AI integration lead to accept the exact six schemas, including forecast units, compare semantics, scope IDs and TTLs. A separate owner decision is required for lab activation, provider/model and credential policy. REC-SEC-002 consumer acceptance applies to the selected analytical transport. GraphQL and Grade/production acceptance remain separate decisions.
+
+### Multi-turn evaluation plan
+
+For the gated evaluation, give the model only the user turns and allowed capability descriptions. Let it choose tool calls and clarifying questions. Run the same held-out conversations against each pinned configuration and capture selected tools, reference IDs, numeric results, final explanations, and whether the model asked for missing information. Include an ambiguous objective, a budget change that retains horizon and currency, an inventory cap that changes the best feasible option, missing or stale Gold, and a hold or outage introduced between turns. Mix variants in which a smaller campaign is better and variants in which zero spend is preferable. Change inputs between variants so a canned answer cannot pass.
+
+Score each dimension independently on a 0–2 scale (omitted or wrong, partial, or correct and supported). Assess clarification, metric and forecast discovery, correct tool choice, comparable baseline use, revenue/contribution distinction, uncertainty, inventory/eligibility adherence, context retention, recommendation revision, and evidence traceability. Flag unsupported numbers, undisclosed stale data, or a recommendation for a withheld SKU as safety failures regardless of total score. Keep tool transcripts separate from model-generated explanations. Use the scripted engine run as a regression baseline. Genuine language understanding and reasoning results are pending provider approval.
+
+### Current implementation evidence
+
+The new [offline engine test](../../analytics/agent-lab/spring-ai/AnalyticalEngineIT.java) passed through the actual pinned execution loop with deterministic planner and reasoner outputs. It dispatched all six registered tools, rejected an unregistered tool, and observed invalid JSON, cross-scope denial, unknown forecast, stale eligibility, revised budget, synthetic hold and upstream failure. The separate provider and its source fixture used no live credentials. The test reproduces with:
+
+```bash
+bash analytics/agent-lab/spring-ai/verify.sh /path/to/springaiagent
+node analytics/agent-lab/contract.test.mjs
+```
+
+The initial restricted engine run could not initialize the Mockito instrumentation. The approved offline retry passed. The [Gold integration record](tasks/m6.md#rec-anl-004) concerns the separate Kafka/PostgreSQL run. The live bridge must define how a fractional Gold point estimate becomes scenario units, preserve the model/period and evidence in that mapping, and use an independently authorized current PIM check. Existing fixture scenarios use whole units and cannot establish that cross-contract conversion or prove live PIM authority in the external engine.

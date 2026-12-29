@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { evaluateScenario } from '../scenario-lab/evaluate.mjs';
 
 const id = value => typeof value === 'string' && /^[a-zA-Z0-9._-]{1,96}$/.test(value);
@@ -5,25 +6,19 @@ const money = value => Number.isSafeInteger(value) && value >= 0;
 const comparison = value => Array.isArray(value) && value.length === 3 && value.every(money)
     && value[0] === 0 && new Set(value).size === 3;
 
-const operations = {
-    readMetric: ['analytics:read', { metricId: id }],
-    getForecast: ['analytics:read', { forecastVersion: id }],
-    checkCurrentEligibility: ['analytics:eligibility', {}],
-    evaluateScenario: ['analytics:scenario', { forecastVersion: id, budgetsMinor: comparison }],
-    compareScenarios: ['analytics:scenario', { forecastVersion: id, budgetsMinor: comparison }],
-    getEvidence: ['analytics:evidence', { evidenceId: id }]
-};
+export const registration = JSON.parse(readFileSync(new URL('./tools.v1.json', import.meta.url)));
+const validators = { scopeId: id, metricId: id, forecastVersion: id, evidenceId: id, budgetsMinor: comparison };
 
 // In-process lab contract. The caller identity comes from the test boundary.
 export async function executeTool(request, principal, provider, now) {
     const error = code => ({ contractVersion: 1, code });
-    if (!request || !Object.hasOwn(operations, request.operation)) return error('INVALID_INPUT');
-    const [permission, fields] = operations[request.operation];
-    const rules = { scopeId: id, ...fields };
+    if (!request || typeof request.operation !== 'string' || !Object.hasOwn(registration.tools, request.operation)) return error('INVALID_INPUT');
+    const { permission, inputSchema } = registration.tools[request.operation];
+    const required = inputSchema.required;
     const { input } = request;
     if (request.contractVersion !== 1 || !input || typeof input !== 'object'
-        || Object.keys(input).length !== Object.keys(rules).length
-        || !Object.entries(rules).every(([key, valid]) => Object.hasOwn(input, key) && valid(input[key]))) {
+        || Object.keys(input).length !== required.length
+        || !required.every(key => Object.hasOwn(input, key) && validators[key](input[key]))) {
         return error('INVALID_INPUT');
     }
     if (!principal?.permissions.includes(permission) || !principal.scopes.includes(input.scopeId)) {

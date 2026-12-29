@@ -36,7 +36,7 @@ For example, let PIM decide whether a held SKU can expose product fields. The AI
 
 ## First work to coordinate
 
-The live tracker now records **57 DONE**, **2 READY**, **0 IN_PROGRESS**, **6 BLOCKED**, **1 NOT_STARTED**, **13 DEFERRED**. The inventory includes historical status rows and dated updates. Check the live tracker before starting a task.
+The live tracker now records **57 DONE**, **1 READY**, **1 IN_PROGRESS**, **6 BLOCKED**, **1 NOT_STARTED**, **13 DEFERRED**. The inventory includes historical status rows and dated updates. Check the live tracker before starting a task.
 
 | PIM lead | AI integration lead | Result you can review together |
 | --- | --- | --- |
@@ -194,7 +194,7 @@ Prove the selected interface and experience, review compatibility and safe expos
 | Task | Work | Proposed lead | 14 Dec snapshot |
 | --- | --- | --- | --- |
 | [REC-UI-001](tasks/m5.md#rec-ui-001) | Demonstrate one steward journey using the approved interface | AI integration · joint review | [READY](remediation-tracker.md#rec-ui-001) |
-| [REC-AI-004](tasks/m5.md#rec-ai-004) | Connect the approved external agent runtime when selected | AI integration · joint review | [BLOCKED](remediation-tracker.md#rec-ai-004) |
+| [REC-AI-004](tasks/m5.md#rec-ai-004) | Connect the approved external agent runtime when selected | AI integration · joint review | [BLOCKED](remediation-tracker.md#rec-ai-004) · Offline engine fixture passed |
 | [REC-TEST-004](tasks/m5.md#rec-test-004) | Measure accepted lab workload and resource envelope | PIM · joint review | [DONE](remediation-tracker.md#rec-test-004) · DEC-08 lab results |
 | [REC-RES-001](tasks/m5.md#rec-res-001) | Evaluate agent understanding and recovery with matched safeguards | AI integration · joint review | [BLOCKED](remediation-tracker.md#rec-res-001) |
 | [REC-RES-002](tasks/m5.md#rec-res-002) | Compare human-only and AI-assisted steward outcomes | AI integration · joint review | [BLOCKED](remediation-tracker.md#rec-res-002) |
@@ -226,4 +226,4 @@ Keep these visible for scope review. Each selected capability requires explicit 
 | [REC-ANL-002](tasks/m6.md#rec-anl-002) | Assess larger analytics, search and deployment only against measured needs | PIM | [DONE](remediation-tracker.md#rec-anl-002) · [Verified relational assessment](pim-medallion-agent-pilot.md) |
 | [REC-INT-003](tasks/m6.md#rec-int-003) | Version and review reusable supplier mappings if retained | PIM | [DEFERRED](remediation-tracker.md#rec-int-003) |
 | [REC-ANL-003](tasks/m6.md#rec-anl-003) | Validate forecasting and decision support if retained | PIM | [DONE](remediation-tracker.md#rec-anl-003) |
-| [REC-ANL-004](tasks/m6.md#rec-anl-004) | Integrate versioned forecasting through Bronze-to-Gold | PIM · analytics | [READY](remediation-tracker.md#rec-anl-004) |
+| [REC-ANL-004](tasks/m6.md#rec-anl-004) | Integrate versioned forecasting through Bronze-to-Gold | PIM · analytics | [IN_PROGRESS](remediation-tracker.md#rec-anl-004) · Bounded Gold verified; current authority and semantic provider binding pending |

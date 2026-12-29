@@ -2,31 +2,13 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { generate, seeds, tiers, version } from './generate.mjs';
+import { fit } from './ridge.mjs';
 import { visibleObservation } from './visibility.mjs';
 
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const tier = Number(process.argv[2] ?? 1);
 if (!tiers[tier]) throw new Error('Choose approved tier 1 or 2');
 const [skus, days] = tiers[tier];
-
-// Use the same ridge estimator and fixed penalty for both feature sets.
-function fit(samples, columns) {
-    const matrix = Array.from({ length: columns }, (_, i) =>
-        Array.from({ length: columns + 1 }, (_, j) => i === j ? 1 : 0));
-    for (const { x, y } of samples) for (let i = 0; i < columns; i++) {
-        for (let j = 0; j < columns; j++) matrix[i][j] += x[i] * x[j];
-        matrix[i][columns] += x[i] * y;
-    }
-    for (let i = 0; i < columns; i++) {
-        const pivot = matrix[i][i];
-        for (let j = i; j <= columns; j++) matrix[i][j] /= pivot;
-        for (let k = 0; k < columns; k++) if (k !== i) {
-            const factor = matrix[k][i];
-            for (let j = i; j <= columns; j++) matrix[k][j] -= factor * matrix[i][j];
-        }
-    }
-    return matrix.map(row => row[columns]);
-}
 
 function compare(observed, horizon) {
     const trainEnd = Math.floor(days * .70), testStart = Math.floor(days * .85);
