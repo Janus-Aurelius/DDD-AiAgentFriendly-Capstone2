@@ -1,0 +1,54 @@
+type Query {
+  product(scopeId: ID!): Product
+  analyticalSku(scopeId: ID!): AnalyticalSku
+  metrics(first: Int!, after: Int = 0): [MetricDefinition!]!
+}
+type AnalyticalSku {
+  skuId: ID!
+  forecast(version: ID!): Forecast
+  eligibility: Eligibility
+  metric(input: MetricInput!): MetricValue
+}
+type Product {
+  skuId: ID!
+  revision: String!
+  proposalTarget: ProposalTarget
+  category: Category
+  forecast(version: ID!): Forecast
+  eligibility: Eligibility
+  metric(input: MetricInput!): MetricValue
+}
+type ProposalTarget {
+  familyId: ID!
+  skuId: ID!
+  categoryId: ID!
+  familyVersion: String!
+  skuVersion: String!
+  schemaVersion: String!
+}
+type Category {
+  id: ID!
+  version: String!
+  attributes(first: Int = 8, after: Int = 0): [Attribute!]!
+}
+type Attribute { key: String!, type: String!, required: Boolean!, unit: String }
+type Forecast { version: ID!, units: Float!, targetAt: String!, stale: Boolean!, evidenceId: ID! }
+type Eligibility { state: String! }
+type MetricDefinition {
+  id: ID!
+  name: String!
+  dimensions: [String!]!
+  filters: [String!]!
+  aggregations: [String!]!
+  temporal: String!
+}
+input MetricInput {
+  metricId: ID!
+  forecastVersion: ID!
+  dimension: MetricDimension!
+  aggregation: MetricAggregation!
+  targetAt: String!
+}
+enum MetricDimension { SKU }
+enum MetricAggregation { POINT }
+type MetricValue { units: Float!, evidenceId: ID!, forecastVersion: ID! }

@@ -1,0 +1,46 @@
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 64.58 s -- in com.retail.pim.bootstrap.PimProposalSubmissionIT
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+SEM001 governedGold=true eligibility=ELIGIBLE verified=true
+02:22:00.758 [virtual-46] INFO com.springagentic.springaiagent.core.engine.ExecutionEngine -- STEP COMPLETE [Step 1]: Deterministic semantic path verified
+[WARNING] Tests run: 2, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 2.392 s -- in com.springagentic.springaiagent.adapters.tools.SemanticGoldEngineIT
+SEM001 governedGold=true eligibility=UNAVAILABLE verified=true
+02:22:16.198 [virtual-46] INFO com.springagentic.springaiagent.core.engine.ExecutionEngine -- STEP COMPLETE [Step 1]: Deterministic semantic path verified
+[WARNING] Tests run: 2, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 2.294 s -- in com.springagentic.springaiagent.adapters.tools.SemanticGoldEngineIT
+✔ native PostgreSQL proposal provider preserves exact replay and safe errors (70.759936ms)
+02:22:38.702 [virtual-46] INFO com.springagentic.springaiagent.core.engine.ExecutionEngine -- STEP COMPLETE [Step 1]: Await independent human review
+[WARNING] Tests run: 2, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 2.437 s -- in com.springagentic.springaiagent.adapters.tools.SemanticGoldEngineIT
+
+30 Dec closure rerun — PostgreSQL 16.6 loopback and embedded Kafka, pinned Spring AI ac0894c
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 61.94 s -- in com.retail.pim.bootstrap.PimProposalSubmissionIT
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+SEM001 governedGold=true eligibility=ELIGIBLE verified=true
+SEM001_CONTEXT calls=4 bytes=4989 limitRejections=1 denied=1
+SEM001 governedGold=true eligibility=UNAVAILABLE verified=true
+SEM001_CONTEXT calls=4 bytes=2244 limitRejections=1 denied=1
+✔ native PostgreSQL proposal provider preserves exact replay and safe errors (75.996972ms)
+07:10:02.204 [virtual-46] INFO com.springagentic.springaiagent.core.engine.ExecutionEngine -- STEP COMPLETE [Step 1]: Await independent human review
+SEM001_CONTEXT calls=4 bytes=2365 limitRejections=1 denied=1
+
+Track A cancellation regression — disposable PostgreSQL 16.6, embedded Kafka, pinned Spring AI ac0894c
+ANL004_EXTERNAL governedGold=true currentEligibility=ELIGIBLE verified=true
+ANL004_EXTERNAL governedGold=true currentEligibility=UNAVAILABLE verified=true
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 64.70 s -- in com.retail.pim.bootstrap.PimProposalSubmissionIT
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+
+Track A/B closure rerun — approved synthetic descriptors and connected safe error checks
+ANL004_EXTERNAL governedGold=true currentEligibility=ELIGIBLE verified=true
+ANL004_EXTERNAL governedGold=true currentEligibility=UNAVAILABLE verified=true
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 96.25 s -- in com.retail.pim.bootstrap.PimProposalSubmissionIT
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+SEM001 unknown forecast and cross-scope denial verified
+
+Final targeted expiry verification — disposable PostgreSQL 16.6 and embedded Kafka
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 94.50 s -- in com.retail.pim.bootstrap.PimProposalSubmissionIT
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+SEM001 actual expired Gold withheld; historical version retained
+SEM001 pinned executor preserved stale classification

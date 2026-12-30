@@ -1,0 +1,3 @@
+ANL003 phase=pim-only reads=12 writes=4 errors=0 readP95ms=7.268 writeP95ms=5.988 deliveryP95ms=46.184 bronzeReceipts=0 elapsedMs=856.667 jvmCpuMs=250.000 jvmHeapBytes=176528024 bronzeBytes=32768 sampledActiveConnections=1
+ANL003 analyticsRebuilds=4 analyticsElapsedMs=1163.843 nodeCpuMicros=34939 nodeMaxObservedRssBytes=54480896
+ANL003 phase=concurrent reads=12 writes=4 errors=0 readP95ms=8.973 writeP95ms=5.024 deliveryP95ms=38.672 bronzeReceipts=4 elapsedMs=1165.306 jvmCpuMs=720.000 jvmHeapBytes=106670256 bronzeBytes=32768 sampledActiveConnections=2

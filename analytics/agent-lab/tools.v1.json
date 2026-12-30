@@ -1,0 +1,1042 @@
+{
+  "contractVersion": 1,
+  "tools": {
+    "readMetric": {
+      "permission": "analytics:read",
+      "resource": "scopeId",
+      "effect": "READ",
+      "sideEffects": [],
+      "requiresHumanApproval": false,
+      "execution": {
+        "fixtureTimeoutMs": 4000,
+        "maxAttempts": 1
+      },
+      "audit": [
+        "runId",
+        "operation",
+        "scopeId",
+        "outcome",
+        "authorizedEvidenceId"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "scopeId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+          },
+          "metricId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+          }
+        },
+        "required": [
+          "scopeId",
+          "metricId"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "contractVersion": {
+                "const": 1
+              },
+              "code": {
+                "const": "OK"
+              },
+              "value": {
+                "type": "object",
+                "properties": {
+                  "definitionVersion": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+                  },
+                  "currency": {
+                    "type": "string"
+                  },
+                  "valueMinor": {
+                    "type": "integer"
+                  },
+                  "evidenceId": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+                  },
+                  "freshUntil": {
+                    "type": "integer",
+                    "description": "UTC epoch milliseconds"
+                  }
+                },
+                "required": [
+                  "definitionVersion",
+                  "currency",
+                  "valueMinor",
+                  "evidenceId",
+                  "freshUntil"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "contractVersion",
+              "code",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "contractVersion": {
+                "const": 1
+              },
+              "code": {
+                "enum": [
+                  "INVALID_INPUT",
+                  "DENIED",
+                  "UNKNOWN",
+                  "STALE",
+                  "WITHHELD",
+                  "UNAVAILABLE"
+                ]
+              }
+            },
+            "required": [
+              "contractVersion",
+              "code"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "example": {
+        "contractVersion": 1,
+        "operation": "readMetric",
+        "input": {
+          "scopeId": "vn-online-sku1",
+          "metricId": "net-revenue"
+        }
+      }
+    },
+    "getForecast": {
+      "permission": "analytics:read",
+      "resource": "scopeId",
+      "effect": "READ",
+      "sideEffects": [],
+      "requiresHumanApproval": false,
+      "execution": {
+        "fixtureTimeoutMs": 4000,
+        "maxAttempts": 1
+      },
+      "audit": [
+        "runId",
+        "operation",
+        "scopeId",
+        "outcome",
+        "authorizedEvidenceId"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "scopeId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+          },
+          "forecastVersion": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+          }
+        },
+        "required": [
+          "scopeId",
+          "forecastVersion"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "contractVersion": {
+                "const": 1
+              },
+              "code": {
+                "const": "OK"
+              },
+              "value": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+                  },
+                  "units": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "evidenceId": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+                  },
+                  "freshUntil": {
+                    "type": "integer",
+                    "description": "UTC epoch milliseconds"
+                  },
+                  "stale": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "version",
+                  "units",
+                  "evidenceId",
+                  "freshUntil",
+                  "stale"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "contractVersion",
+              "code",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "contractVersion": {
+                "const": 1
+              },
+              "code": {
+                "enum": [
+                  "INVALID_INPUT",
+                  "DENIED",
+                  "UNKNOWN",
+                  "STALE",
+                  "WITHHELD",
+                  "UNAVAILABLE"
+                ]
+              }
+            },
+            "required": [
+              "contractVersion",
+              "code"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "example": {
+        "contractVersion": 1,
+        "operation": "getForecast",
+        "input": {
+          "scopeId": "vn-online-sku1",
+          "forecastVersion": "gold-fixture-v1"
+        }
+      }
+    },
+    "checkCurrentEligibility": {
+      "permission": "analytics:eligibility",
+      "resource": "scopeId",
+      "effect": "READ",
+      "sideEffects": [],
+      "requiresHumanApproval": false,
+      "execution": {
+        "fixtureTimeoutMs": 4000,
+        "maxAttempts": 1
+      },
+      "audit": [
+        "runId",
+        "operation",
+        "scopeId",
+        "outcome",
+        "authorizedEvidenceId"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "scopeId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+          }
+        },
+        "required": [
+          "scopeId"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "contractVersion": {
+                "const": 1
+              },
+              "code": {
+                "const": "OK"
+              },
+              "value": {
+                "type": "object",
+                "properties": {
+                  "state": {
+                    "enum": [
+                      "ELIGIBLE",
+                      "WITHHELD",
+                      "UNKNOWN",
+                      "STALE",
+                      "UNAVAILABLE"
+                    ]
+                  },
+                  "observedAt": {
+                    "type": "integer",
+                    "description": "UTC epoch milliseconds"
+                  },
+                  "freshUntil": {
+                    "type": "integer",
+                    "description": "UTC epoch milliseconds"
+                  }
+                },
+                "required": [
+                  "state"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "contractVersion",
+              "code",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "contractVersion": {
+                "const": 1
+              },
+              "code": {
+                "enum": [
+                  "INVALID_INPUT",
+                  "DENIED",
+                  "UNKNOWN",
+                  "STALE",
+                  "WITHHELD",
+                  "UNAVAILABLE"
+                ]
+              }
+            },
+            "required": [
+              "contractVersion",
+              "code"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "example": {
+        "contractVersion": 1,
+        "operation": "checkCurrentEligibility",
+        "input": {
+          "scopeId": "vn-online-sku1"
+        }
+      }
+    },
+    "evaluateScenario": {
+      "permission": "analytics:scenario",
+      "resource": "scopeId",
+      "effect": "DETERMINISTIC_SIMULATION",
+      "sideEffects": [],
+      "requiresHumanApproval": false,
+      "execution": {
+        "fixtureTimeoutMs": 4000,
+        "maxAttempts": 1
+      },
+      "audit": [
+        "runId",
+        "operation",
+        "scopeId",
+        "outcome",
+        "authorizedEvidenceId"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "scopeId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+          },
+          "forecastVersion": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+          },
+          "budgetsMinor": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "uniqueItems": true,
+            "prefixItems": [
+              {
+                "const": 0
+              }
+            ],
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        },
+        "required": [
+          "scopeId",
+          "forecastVersion",
+          "budgetsMinor"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "contractVersion": {
+                "const": 1
+              },
+              "code": {
+                "const": "OK"
+              },
+              "value": {
+                "type": "object",
+                "properties": {
+                  "eligibility": {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "ELIGIBLE",
+                          "WITHHELD",
+                          "UNKNOWN",
+                          "STALE",
+                          "UNAVAILABLE"
+                        ]
+                      },
+                      "observedAt": {
+                        "type": "integer",
+                        "description": "UTC epoch milliseconds"
+                      },
+                      "freshUntil": {
+                        "type": "integer",
+                        "description": "UTC epoch milliseconds"
+                      }
+                    },
+                    "required": [
+                      "state"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "evidenceId": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+                  },
+                  "scenarios": {
+                    "type": "array",
+                    "minItems": 3,
+                    "maxItems": 3,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "contractVersion",
+                        "context",
+                        "evidenceKind",
+                        "forecastVersion",
+                        "responseVersion",
+                        "constraintEvidenceRef",
+                        "spendMinor",
+                        "baselineFulfilledUnits",
+                        "fulfilledUnits",
+                        "incrementalUnits",
+                        "supplyLimited",
+                        "totalNetRevenueMinor",
+                        "incrementalNetRevenueMinor",
+                        "incrementalContributionAfterMarketingMinor"
+                      ],
+                      "properties": {
+                        "status": {
+                          "const": "EVALUATED"
+                        },
+                        "contractVersion": {
+                          "const": 1
+                        },
+                        "context": {
+                          "type": "object",
+                          "properties": {
+                            "skuId": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+                            },
+                            "market": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+                            },
+                            "channel": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+                            },
+                            "horizon": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+                            },
+                            "currency": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{3}$"
+                            }
+                          },
+                          "required": [
+                            "skuId",
+                            "market",
+                            "channel",
+                            "horizon",
+                            "currency"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "evidenceKind": {
+                          "const": "SYNTHETIC_SCENARIO"
+                        },
+                        "forecastVersion": {
+                          "type": "string",
+                          "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+                        },
+                        "responseVersion": {
+                          "type": "string",
+                          "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+                        },
+                        "constraintEvidenceRef": {
+                          "type": "string",
+                          "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+                        },
+                        "spendMinor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "baselineFulfilledUnits": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "fulfilledUnits": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "incrementalUnits": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "supplyLimited": {
+                          "type": "boolean"
+                        },
+                        "totalNetRevenueMinor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "incrementalNetRevenueMinor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "incrementalContributionAfterMarketingMinor": {
+                          "type": "integer"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "eligibility",
+                  "evidenceId",
+                  "scenarios"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "contractVersion",
+              "code",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "contractVersion": {
+                "const": 1
+              },
+              "code": {
+                "enum": [
+                  "INVALID_INPUT",
+                  "DENIED",
+                  "UNKNOWN",
+                  "STALE",
+                  "WITHHELD",
+                  "UNAVAILABLE"
+                ]
+              }
+            },
+            "required": [
+              "contractVersion",
+              "code"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "example": {
+        "contractVersion": 1,
+        "operation": "evaluateScenario",
+        "input": {
+          "scopeId": "vn-online-sku1",
+          "forecastVersion": "gold-fixture-v1",
+          "budgetsMinor": [
+            0,
+            2000,
+            1000
+          ]
+        }
+      }
+    },
+    "compareScenarios": {
+      "permission": "analytics:scenario",
+      "resource": "scopeId",
+      "effect": "DETERMINISTIC_SIMULATION",
+      "sideEffects": [],
+      "requiresHumanApproval": false,
+      "execution": {
+        "fixtureTimeoutMs": 4000,
+        "maxAttempts": 1
+      },
+      "audit": [
+        "runId",
+        "operation",
+        "scopeId",
+        "outcome",
+        "authorizedEvidenceId"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "scopeId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+          },
+          "forecastVersion": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+          },
+          "budgetsMinor": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "uniqueItems": true,
+            "prefixItems": [
+              {
+                "const": 0
+              }
+            ],
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        },
+        "required": [
+          "scopeId",
+          "forecastVersion",
+          "budgetsMinor"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "contractVersion": {
+                "const": 1
+              },
+              "code": {
+                "const": "OK"
+              },
+              "value": {
+                "type": "object",
+                "properties": {
+                  "eligibility": {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "ELIGIBLE",
+                          "WITHHELD",
+                          "UNKNOWN",
+                          "STALE",
+                          "UNAVAILABLE"
+                        ]
+                      },
+                      "observedAt": {
+                        "type": "integer",
+                        "description": "UTC epoch milliseconds"
+                      },
+                      "freshUntil": {
+                        "type": "integer",
+                        "description": "UTC epoch milliseconds"
+                      }
+                    },
+                    "required": [
+                      "state"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "evidenceId": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+                  },
+                  "scenarios": {
+                    "type": "array",
+                    "minItems": 3,
+                    "maxItems": 3,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "contractVersion",
+                        "context",
+                        "evidenceKind",
+                        "forecastVersion",
+                        "responseVersion",
+                        "constraintEvidenceRef",
+                        "spendMinor",
+                        "baselineFulfilledUnits",
+                        "fulfilledUnits",
+                        "incrementalUnits",
+                        "supplyLimited",
+                        "totalNetRevenueMinor",
+                        "incrementalNetRevenueMinor",
+                        "incrementalContributionAfterMarketingMinor"
+                      ],
+                      "properties": {
+                        "status": {
+                          "const": "EVALUATED"
+                        },
+                        "contractVersion": {
+                          "const": 1
+                        },
+                        "context": {
+                          "type": "object",
+                          "properties": {
+                            "skuId": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+                            },
+                            "market": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+                            },
+                            "channel": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+                            },
+                            "horizon": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+                            },
+                            "currency": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{3}$"
+                            }
+                          },
+                          "required": [
+                            "skuId",
+                            "market",
+                            "channel",
+                            "horizon",
+                            "currency"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "evidenceKind": {
+                          "const": "SYNTHETIC_SCENARIO"
+                        },
+                        "forecastVersion": {
+                          "type": "string",
+                          "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+                        },
+                        "responseVersion": {
+                          "type": "string",
+                          "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+                        },
+                        "constraintEvidenceRef": {
+                          "type": "string",
+                          "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+                        },
+                        "spendMinor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "baselineFulfilledUnits": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "fulfilledUnits": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "incrementalUnits": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "supplyLimited": {
+                          "type": "boolean"
+                        },
+                        "totalNetRevenueMinor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "incrementalNetRevenueMinor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "incrementalContributionAfterMarketingMinor": {
+                          "type": "integer"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "comparison": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "spendMinor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "incrementalNetRevenueMinor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "incrementalContributionAfterMarketingMinor": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "spendMinor",
+                        "incrementalNetRevenueMinor",
+                        "incrementalContributionAfterMarketingMinor"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "eligibility",
+                  "evidenceId",
+                  "scenarios",
+                  "comparison"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "contractVersion",
+              "code",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "contractVersion": {
+                "const": 1
+              },
+              "code": {
+                "enum": [
+                  "INVALID_INPUT",
+                  "DENIED",
+                  "UNKNOWN",
+                  "STALE",
+                  "WITHHELD",
+                  "UNAVAILABLE"
+                ]
+              }
+            },
+            "required": [
+              "contractVersion",
+              "code"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "example": {
+        "contractVersion": 1,
+        "operation": "compareScenarios",
+        "input": {
+          "scopeId": "vn-online-sku1",
+          "forecastVersion": "gold-fixture-v1",
+          "budgetsMinor": [
+            0,
+            1500,
+            1000
+          ]
+        }
+      }
+    },
+    "getEvidence": {
+      "permission": "analytics:evidence",
+      "resource": "scopeId",
+      "effect": "READ",
+      "sideEffects": [],
+      "requiresHumanApproval": false,
+      "execution": {
+        "fixtureTimeoutMs": 4000,
+        "maxAttempts": 1
+      },
+      "audit": [
+        "runId",
+        "operation",
+        "scopeId",
+        "outcome",
+        "authorizedEvidenceId"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "scopeId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+          },
+          "evidenceId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+          }
+        },
+        "required": [
+          "scopeId",
+          "evidenceId"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "contractVersion": {
+                "const": 1
+              },
+              "code": {
+                "const": "OK"
+              },
+              "value": {
+                "type": "object",
+                "properties": {
+                  "evidenceId": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+                  },
+                  "forecastVersion": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+                  },
+                  "receiptIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+                    }
+                  },
+                  "assumptionIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9._-]{1,96}$"
+                    }
+                  }
+                },
+                "required": [
+                  "evidenceId",
+                  "forecastVersion",
+                  "receiptIds",
+                  "assumptionIds"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "contractVersion",
+              "code",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "contractVersion": {
+                "const": 1
+              },
+              "code": {
+                "enum": [
+                  "INVALID_INPUT",
+                  "DENIED",
+                  "UNKNOWN",
+                  "STALE",
+                  "WITHHELD",
+                  "UNAVAILABLE"
+                ]
+              }
+            },
+            "required": [
+              "contractVersion",
+              "code"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "example": {
+        "contractVersion": 1,
+        "operation": "getEvidence",
+        "input": {
+          "scopeId": "vn-online-sku1",
+          "evidenceId": "evidence-1"
+        }
+      }
+    }
+  }
+}

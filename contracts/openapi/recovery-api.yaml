@@ -1,0 +1,50 @@
+openapi: 3.0.3
+info:
+  title: PIM Recovery Readiness
+  description: HTTP contract for the packaged recovery runtime.
+  version: 1.0.0
+x-pim-recovery-availability: enabled-loopback
+servers:
+  - url: http://127.0.0.1:8080
+    description: Local recovery listener with the default port
+paths:
+  /health:
+    get:
+      operationId: getRecoveryReadiness
+      summary: Check recovery database readiness
+      responses:
+        '200':
+          description: Database connection is ready
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+              example:
+                status: UP
+                capabilities: [readiness]
+        '503':
+          description: Database connection is unavailable after startup
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+              example:
+                status: DOWN
+                capabilities: [readiness]
+components:
+  schemas:
+    Readiness:
+      type: object
+      additionalProperties: false
+      required: [status, capabilities]
+      properties:
+        status:
+          type: string
+          enum: [UP, DOWN]
+        capabilities:
+          type: array
+          minItems: 1
+          maxItems: 1
+          items:
+            type: string
+            enum: [readiness]

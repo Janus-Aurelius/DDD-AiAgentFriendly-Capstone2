@@ -1,0 +1,50 @@
+asyncapi: '2.6.0'
+info:
+  title: DAM Domain Events
+  version: '1.0.0'
+  description: Digital Asset Management lifecycle events (upload, product link, DRM expiration).
+defaultContentType: application/json
+channels:
+  dam.asset.events:
+    publish:
+      operationId: publishDamEvent
+      message:
+        oneOf:
+          - $ref: '#/components/messages/AssetUploaded'
+          - $ref: '#/components/messages/AssetLinkedToProduct'
+          - $ref: '#/components/messages/AssetLicenseExpired'
+          - $ref: '#/components/messages/AssetLicenseExpiringSoon'
+components:
+  messages:
+    AssetUploaded:
+      name: AssetUploaded
+      payload:
+        type: object
+        properties:
+          assetId: { type: string, format: uuid }
+          originalFileName: { type: string }
+          rawS3Url: { type: string }
+    AssetLinkedToProduct:
+      name: AssetLinkedToProduct
+      payload:
+        type: object
+        properties:
+          assetId: { type: string, format: uuid }
+          productId: { type: string, format: uuid }
+          sku: { type: string }
+          isPrimaryImage: { type: boolean }
+    AssetLicenseExpired:
+      name: AssetLicenseExpired
+      payload:
+        type: object
+        properties:
+          assetId: { type: string, format: uuid }
+          licenseHolder: { type: string }
+          linkedProductIds: { type: array, items: { type: string, format: uuid } }
+    AssetLicenseExpiringSoon:
+      name: AssetLicenseExpiringSoon
+      payload:
+        type: object
+        properties:
+          assetId: { type: string, format: uuid }
+          expirationDate: { type: string, format: date-time }

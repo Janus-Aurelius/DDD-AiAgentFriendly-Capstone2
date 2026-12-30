@@ -1,0 +1,19 @@
+asyncapi: '2.6.0'
+info:
+  title: Syndication Domain Events
+  version: '1.0.0'
+  description: Channel syndication, embargo lift, and marketplace feedback events.
+defaultContentType: application/json
+channels:
+  syndication.channel.events:
+    publish:
+      operationId: publishSyndicationEvent
+      message:
+        name: EmbargoLiftedEvent
+        payload:
+          type: object
+          required: [eventId, sku, liftedAt]
+          properties:
+            eventId: { type: string, format: uuid }
+            sku: { type: string }
+            liftedAt: { type: string, format: date-time }

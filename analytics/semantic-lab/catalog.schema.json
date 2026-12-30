@@ -1,0 +1,365 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "revision",
+    "records"
+  ],
+  "properties": {
+    "revision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "records": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "version",
+          "owner",
+          "name",
+          "permission",
+          "definition"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z]+:[A-Za-z][A-Za-z0-9-]*$"
+          },
+          "kind": {
+            "enum": [
+              "Concept",
+              "Capability",
+              "Dataset",
+              "Field",
+              "Relationship",
+              "Metric",
+              "Binding"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "owner": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "permission": {
+            "type": "string",
+            "minLength": 1
+          },
+          "definition": {
+            "type": "string",
+            "minLength": 1
+          },
+          "freshness": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "quality": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "classification": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "lineage": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "temporal": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "dataset": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "field": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "target": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "cardinality": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "approval": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "coordinate": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "schemaRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "effects": {
+            "type": "array",
+            "maxItems": 16,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "preconditions": {
+            "type": "array",
+            "maxItems": 16,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "grain": {
+            "type": "array",
+            "maxItems": 16,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "usage": {
+            "type": "array",
+            "maxItems": 16,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "keys": {
+            "type": "array",
+            "maxItems": 16,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "dimensions": {
+            "type": "array",
+            "maxItems": 16,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "filters": {
+            "type": "array",
+            "maxItems": 16,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "aggregations": {
+            "type": "array",
+            "maxItems": 16,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "outcomes": {
+            "type": "object",
+            "maxProperties": 16,
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "relationships": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "target",
+                "cardinality"
+              ],
+              "properties": {
+                "target": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "cardinality": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                }
+              }
+            }
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "Capability"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "effects",
+                "preconditions",
+                "approval",
+                "outcomes"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "Dataset"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "grain",
+                "temporal",
+                "freshness",
+                "quality",
+                "classification",
+                "lineage",
+                "usage"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "Field"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "dataset",
+                "type",
+                "unit"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "Relationship"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "source",
+                "target",
+                "cardinality",
+                "keys",
+                "temporal"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "Metric"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "dataset",
+                "field",
+                "dimensions",
+                "filters",
+                "aggregations",
+                "temporal"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "Binding"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "target",
+                "coordinate",
+                "schemaRevision"
+              ]
+            }
+          }
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

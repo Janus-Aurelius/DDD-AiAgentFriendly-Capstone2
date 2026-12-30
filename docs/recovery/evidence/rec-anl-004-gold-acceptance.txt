@@ -1,0 +1,3 @@
+ANL004 boundedSkus=2 samples=26 replayReceipts=2 persistedForecasts=12 models=3
+ANL004_EXTERNAL governedGold=true currentEligibility=ELIGIBLE verified=true
+ANL004_EXTERNAL governedGold=true currentEligibility=UNAVAILABLE verified=true

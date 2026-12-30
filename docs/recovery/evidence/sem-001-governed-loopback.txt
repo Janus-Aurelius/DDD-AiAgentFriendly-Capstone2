@@ -1,0 +1,2 @@
+SEM001 governedGold=true eligibility=ELIGIBLE verified=true
+SEM001 governedGold=true eligibility=UNAVAILABLE verified=true
