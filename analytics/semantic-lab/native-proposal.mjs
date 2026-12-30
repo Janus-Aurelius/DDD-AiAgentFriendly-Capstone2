@@ -1,3 +1,5 @@
+import { GraphQLError } from 'graphql';
+
 const uuid = value => typeof value === 'string'
     && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -21,16 +23,19 @@ export function nativeProposalProvider({ endpoint, credential, scopeId, subject,
         || origin.pathname !== '/' || origin.search || origin.hash || origin.username || origin.password
         || !subjectFields.every(field => uuid(subject[field]))) throw new Error('Expected an isolated PIM scope');
     const boundSubject = Object.fromEntries(subjectFields.map(field => [field, subject[field]]));
-    const send = (path, input) => fetcher(new URL(path, origin), {
-        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(2000),
+    const send = (path, input, signal = AbortSignal.timeout(2000)) => fetcher(new URL(path, origin), {
+        method: 'POST', redirect: 'error', signal,
         headers: { authorization: credential, 'content-type': 'application/json' },
         body: JSON.stringify(input)
     });
     return {
-        async product(principal, scope) {
+        async product(principal, scope, signal) {
             if (scope !== scopeId || !principal?.scopes?.includes(scope)
                 || !principal.permissions?.includes('pim:read')) return null;
-            const result = await send('/working', boundSubject);
+            const result = await send('/working', boundSubject, signal);
+            if (result.status === 401 || result.status === 403) {
+                throw new GraphQLError('Resource unavailable', { extensions: { code: 'DENIED' } });
+            }
             if (!result.ok) throw new Error('Working context unavailable');
             const working = await result.json();
             const target = working?.target;

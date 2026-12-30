@@ -445,64 +445,118 @@ The following 42 completed tasks have at least one row awaiting paired evidence,
 
 This matrix scopes the six convergence blockers, four compensation rows and 44 verification rows to the integrated [SEM-001 acceptance checkpoints](../semantic-workstream.md#integrated-sem-001-acceptance). It does not create new tasks. 40 rows are required, 9 are required for their selected boundary only, and 5 can remain open. The originating evidence and authority remain in the rows above. A required row can be covered by one shared verification run.
 
-| Origin and consequence | Reference | SEM-001 applicability | Compensation and evidence |
-| --- | --- | --- | --- |
-| REC-SEC-001 · AI integration | C1 | Required | Shared contract and semantic consumer; pinned route/error/denial and no fallback |
-| REC-SEC-002 · AI integration | C1 | Required | Shared contract and semantic consumer; pinned route/error/denial and no fallback |
-| REC-BASE-003 · AI integration | C1 | Selected boundary only | Verify only the selected lab fields, grants and behavior; wider adoption stays open |
-| REC-DATA-003 · AI integration | C2 | Selected boundary only | Verify only the selected lab fields, grants and behavior; wider adoption stays open |
-| REC-BASE-012 · PIM and AI scope | C8 | Outside acceptance | Retain as separate downstream obligation |
-| REC-BASE-002 · PIM and agent scope | C6/C8 | Selected boundary only | Verify only the selected lab fields, grants and behavior; wider adoption stays open |
-| REC-BASE-004 · PIM and agent authority | C3 | Required | PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review |
-| REC-BASE-005 · Agent | C3 | Required | PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review |
-| REC-DATA-005 · AI consumer | C3 | Required | PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review |
-| REC-DOM-001 · AI integration | C1/C4 | Required | Shared contract and semantic consumer; pinned route/error/denial and no fallback / Gold/PIM paired verification; exact forecast, lineage and fresh current authority |
-| REC-BASE-006 · AI and consumer visibility | C1/C4 | Required | Shared contract and semantic consumer; pinned route/error/denial and no fallback / Gold/PIM paired verification; exact forecast, lineage and fresh current authority |
-| REC-FIN-001 · Agent integration | C4 | Selected boundary only | Verify only the selected lab fields, grants and behavior; wider adoption stays open |
-| REC-BASE-007 · Agent and analytics | C4 | Required | Gold/PIM paired verification; exact forecast, lineage and fresh current authority |
-| REC-BASE-008 · Agent runtime | C5 | Required | Separate AI-owned profile work required; deterministic pinned executor and budget |
-| REC-EVT-001 · Agent | C4 | Required | Gold/PIM paired verification; exact forecast, lineage and fresh current authority |
-| REC-SEC-003 · AI and future transports | C1/C2 | Selected boundary only | Verify only the selected lab fields, grants and behavior; wider adoption stays open |
-| REC-BASE-009 · AI and research | C8 | Outside acceptance | Retain as separate downstream obligation |
-| REC-SEC-004 · Audit and operations | C1/C3 | Required | Shared contract and semantic consumer; pinned route/error/denial and no fallback / PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review |
-| REC-SEC-004 · AI and consumer | C1/C3 | Required | Shared contract and semantic consumer; pinned route/error/denial and no fallback / PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review |
-| REC-HOLD-001 · AI and channel | C4 | Required | Gold/PIM paired verification; exact forecast, lineage and fresh current authority |
-| REC-HOLD-002 · Agent and channel | C4 | Required | Gold/PIM paired verification; exact forecast, lineage and fresh current authority |
-| REC-POL-001 · Agent and downstream | C1/C4 | Required | Shared contract and semantic consumer; pinned route/error/denial and no fallback / Gold/PIM paired verification; exact forecast, lineage and fresh current authority |
-| REC-POL-002 · Agent and downstream | C4 | Required | Gold/PIM paired verification; exact forecast, lineage and fresh current authority |
-| REC-TAX-001 · AI integration | C3 | Required | PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review |
-| REC-DOM-002 · AI integration | C2/C4 | Required | Direct scoped binding and paired provider/consumer; exact identities and grants / Gold/PIM paired verification; exact forecast, lineage and fresh current authority |
-| REC-AI-001 · AI integration | C3 | Required | PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review |
-| REC-AI-002 · Semantic layer and agent | C3 | Required | PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review |
-| REC-API-001 · Provider acceptance | C1/C3 | Required | Shared contract and semantic consumer; pinned route/error/denial and no fallback / PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review |
-| REC-API-001 · Semantic layer and agent | C2/C3 | Required | Direct scoped binding and paired provider/consumer; exact identities and grants / PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review |
-| REC-AI-003 · Caller and semantic layer | C3 | Required | PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review |
-| REC-EVT-002 · Projection and agent | C4 | Selected boundary only | Verify only the selected lab fields, grants and behavior; wider adoption stays open |
-| REC-EVT-003 · Agent and projection | C1/C4 | Required | Shared contract and semantic consumer; pinned route/error/denial and no fallback / Gold/PIM paired verification; exact forecast, lineage and fresh current authority |
-| REC-READ-001 · Availability and agent | C4 | Required | Gold/PIM paired verification; exact forecast, lineage and fresh current authority |
-| REC-SAFE-001 · Exposure | C1/C4 | Required | Shared contract and semantic consumer; pinned route/error/denial and no fallback / Gold/PIM paired verification; exact forecast, lineage and fresh current authority |
-| REC-OPS-002 · Agent behavior | C1 | Required | Shared contract and semantic consumer; pinned route/error/denial and no fallback |
-| REC-OPS-002 · Estimated work when the agent arrives | C1 | Outside acceptance | Retain as separate downstream obligation |
-| REC-OPS-003 · Agent integration | C1/C4 | Selected boundary only | Verify only the selected lab fields, grants and behavior; wider adoption stays open |
-| REC-INT-002 · AI handoff | C3 | Selected boundary only | Verify only the selected lab fields, grants and behavior; wider adoption stays open |
-| REC-API-002 · Scope and versions | C2 | Required | Direct scoped binding and paired provider/consumer; exact identities and grants |
-| REC-API-002 · AI handoff | C2/C3 | Required | Direct scoped binding and paired provider/consumer; exact identities and grants / PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review |
-| REC-TEST-002 · Agent and steward handoff | C3 | Required | PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review |
-| REC-TEST-003 · AI integration | C1/C4 | Required | Shared contract and semantic consumer; pinned route/error/denial and no fallback / Gold/PIM paired verification; exact forecast, lineage and fresh current authority |
-| REC-TEST-004 · Agent integration | C8 | Outside acceptance | Retain as separate downstream obligation |
-| REC-MAINT-002 · Integration | C8 | Outside acceptance | Retain as separate downstream obligation |
-| REC-ANL-002 · Source facts | C4/C6 | Selected boundary only | Verify only the selected lab fields, grants and behavior; wider adoption stays open |
-| REC-ANL-002 · Scenario and agent | C4 | Required | Gold/PIM paired verification; exact forecast, lineage and fresh current authority |
-| REC-ANL-001 · Analytical use | C6 | Required | SEM-001 publication plus source-owner verification against actual provider |
-| REC-AI-004 and REC-ANL-004 · Agent capabilities | C5 | Required | Separate AI-owned profile work required; deterministic pinned executor and budget |
-| SEM-001 shared reconciliation · C1 · Exposure and errors | C1 | Required | Shared contract and semantic consumer; pinned route/error/denial and no fallback |
-| SEM-001 shared reconciliation · C2 · Scope and identity | C2 | Required | Direct scoped binding and paired provider/consumer; exact identities and grants |
-| SEM-001 shared reconciliation · C3 · Proposal versions and evidence | C3 | Required | PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review |
-| SEM-001 shared reconciliation · C4 · Gold time and eligibility | C4 | Required | Gold/PIM paired verification; exact forecast, lineage and fresh current authority |
-| SEM-001 shared reconciliation · C5 · Planner, context and effects | C5 | Required | Separate AI-owned profile work required; deterministic pinned executor and budget |
-| SEM-001 shared reconciliation · C6 · Semantic publication and conformance | C6 | Required | SEM-001 publication plus source-owner verification against actual provider |
+| Origin and consequence | Reference | SEM-001 applicability | Compensation and evidence | Latest closure state |
+| --- | --- | --- | --- | --- |
+| REC-SEC-001 · AI integration | C1 | Required | Shared contract and semantic consumer; pinned route/error/denial and no fallback | Additional technical verification |
+| REC-SEC-002 · AI integration | C1 | Required | Shared contract and semantic consumer; pinned route/error/denial and no fallback | Additional technical verification · convergence blocker |
+| REC-BASE-003 · AI integration | C1 | Selected boundary only | Verify only the selected lab fields, grants and behavior; wider adoption stays open | Additional technical verification |
+| REC-DATA-003 · AI integration | C2 | Selected boundary only | Verify only the selected lab fields, grants and behavior; wider adoption stays open | Verified for selected profile |
+| REC-BASE-012 · PIM and AI scope | C8 | Outside acceptance | Retain as separate downstream obligation | Outside SEM-001 |
+| REC-BASE-002 · PIM and agent scope | C6/C8 | Selected boundary only | Verify only the selected lab fields, grants and behavior; wider adoption stays open | Source-owner validation |
+| REC-BASE-004 · PIM and agent authority | C3 | Required | PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review | Additional technical verification |
+| REC-BASE-005 · Agent | C3 | Required | PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review | Additional technical verification |
+| REC-DATA-005 · AI consumer | C3 | Required | PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review | Additional technical verification |
+| REC-DOM-001 · AI integration | C1/C4 | Required | Shared contract and semantic consumer; pinned route/error/denial and no fallback / Gold/PIM paired verification; exact forecast, lineage and fresh current authority | Additional technical verification |
+| REC-BASE-006 · AI and consumer visibility | C1/C4 | Required | Shared contract and semantic consumer; pinned route/error/denial and no fallback / Gold/PIM paired verification; exact forecast, lineage and fresh current authority | Additional technical verification |
+| REC-FIN-001 · Agent integration | C4 | Selected boundary only | Verify only the selected lab fields, grants and behavior; wider adoption stays open | Verified for selected profile |
+| REC-BASE-007 · Agent and analytics | C4 | Required | Gold/PIM paired verification; exact forecast, lineage and fresh current authority | Additional technical verification |
+| REC-BASE-008 · Agent runtime | C5 | Required | Separate AI-owned profile work required; deterministic pinned executor and budget | AI integration lead acceptance |
+| REC-EVT-001 · Agent | C4 | Required | Gold/PIM paired verification; exact forecast, lineage and fresh current authority | Source-owner validation |
+| REC-SEC-003 · AI and future transports | C1/C2 | Selected boundary only | Verify only the selected lab fields, grants and behavior; wider adoption stays open | Additional technical verification |
+| REC-BASE-009 · AI and research | C8 | Outside acceptance | Retain as separate downstream obligation | Outside SEM-001 |
+| REC-SEC-004 · Audit and operations | C1/C3 | Required | Shared contract and semantic consumer; pinned route/error/denial and no fallback / PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review | Additional technical verification |
+| REC-SEC-004 · AI and consumer | C1/C3 | Required | Shared contract and semantic consumer; pinned route/error/denial and no fallback / PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review | Additional technical verification · convergence blocker |
+| REC-HOLD-001 · AI and channel | C4 | Required | Gold/PIM paired verification; exact forecast, lineage and fresh current authority | Additional technical verification |
+| REC-HOLD-002 · Agent and channel | C4 | Required | Gold/PIM paired verification; exact forecast, lineage and fresh current authority | Additional technical verification |
+| REC-POL-001 · Agent and downstream | C1/C4 | Required | Shared contract and semantic consumer; pinned route/error/denial and no fallback / Gold/PIM paired verification; exact forecast, lineage and fresh current authority | Additional technical verification |
+| REC-POL-002 · Agent and downstream | C4 | Required | Gold/PIM paired verification; exact forecast, lineage and fresh current authority | Additional technical verification |
+| REC-TAX-001 · AI integration | C3 | Required | PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review | Additional technical verification |
+| REC-DOM-002 · AI integration | C2/C4 | Required | Direct scoped binding and paired provider/consumer; exact identities and grants / Gold/PIM paired verification; exact forecast, lineage and fresh current authority | Additional technical verification |
+| REC-AI-001 · AI integration | C3 | Required | PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review | Additional technical verification |
+| REC-AI-002 · Semantic layer and agent | C3 | Required | PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review | AI integration lead acceptance |
+| REC-API-001 · Provider acceptance | C1/C3 | Required | Shared contract and semantic consumer; pinned route/error/denial and no fallback / PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review | Additional technical verification |
+| REC-API-001 · Semantic layer and agent | C2/C3 | Required | Direct scoped binding and paired provider/consumer; exact identities and grants / PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review | AI integration lead acceptance |
+| REC-AI-003 · Caller and semantic layer | C3 | Required | PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review | Additional technical verification |
+| REC-EVT-002 · Projection and agent | C4 | Selected boundary only | Verify only the selected lab fields, grants and behavior; wider adoption stays open | Source-owner validation |
+| REC-EVT-003 · Agent and projection | C1/C4 | Required | Shared contract and semantic consumer; pinned route/error/denial and no fallback / Gold/PIM paired verification; exact forecast, lineage and fresh current authority | Additional technical verification |
+| REC-READ-001 · Availability and agent | C4 | Required | Gold/PIM paired verification; exact forecast, lineage and fresh current authority | Additional technical verification |
+| REC-SAFE-001 · Exposure | C1/C4 | Required | Shared contract and semantic consumer; pinned route/error/denial and no fallback / Gold/PIM paired verification; exact forecast, lineage and fresh current authority | Additional technical verification |
+| REC-OPS-002 · Agent behavior | C1 | Required | Shared contract and semantic consumer; pinned route/error/denial and no fallback | Additional technical verification |
+| REC-OPS-002 · Estimated work when the agent arrives | C1 | Outside acceptance | Retain as separate downstream obligation | Outside SEM-001 |
+| REC-OPS-003 · Agent integration | C1/C4 | Selected boundary only | Verify only the selected lab fields, grants and behavior; wider adoption stays open | Additional technical verification |
+| REC-INT-002 · AI handoff | C3 | Selected boundary only | Verify only the selected lab fields, grants and behavior; wider adoption stays open | AI integration lead acceptance |
+| REC-API-002 · Scope and versions | C2 | Required | Direct scoped binding and paired provider/consumer; exact identities and grants | Verified for selected profile |
+| REC-API-002 · AI handoff | C2/C3 | Required | Direct scoped binding and paired provider/consumer; exact identities and grants / PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review | AI integration lead acceptance |
+| REC-TEST-002 · Agent and steward handoff | C3 | Required | PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review | Additional technical verification |
+| REC-TEST-003 · AI integration | C1/C4 | Required | Shared contract and semantic consumer; pinned route/error/denial and no fallback / Gold/PIM paired verification; exact forecast, lineage and fresh current authority | Additional technical verification |
+| REC-TEST-004 · Agent integration | C8 | Outside acceptance | Retain as separate downstream obligation | Outside SEM-001 |
+| REC-MAINT-002 · Integration | C8 | Outside acceptance | Retain as separate downstream obligation | Outside SEM-001 |
+| REC-ANL-002 · Source facts | C4/C6 | Selected boundary only | Verify only the selected lab fields, grants and behavior; wider adoption stays open | Verified for selected profile |
+| REC-ANL-002 · Scenario and agent | C4 | Required | Gold/PIM paired verification; exact forecast, lineage and fresh current authority | Additional technical verification |
+| REC-ANL-001 · Analytical use | C6 | Required | SEM-001 publication plus source-owner verification against actual provider | Source-owner validation |
+| REC-AI-004 and REC-ANL-004 · Agent capabilities | C5 | Required | Separate AI-owned profile work required; deterministic pinned executor and budget | AI integration lead acceptance |
+| SEM-001 shared reconciliation · C1 · Exposure and errors | C1 | Required | Shared contract and semantic consumer; pinned route/error/denial and no fallback | Additional technical verification · convergence blocker |
+| SEM-001 shared reconciliation · C2 · Scope and identity | C2 | Required | Direct scoped binding and paired provider/consumer; exact identities and grants | Verified for selected profile |
+| SEM-001 shared reconciliation · C3 · Proposal versions and evidence | C3 | Required | PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review | Additional technical verification |
+| SEM-001 shared reconciliation · C4 · Gold time and eligibility | C4 | Required | Gold/PIM paired verification; exact forecast, lineage and fresh current authority | Additional technical verification · convergence blocker |
+| SEM-001 shared reconciliation · C5 · Planner, context and effects | C5 | Required | Separate AI-owned profile work required; deterministic pinned executor and budget | AI integration lead acceptance · convergence blocker |
+| SEM-001 shared reconciliation · C6 · Semantic publication and conformance | C6 | Required | SEM-001 publication plus source-owner verification against actual provider | Source-owner validation · convergence blocker |
 
 The previously verified C6 metadata grant/coordinate fix remains verified at isolated publication scope. Verified at the selected profile: C2 analytical-only access, C3 native discovery and exact proposal replay, and C4 exact Gold read plus current PIM hold. The same pinned deterministic Spring AI engine passed the operational profile and both eligibility phases on disposable PostgreSQL 16.6 and embedded Kafka. [Joint-run evidence](../evidence/sem-001-integrated-compensation.txt). This resolves the tested adapter behaviors. Broader row closure, forced fault parity, source-owner validation and joint sign-off remain outstanding. No open row closes without the evidence stated in the workstream record and applicable owner acceptance.
+
+
+### Connected-run closure rollup
+
+The first summary above preserves the original audit dispositions. The row-level state here tracks SEM-001 closure against later evidence. Each row has one primary next checkpoint. The convergence blocker flag overlaps those checkpoints. Verification applies only to the stated lab profile and does not waive downstream review.
+
+| Latest primary state | Rows |
+| --- | ---: |
+| Additional technical verification | 32 |
+| Verified for selected profile | 5 |
+| Outside SEM-001 | 5 |
+| Source-owner validation | 5 |
+| AI integration lead acceptance | 7 |
+
+The blocker flags reduce to three decisions: C1/C4 paired failure and disclosure checks, C6 source-owner approval of published semantics, and C5 AI integration lead acceptance of the pinned profile and context controls. The C3 proposal replay sub-obligation is resolved and verified in the selected profile, including materially changed authorized evidence and the native actor/key boundary. Other C3 outcomes retain their row-level checks. [Replay evidence and closure](../semantic-workstream.md#proposal-replay-closure-evidence). General provider adoption, retained-data cutover and live evaluation remain separate. [Handoff and acceptance gates](../semantic-workstream.md#final-deterministic-handoff)
+
+## Track A verification routing
+
+| Originating consequence | Shared evidence and remaining verification |
+| --- | --- |
+| REC-SEC-001 · AI integration | failure and disclosure: pinned consumer plus denied/unavailable provider; synthetic checks independent of sign-off |
+| REC-SEC-002 · AI integration | failure and disclosure: pinned consumer plus denied/unavailable provider; synthetic checks independent of sign-off |
+| REC-BASE-003 · AI integration | failure and disclosure: pinned consumer plus denied/unavailable provider; synthetic checks independent of sign-off |
+| REC-BASE-004 · PIM and agent authority | proposal: native PostgreSQL + pinned replay; residual stale/evidence/deny parity as applicable |
+| REC-BASE-005 · Agent | proposal: native PostgreSQL + pinned replay; residual stale/evidence/deny parity as applicable |
+| REC-DATA-005 · AI consumer | proposal: native PostgreSQL + pinned replay; residual stale/evidence/deny parity as applicable |
+| REC-DOM-001 · AI integration | failure and disclosure: pinned consumer plus denied/unavailable provider; synthetic checks independent of sign-off / Gold/PIM: signed connected hold and exact version; add residual freshness/outage parity |
+| REC-BASE-006 · AI and consumer visibility | failure and disclosure: pinned consumer plus denied/unavailable provider; synthetic checks independent of sign-off / Gold/PIM: signed connected hold and exact version; add residual freshness/outage parity |
+| REC-BASE-007 · Agent and analytics | Gold/PIM: signed connected hold and exact version; add residual freshness/outage parity |
+| REC-SEC-003 · AI and future transports | failure and disclosure: pinned consumer plus denied/unavailable provider; synthetic checks independent of sign-off / identity: actual scoped GraphQL + Gold/PIM grants; repeat connected independently |
+| REC-SEC-004 · Audit and operations | failure and disclosure: pinned consumer plus denied/unavailable provider; synthetic checks independent of sign-off / proposal: native PostgreSQL + pinned replay; residual stale/evidence/deny parity as applicable |
+| REC-SEC-004 · AI and consumer | failure and disclosure: pinned consumer plus denied/unavailable provider; synthetic checks independent of sign-off / proposal: native PostgreSQL + pinned replay; residual stale/evidence/deny parity as applicable |
+| REC-HOLD-001 · AI and channel | Gold/PIM: signed connected hold and exact version; add residual freshness/outage parity |
+| REC-HOLD-002 · Agent and channel | Gold/PIM: signed connected hold and exact version; add residual freshness/outage parity |
+| REC-POL-001 · Agent and downstream | failure and disclosure: pinned consumer plus denied/unavailable provider; synthetic checks independent of sign-off / Gold/PIM: signed connected hold and exact version; add residual freshness/outage parity |
+| REC-POL-002 · Agent and downstream | Gold/PIM: signed connected hold and exact version; add residual freshness/outage parity |
+| REC-TAX-001 · AI integration | proposal: native PostgreSQL + pinned replay; residual stale/evidence/deny parity as applicable |
+| REC-DOM-002 · AI integration | identity: actual scoped GraphQL + Gold/PIM grants; repeat connected independently / Gold/PIM: signed connected hold and exact version; add residual freshness/outage parity |
+| REC-AI-001 · AI integration | proposal: native PostgreSQL + pinned replay; residual stale/evidence/deny parity as applicable |
+| REC-API-001 · Provider acceptance | failure and disclosure: pinned consumer plus denied/unavailable provider; synthetic checks independent of sign-off / proposal: native PostgreSQL + pinned replay; residual stale/evidence/deny parity as applicable |
+| REC-AI-003 · Caller and semantic layer | proposal: native PostgreSQL + pinned replay; residual stale/evidence/deny parity as applicable |
+| REC-EVT-003 · Agent and projection | failure and disclosure: pinned consumer plus denied/unavailable provider; synthetic checks independent of sign-off / Gold/PIM: signed connected hold and exact version; add residual freshness/outage parity |
+| REC-READ-001 · Availability and agent | Gold/PIM: signed connected hold and exact version; add residual freshness/outage parity |
+| REC-SAFE-001 · Exposure | failure and disclosure: pinned consumer plus denied/unavailable provider; synthetic checks independent of sign-off / Gold/PIM: signed connected hold and exact version; add residual freshness/outage parity |
+| REC-OPS-002 · Agent behavior | failure and disclosure: pinned consumer plus denied/unavailable provider; synthetic checks independent of sign-off |
+| REC-OPS-003 · Agent integration | failure and disclosure: pinned consumer plus denied/unavailable provider; synthetic checks independent of sign-off / Gold/PIM: signed connected hold and exact version; add residual freshness/outage parity |
+| REC-TEST-002 · Agent and steward handoff | proposal: native PostgreSQL + pinned replay; residual stale/evidence/deny parity as applicable |
+| REC-TEST-003 · AI integration | failure and disclosure: pinned consumer plus denied/unavailable provider; synthetic checks independent of sign-off / Gold/PIM: signed connected hold and exact version; add residual freshness/outage parity |
+| REC-ANL-002 · Scenario and agent | Gold/PIM: signed connected hold and exact version; add residual freshness/outage parity |
+| SEM-001 shared reconciliation · C1 · Exposure and errors | failure and disclosure: pinned consumer plus denied/unavailable provider; synthetic checks independent of sign-off |
+| SEM-001 shared reconciliation · C3 · Proposal versions and evidence | proposal: native PostgreSQL + pinned replay; residual stale/evidence/deny parity as applicable |
+| SEM-001 shared reconciliation · C4 · Gold time and eligibility | Gold/PIM: signed connected hold and exact version; add residual freshness/outage parity |
+
+No separate compensation tasks were opened. Provider regressions can run under the existing lab without Track C sign-off. Permanent runtime changes, cross-repository acceptance and evaluation cannot be inferred from those runs. [Track B source decisions](../semantic-workstream.md#tracks-a-and-b) · [Track C handoff](../semantic-shared-contract-review.md#track-c-handoff-for-the-ai-integration-teammate)
 
 ## Task index
 

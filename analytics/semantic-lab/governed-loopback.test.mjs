@@ -26,4 +26,15 @@ const evaluated = await invokeCapability({ ...pin, id: 'analytics:scenario', ver
 assert.equal(evaluated.code, eligible ? 'OK' : 'UNAVAILABLE');
 if (eligible) assert.equal(evaluated.value.scenarios[1].forecastVersion, version);
 else assert.equal(evaluated.value, undefined);
+const unknown = await executeQuery({ ...pin,
+    document: '{ analyticalSku(scopeId:"vn-online-sku1") { forecast(version:"absent") { units } } }'
+}, caller, provider);
+assert.equal(unknown.data.analyticalSku.forecast, null);
+assert.deepEqual(unknown.errors, [{ code: 'UNKNOWN', path: ['analyticalSku', 'forecast'] }]);
+const denied = await executeQuery({ ...pin,
+    document: '{ analyticalSku(scopeId:"other-scope") { skuId } }'
+}, caller, provider);
+assert.equal(denied.data.analyticalSku, null);
+assert.deepEqual(denied.errors, [{ code: 'DENIED', path: ['analyticalSku'] }]);
+console.log('SEM001 unknown forecast and cross-scope denial verified');
 console.log('SEM001 governedGold=true eligibility=' + result.data.analyticalSku.eligibility.state + ' verified=true');

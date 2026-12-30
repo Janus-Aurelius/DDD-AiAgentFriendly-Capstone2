@@ -128,15 +128,29 @@ class SemanticGoldEngineIT {
         Path script = Path.of(System.getProperty("pim.analytics.fixture"))
                 .resolveSibling("semantic-lab").resolve("consumer-lab.mjs");
         var observations = new ArrayList<JsonNode>();
-        ToolExecutor executor = new ToolExecutor() {
+        var executor = new ToolExecutor() {
             private int totalBytes;
+            private int acceptedCalls;
+            private int limitRejections;
+            private int deniedCalls;
+
+            String counters() {
+                return "SEM001_CONTEXT calls=" + acceptedCalls + " bytes=" + totalBytes
+                        + " limitRejections=" + limitRejections + " denied=" + deniedCalls;
+            }
 
             @Override public boolean supports(String name) { return tools.contains(name); }
 
             @Override public String execute(String name, String arguments) {
-                if (!supports(name)) return "{\"code\":\"DENIED\"}";
+                if (!supports(name)) {
+                    deniedCalls++;
+                    return "{\"code\":\"DENIED\"}";
+                }
                 int bytes = arguments.getBytes(StandardCharsets.UTF_8).length;
-                if (bytes > 4096 || totalBytes + bytes > 16000) return "{\"code\":\"LIMIT\"}";
+                if (bytes > 4096 || totalBytes + bytes > 16000) {
+                    limitRejections++;
+                    return "{\"code\":\"LIMIT\"}";
+                }
                 totalBytes += bytes;
                 Process process = null;
                 try {
@@ -150,8 +164,12 @@ class SemanticGoldEngineIT {
                         return "{\"code\":\"UNAVAILABLE\"}";
                     }
                     var data = process.getInputStream().readNBytes(4097);
-                    if (data.length > 4096 || totalBytes + data.length > 16000) return "{\"code\":\"LIMIT\"}";
+                    if (data.length > 4096 || totalBytes + data.length > 16000) {
+                        limitRejections++;
+                        return "{\"code\":\"LIMIT\"}";
+                    }
                     totalBytes += data.length;
+                    acceptedCalls++;
                     return new String(data, StandardCharsets.UTF_8);
                 } catch (InterruptedException interrupted) {
                     Thread.currentThread().interrupt();
@@ -181,6 +199,11 @@ class SemanticGoldEngineIT {
                 OpenTelemetry.noop().getTracer("semantic-gold"), mock(AgentEvaluator.class));
         assertEquals("SUCCESS", engine.runComplexTask("semantic-gold", "Check bounded launch",
                 new AgentDefinition("semantic-lab", "Use scoped evidence", tools, 0)).getStatus());
+        assertEquals(observations.size(), executor.acceptedCalls);
+        assertTrue(executor.totalBytes <= 16000);
+        assertTrue(executor.limitRejections >= 1);
+        assertTrue(executor.deniedCalls >= 1);
+        System.out.println(executor.counters());
         return observations;
     }
 

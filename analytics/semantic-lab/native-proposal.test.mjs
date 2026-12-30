@@ -23,6 +23,9 @@ const invoke = (request, provider) => invokeCapability({
     ...publication, id: 'pim:propose', version: 1, scopeId, input: request
 }, principal, provider);
 const waiting = { code: 'OK', receipt: { id: created, status: 'PENDING_REVIEW' } };
+const readWorking = provider => executeQuery({
+    ...publication, scopeId, document: '{ product(scopeId:"native-proposal-test") { skuId revision } }'
+}, principal, provider);
 
 if (process.argv.includes('--connected')) {
     test('native PostgreSQL proposal provider preserves exact replay and safe errors', async () => {
@@ -47,6 +50,9 @@ if (process.argv.includes('--connected')) {
         const stranger = nativeProposalProvider({ endpoint, scopeId, subject: request.target,
             credential: 'Bearer unrelated-fixture' });
         assert.deepEqual(await invoke(request, stranger), { code: 'DENIED' });
+        const denied = await readWorking(stranger);
+        assert.equal(denied.data.product, null);
+        assert.deepEqual(denied.errors, [{ code: 'DENIED', path: ['product'] }]);
     });
 } else {
     test('forwards native versions, evidence, attributes and idempotency unchanged', async () => {
@@ -85,4 +91,30 @@ if (process.argv.includes('--connected')) {
             assert.doesNotMatch(JSON.stringify(result), /private provider detail/);
         }
     });
+
+    test('working-read disclosure distinguishes transport absence from scoped denial', async () => {
+        for (const [status, code] of [[403, 'DENIED'], [404, 'UNAVAILABLE'], [503, 'UNAVAILABLE']]) {
+            const provider = nativeProposalProvider({
+                endpoint: 'http://127.0.0.1:9876', scopeId, subject: target, credential: 'Bearer fixture',
+                fetcher: async () => new Response('private details', { status })
+            });
+            const result = await readWorking(provider);
+            assert.equal(result.data.product, null);
+            assert.deepEqual(result.errors, [{ code, path: ['product'] }]);
+            assert.doesNotMatch(JSON.stringify(result), /private details/);
+        }
+    });
 }
+
+test('the native working read honors the caller cancellation signal', async () => {
+    const controller = new AbortController();
+    const provider = nativeProposalProvider({
+        endpoint: 'http://127.0.0.1:9876', scopeId, subject: target, credential: 'Bearer fixture',
+        fetcher: async (_, options) => {
+            assert.equal(options.signal, controller.signal);
+            options.signal.throwIfAborted();
+        }
+    });
+    controller.abort();
+    await assert.rejects(provider.product(principal, scopeId, controller.signal), { name: 'AbortError' });
+});

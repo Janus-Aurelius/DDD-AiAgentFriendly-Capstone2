@@ -17,3 +17,32 @@ A native proposal request contains `{key,target:{familyId,skuId,categoryId,famil
 ## Pinned consumer handoff
 
 The AI integration teammate owns the permanent profile and reviews the project lead's temporary isolated semantic implementation. After shared acceptance and native provider checks, implement the profile in the pinned engine with explicit effect metadata and per-operation scope. On a deterministic run verify scoped discovery and metadata bounds, analytical-only access, real working target and proposal replay, denied/changed resource, invalid unit, unavailable route and an actual hold. Keep exact forecast/working/schema identifiers in structured state. Instrument input and output tokens across discovery interpretation, planning, reasoning and recovery. Fail closed at the approved task budget. Show redacted logs, exact revisions and side-by-side provider/consumer outcomes. Then seek joint architectural acceptance before the matched evaluation. Keep real-data, production and live-model gates separate.
+
+## Deterministic acceptance handoff
+
+The project lead accepted the connected milestone. The pinned external execution engine and both isolated provider paths are available via the [connected test command](../../analytics/semantic-lab/verify-connected.sh). Source-owner and AI integration lead acceptance still need attributable records. [Scope and closure](consequences/index.md#connected-run-closure-rollup) · [Combined verification](evidence/sem-001-integrated-compensation.txt)
+
+| Semantic assertion | Implementation and proof to review |
+| --- | --- |
+| Operational target and schema | Compare the scoped working subject, target versions, and field-filtered definitions in PimCatalogDiscovery with the native proposal request and Product.proposalTarget GraphQL encoding. Check authorization and type/units against Taxonomy, then compare pending-review and exact-replay receipts. Catalog and Taxonomy sign off. |
+| Gold identity and point grain | The Gold read selects family, SKU and exact version. Market/channel belong to the approved opaque scope mapping, rather than to this SQL function's physical key. Check targetAt, units and freshness against the connected artifacts and analytical metric binding. The semantic lab supports one point per exact forecast and period. Analytics signs off on these definitions, filtering and lineage. |
+| Eligibility and disclosure | The signed provider checks current PIM availability, with eligible and unavailable proven around an actual hold. Check the separate historical forecast grant, denied working read envelopes and absence of cached or legacy fallbacks. Compliance and both integration leads review the remaining unavailable/stale/denied cases and permitted detail. |
+| Runtime and context | The pinned engine calls explicit scopes/effects and enforces the lab transport ceiling with byte, call, deny and limit counters. Deterministic role implementations and synthetic fixtures cover these controls. Before model credentials, require tested token metering and hard budget integration, versioned task-state persistence, and redaction against pinned runtime logging. Measure actual model behavior only during authorized evaluation. |
+
+AI integration teammate acceptance covers the provider/consumer outcomes and ownership of the permanent semantic profile. The project lead's temporary implementation ends through that handoff. The owner and teammate must accept the scoped deterministic record before a model trial. Provider availability, live access, approved egress and real data remain separately gated.
+
+## Track C handoff for the AI integration teammate
+
+PIM baseline `df228a4` plus the working-tree closure changes. External runtime `ac0894ce2caeed5869f736e5686ab84b31c5caaf`. Accept only the pinned isolated profiles. The project lead's implementation role is temporary. The AI integration teammate owns continuing runtime work and records attributable acceptance.
+
+| Origin | Existing proof | Acceptance required from AI integration |
+| --- | --- | --- |
+| REC-BASE-008 | Pinned engine runs both profiles. | Accept scoped registration and capability routing under DEC-06. |
+| REC-AI-002 | Exact proposal replay remains pending human review. | Accept the native target, evidence and review-state mapping and negative DTO tests. |
+| REC-API-001 | Scope, versions and sanitized provider responses are exercised. | Review error and disclosure parity, including unavailable route versus unknown resource. |
+| REC-INT-002 | Native evidence ID is preserved. | Review safe lineage references. Real supplier onboarding is outside this slice. |
+| REC-API-002 | Connected working context feeds native submission. | Accept scoped working fields, proposal progress vocabulary and contextual refresh. |
+| REC-AI-004 / REC-ANL-004 | Engine reads exact Gold and withholds after actual hold. | Accept registered effects, no fallback and the separation of current eligibility from historical forecast. |
+| SEM-001 C5 | Deterministic byte bounds and counters pass. | Own persistent structured task state, safe tracing and pre-live token instrumentation. Confirm remaining failure parity before accepting the permanent profile. |
+
+Run `bash analytics/semantic-lab/verify-connected.sh /path/to/springaiagent` against approved disposable PostgreSQL 16 using the existing test credentials. Expect two passing PIM integration methods and three selected pinned engine paths. The synthetic planner/reasoner run should reject oversized and unregistered calls, retain the original pending-review receipt and suppress scenarios after the hold. Then verify forced outage/expiry and cross-role disclosure, pin the source-validated manifest and sign the scope. This package is prepared for handoff. It has not been sent or accepted. [Track A and B dependencies](semantic-workstream.md#tracks-a-and-b)

@@ -83,3 +83,58 @@ Run the combined profile against an approved disposable PostgreSQL 16 instance u
 The combined run passed both targeted PIM integration methods with zero failures or skips. The actual pinned Spring AI execution engine ran the isolated analytical profile before and after the real hold and the operational profile against the native working/proposal provider. Each external Maven child selected its applicable profile and skipped the other. Deterministic planner and reasoner doubles drove scoped discovery, description, query construction from the returned coordinate, and explicit operation dispatch. Operational replay returned the same pending-review receipt. The analytical profile retrieved the exact forecast and withheld the scenario after the hold. No model was called. Tool execution used a closed registry, a 4 KiB input/output envelope and a 16,000-byte task transport ceiling. The oversized input and unregistered action were denied. Those bounds cover tool transport. Model token accounting, full runtime context persistence, trace redaction and semantic consumer fault parity remain separate.
 
 C2 scope separation, the C3 exact-replay adapter and the C4 sampled Gold/hold path are verified in the current isolated profile. The original audit row dispositions retain their wider scope and review requirements. C1 legacy transport repair is outside the selected profile, while failure/disclosure equivalence for the selected semantic profile still needs joint review. C5 consumer proof is now present for the deterministic profiles. C6 source-owner approval and full catalog conformance, remaining freshness/outage/denial parity and joint SEM-001 acceptance are open. The AI integration teammate reviews the pinned consumer and owns its continuing integration. The project lead's contribution remains temporary.
+
+### Final deterministic handoff
+
+The project lead accepted the connected operational and analytical milestone. The application approvals and [shared contract](semantic-shared-contract-review.md) remain the authority boundaries. Transfer ongoing agent runtime, scope-aware discovery, context orchestration, tool effects and evaluation to the AI integration teammate after their review. The project lead's AI-side implementation assignment remains temporary. The [row-level closure rollup](consequences/index.md#connected-run-closure-rollup) identifies verified scope and the owner of each remaining checkpoint.
+
+| Review owner | Evidence to review and explicit acceptance |
+| --- | --- |
+| Catalog and Taxonomy | Review scope mapping, actual working target and grants, versions, typed attributes, proposal evidence and independent review. Confirm that the GraphQL bindings and publication definitions describe the native command accurately. |
+| Compliance and analytics | Review analytical identity, PIM fail-closed authority, immutable Gold grain, cutoff/target and metric semantics, allowed lineage and freshness. Confirm historical forecast disclosure is separate from actionable current eligibility. |
+| AI integration lead | Review the pinned executor, explicit discovery and operation effects, replay outcomes, tool transport ceilings and counters, staged context and absence of legacy fallback in the selected profile. Accept only the verified isolated profile. Record remaining fault and disclosure cases and take ownership of ongoing runtime work. |
+| PIM/project lead and AI integration lead jointly | Close applicable paired consequences after source-owner sign-off and asymmetric failures are covered. Approve the deterministic SEM-001 profile separately from any model, provider or real-data approvals. |
+
+### Proposal replay closure evidence
+
+Originating consequences are **C3 and REC-AI-001 replay**, with REC-AI-002/003, REC-SEC-004 and REC-API-002 retaining their native roles. The initial semantic adapter rejected the native confidence field, so the consumer could not send the stored submission back intact. The correction forwards optional confidence within the existing 0–1 validation. Confidence is evidence provenance, conveys no authority and participates in idempotency. PostgreSQL compares the actor issuer/subject/type and key, exact working and schema target, evidence ID/source/run, typed JSONB diff, and numeric confidence. JSONB object-key order and equivalent numeric scale do not invalidate the replay. A materially changed authorized payload or evidence conflicts under the same key. An unauthorized actor, subject or field is denied before an exact replay is returned. A successful exact replay retrieves the existing pending-review receipt without another durable proposal or canonical write.
+
+### Environment and evaluation boundary
+
+PostgreSQL 16.6 on loopback and embedded Kafka cover real SQL compatibility, transactional idempotency, outbox and consumer behavior, and connected Gold/PIM and external executor checks. They do not establish Docker image or Compose behavior, network and container isolation, deployed identity configuration, restart across separate containers, or retained-volume restoration. Keep those obligations with the applicable recovery, cutover and exposure scope. The isolated connected paths use temporary synthetic data and short-lived fixture credentials.
+
+Deterministic acceptance needs bounded tool transport, scoped state and no unapproved effects. It can use deterministic plans and does not require measured live-model ability. Before a live evaluation, pin provider and model, install model-token accounting and hard budgets, verify structured state and safe trace retention/redaction, and approve the matched protocol and security gates. Use synthetic or approved local test doubles to demonstrate that instrumentation and limits work before credentials are enabled. Measure actual token consumption, independent discovery, query quality and multi-turn retention during the authorized evaluation. These measurements are outcomes of that evaluation.
+
+The final closure rerun passed both PIM integration methods and all three selected pinned executor paths. It checked exact replay, equivalent numeric scales, changed confidence, changed authorized evidence, actor/scope denial and a single durable proposal. The working-read adapter and connected fixture distinguish denied access from an unavailable route without returning private error details. The pinned lab executor emitted aggregate counters only in the closure summary. It recorded four tool calls per path, 4,989 bytes before hold, 2,244 after hold and 2,365 on the operational path, with an oversized input and unregistered operation rejected in each profile. Provider timeout/staleness injection in the paired semantic consumer and safe trace configuration remain open. These transport measurements do not stand in for tokenizer integration or model evaluation. [Closure rerun evidence](evidence/sem-001-integrated-compensation.txt)
+
+## Tracks A and B
+
+Track A reuses the integrated suites. The index identifies each originating row and its next evidence. Track B is technical source validation followed by attributable owner acceptance. Track C remains the AI integration teammate's responsibility.
+
+| Track B origin | Source validation and decision needed |
+| --- | --- |
+| REC-BASE-002 | Taxonomy defines typed category attributes independently of drinkware. Approve the single-category semantic fixture as bounded evidence. A second-category demonstration remains a separate recorded obligation. |
+| REC-FIN-001 | Catalog observations are distinct from scenario economics. Current metric reports fractional units at one point and performs no currency conversion. Finance/analytics must accept the synthetic minor-unit assumptions before making any monetary claim. |
+| REC-EVT-001 | Kafka delivery coordinates and family sequence are separate from release versions and confer no agent authority. PIM delivery owner confirms visibility of opaque evidence references only. |
+| REC-EVT-002 | The outbox event carries observed release/restriction facts. Compliance confirms historical lineage does not stand in for current eligibility. |
+| REC-ANL-002 | The demo's cutoff uses dated observations and Bronze receipt history. Analytics must approve the meaning of cutoff and unknown temporal facts. Source v1 does not establish independent effective and recorded dates. |
+| REC-ANL-001 | Validate Bronze receipt grain as topic/partition/offset and deduplicated fact identity separately. Approve lineage and completeness disclosures. |
+| SEM-001 C6 | Approve the versioned published coordinates and descriptor grants against the actual provider. Gold SQL resolves family/SKU/version; market/channel comes from scope mapping. The point metric disallows cross-version or cross-period aggregation. Catalog, Taxonomy, Compliance and Analytics review their own definitions. |
+
+The native working read now propagates the GraphQL cancellation signal to the loopback request, instead of letting a separately timed provider request linger. Independent proposal timeouts and native authorization remain in place. This is a transport fix, not a change to authoritative business behavior.
+
+### Approved synthetic definitions and closure
+
+The project lead accepted two limits for the selected synthetic lab. Executable publication checks verify both in the current digest. The scenario evaluator already labels evaluated results SYNTHETIC_SCENARIO. Bronze persists source occurrence and ingestion separately. No authoritative service, temporal data or monetary calculation was changed.
+
+| Origin | Disposition and responsible reviewer |
+| --- | --- |
+| REC-FIN-001 · Agent integration | Closed for the selected boundary. Expected demand is a fractional point in product units. Scenario assumptions and outputs are synthetic projections. Finance/analytics approval is required for any real price, inventory or campaign claims. |
+| REC-ANL-002 · Source facts | Closed for the selected boundary. Event v1 does not establish separate effective and recorded time. Keep occurrence and ingestion with their actual meanings. |
+| REC-BASE-002 · PIM and agent scope | Project lead and Taxonomy to accept the selected category fixture and disposition of second-category evidence. |
+| REC-EVT-001 · Agent | PIM delivery owner to accept the exposed lineage identifiers and reviewed no-authority disclosure. |
+| REC-EVT-002 · Projection and agent | Compliance and delivery owner to accept the scope of historical release/restriction evidence and current-authority distinction. |
+| REC-ANL-001 · Analytical use | Analytics/Bronze owner to accept receipt grain, fact deduplication, partition coverage and completeness limits. |
+| SEM-001 · C6 publication | Catalog, Taxonomy, Compliance and Analytics to sign off on the reviewed descriptor and resolver bindings. |
+
+Track A added an executable GraphQL deadline case. A stalled provider observes cancellation, and only UNAVAILABLE reaches the caller. Fixture regressions cover absence vs denial, expiry projection, and malformed or cross-scope requests. The real connected hold and native idempotency checks are separate. Forced deadline, stale data and disclosure parity through the pinned consumer remain required. The 32 technical rows and 7 AI-review rows are not closed by these narrow checks. See the [existing row dispositions](consequences/index.md#sem-001-acceptance-scope).

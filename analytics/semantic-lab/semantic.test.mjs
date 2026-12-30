@@ -150,3 +150,38 @@ test('Gold projection preserves fractional demand and rejects wrong version, SKU
     assert.throws(() => projectGoldForecast(artifact, version, 'unrelated-sku', 19));
     assert.throws(() => projectGoldForecast({ ...artifact, targetAt: 'tomorrow' }, version, skuId, 19));
 });
+
+test('approved synthetic forecast and temporal limits appear in published descriptors', () => {
+    const result = describeSemantics({ ...pin, refs: [
+        { id: 'analytics:scenario', version: 1 }, { id: 'analytics:forecast', version: 1 }
+    ] }, principal);
+    assert.equal(result.code, 'OK');
+    const [scenario, forecast] = result.records;
+    assert.match(scenario.definition, /synthetic monetary and marketing-response/);
+    assert.match(scenario.definition, /never observed commercial facts/);
+    assert.match(forecast.definition, /fractional statistical expectations/);
+    assert.match(forecast.temporal, /no independent business effective and recorded times/);
+});
+
+test('query deadline cancels a stalled provider and withholds its details', async () => {
+    const keepAlive = setTimeout(() => {}, 3500);
+    let canceled = false;
+    try {
+        const result = await executeQuery({ ...pin,
+            document: '{ product(scopeId:"vn-online-sku1") { revision } }'
+        }, principal, {
+            product: (_, __, signal) => new Promise((resolve, reject) => {
+                signal.addEventListener('abort', () => {
+                    canceled = true;
+                    reject(new Error('private provider details'));
+                }, { once: true });
+            })
+        });
+        assert.equal(canceled, true);
+        assert.equal(result.code, 'QUERY_ERROR');
+        assert.equal(result.errors[0].code, 'UNAVAILABLE');
+        assert.doesNotMatch(JSON.stringify(result), /private provider details/);
+    } finally {
+        clearTimeout(keepAlive);
+    }
+});

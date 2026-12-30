@@ -98,6 +98,7 @@ class PimProposalSubmissionIT {
             var diff = Map.of("capacity", AttributeValue.ofNumber(500, "mL"),
                     "finish", AttributeValue.ofString("fixture-restricted"));
             var bound = new Evidence(UUID.randomUUID(), "synthetic-intake", UUID.randomUUID());
+            var alternativeEvidence = new Evidence(UUID.randomUUID(), "synthetic-correction", UUID.randomUUID());
             Target target;
             Request accepted;
             Receipt receipt;
@@ -118,7 +119,7 @@ class PimProposalSubmissionIT {
                         stored.getVariantBySku("PROPOSAL-SKU").getPublishedVersion(), 1);
                 var mismatchedSku = new Target(target.familyId(), UUID.randomUUID(), category,
                         target.familyVersion(), target.skuVersion(), 1);
-                var commands = commands(app, identity, actor, target, bound, mismatchedSku);
+                var commands = commands(app, identity, actor, target, bound, mismatchedSku, alternativeEvidence);
                 accepted = new Request(UUID.randomUUID(), target, bound.id(), diff, new BigDecimal("0.99"));
 
                 assertThatThrownBy(() -> commands.submit(null, accepted)).isInstanceOf(AccessDeniedException.class);
@@ -181,6 +182,15 @@ class PimProposalSubmissionIT {
                     httpReceipt = json.readValue(posted.body(), Receipt.class);
                     assertThat(httpReceipt.status()).isEqualTo("PENDING_REVIEW");
                     assertThat(call(provider, "/proposals", "submit-fixture", json, accepted).body()).isEqualTo(posted.body());
+                    var canonicalDiff = new java.util.LinkedHashMap<String, AttributeValue>();
+                    canonicalDiff.put("finish", diff.get("finish"));
+                    canonicalDiff.put("capacity", AttributeValue.ofNumber(new BigDecimal("500.0"), "mL"));
+                    var equivalent = new Request(accepted.key(), target, bound.id(), canonicalDiff, new BigDecimal("0.990"));
+                    assertThat(call(provider, "/proposals", "submit-fixture", json, equivalent).body())
+                            .isEqualTo(posted.body());
+                    assertThat(call(provider, "/proposals", "submit-fixture", json,
+                            new Request(accepted.key(), target, alternativeEvidence.id(), diff, accepted.confidence()))
+                            .statusCode()).isEqualTo(409);
                     assertThat(call(provider, "/proposals", "submit-fixture", json,
                             new Request(accepted.key(), target, bound.id(), diff, BigDecimal.ZERO)).statusCode()).isEqualTo(409);
                     assertThat(call(provider, "/promote", "submit-fixture", json, accepted).statusCode()).isEqualTo(404);
@@ -226,6 +236,8 @@ class PimProposalSubmissionIT {
                 assertThat(commands.submit(token, accepted)).isEqualTo(receipt);
                 var jdbc = app.getBean(JdbcTemplate.class);
                 assertThat(jdbc.queryForObject("SELECT count(*) FROM catalog.proposal_submission", Long.class)).isEqualTo(1L);
+                assertThat(jdbc.queryForObject("SELECT confidence FROM catalog.proposal_submission WHERE id = ?",
+                        BigDecimal.class, receipt.id())).isEqualByComparingTo(accepted.confidence());
                 assertThat(jdbc.queryForMap("""
                         SELECT actor_issuer, actor_subject, actor_type, family_id, sku_id, category_id, family_version,
                                sku_version, schema_version, evidence_id, source, run_id,
@@ -965,9 +977,11 @@ class PimProposalSubmissionIT {
     }
 
     private static PimProposalCommands commands(org.springframework.context.ApplicationContext app, PimJwtIdentity identity,
-                                                Actor actor, Target target, Evidence evidence, Target extraTarget) {
+                                                Actor actor, Target target, Evidence evidence, Target extraTarget,
+                                                Evidence... additionalEvidence) {
         Set<Grant> grants = Set.copyOf(List.of(grant(actor, target), grant(actor, extraTarget)));
-        Set<EvidenceBinding> bindings = Set.copyOf(List.of(binding(actor, target, evidence), binding(actor, extraTarget, evidence)));
+        var bindings = new java.util.HashSet<>(List.of(binding(actor, target, evidence), binding(actor, extraTarget, evidence)));
+        for (var extra : additionalEvidence) bindings.add(binding(actor, target, extra));
         return new PimProposalCommands(identity, app.getBean(PimCommandFailures.class), app.getBean(ProductLifecycleService.class),
                 app.getBean(CategorySchemaService.class), app.getBean(TaxonomyReleaseReadGuard.class),
                 app.getBean(PostgresProposalSubmissions.class), new TransactionTemplate(app.getBean(PlatformTransactionManager.class)),
