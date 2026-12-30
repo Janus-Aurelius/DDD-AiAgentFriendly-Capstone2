@@ -18,6 +18,10 @@ CREATE TABLE IF NOT EXISTS catalog.supplier_submission (
     CHECK (normalized_attributes IS NULL OR jsonb_typeof(normalized_attributes) = 'object')
 );
 
+ALTER TABLE catalog.supplier_submission ADD COLUMN IF NOT EXISTS mapping_evidence JSONB
+    CHECK (mapping_evidence IS NULL OR
+           (normalized_attributes IS NOT NULL AND jsonb_typeof(mapping_evidence) = 'object'));
+
 ALTER TABLE pim_security.command_failure DROP CONSTRAINT IF EXISTS command_failure_operation_check;
 ALTER TABLE pim_security.command_failure ADD CONSTRAINT command_failure_operation_check CHECK (operation IN
     ('DRAFT_CREATE', 'DRAFT_EDIT', 'PROPOSAL_SUBMIT', 'PROPOSAL_REVIEW', 'RELEASE_PUBLISH',

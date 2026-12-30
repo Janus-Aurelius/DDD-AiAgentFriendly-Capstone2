@@ -16,15 +16,19 @@ const result = await executeQuery({
     }`,
     variables: { version, date: anchor.targetAt, scope: scopeId }
 }, caller, provider);
-assert.equal(result.code, 'OK');
+const stale = process.env.PIM_ANALYTICS_LAB_STALE === 'true';
+assert.equal(result.code, stale ? 'QUERY_ERROR' : 'OK');
 assert.equal(result.data.analyticalSku.forecast.version, version);
 assert.equal(result.data.analyticalSku.eligibility.state, eligible ? 'ELIGIBLE' : 'UNAVAILABLE');
-assert.equal(result.data.analyticalSku.metric.units, result.data.analyticalSku.forecast.units);
+if (stale) {
+    assert.equal(result.data.analyticalSku.metric, null);
+    assert.deepEqual(result.errors, [{ code: 'STALE', path: ['analyticalSku', 'metric'] }]);
+} else assert.equal(result.data.analyticalSku.metric.units, result.data.analyticalSku.forecast.units);
 const evaluated = await invokeCapability({ ...pin, id: 'analytics:scenario', version: 1,
     input: { forecastVersion: version, budgetsMinor: [0, 2_000_000, 500_000] }
 }, caller, provider);
-assert.equal(evaluated.code, eligible ? 'OK' : 'UNAVAILABLE');
-if (eligible) assert.equal(evaluated.value.scenarios[1].forecastVersion, version);
+assert.equal(evaluated.code, stale ? 'STALE' : eligible ? 'OK' : 'UNAVAILABLE');
+if (eligible && !stale) assert.equal(evaluated.value.scenarios[1].forecastVersion, version);
 else assert.equal(evaluated.value, undefined);
 const unknown = await executeQuery({ ...pin,
     document: '{ analyticalSku(scopeId:"vn-online-sku1") { forecast(version:"absent") { units } } }'
@@ -37,4 +41,5 @@ const denied = await executeQuery({ ...pin,
 assert.equal(denied.data.analyticalSku, null);
 assert.deepEqual(denied.errors, [{ code: 'DENIED', path: ['analyticalSku'] }]);
 console.log('SEM001 unknown forecast and cross-scope denial verified');
+if (stale) console.log('SEM001 actual expired Gold withheld; historical version retained');
 console.log('SEM001 governedGold=true eligibility=' + result.data.analyticalSku.eligibility.state + ' verified=true');

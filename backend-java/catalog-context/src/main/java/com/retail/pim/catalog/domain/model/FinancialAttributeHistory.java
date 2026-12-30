@@ -64,6 +64,9 @@ public class FinancialAttributeHistory extends Entity<UUID> {
         this.customsHsnCode = customsHsnCode.trim().toUpperCase();
         this.effectiveFrom = effectiveFrom != null ? effectiveFrom : Instant.now();
         this.effectiveTo = effectiveTo != null ? effectiveTo : INFINITY;
+        if (!this.effectiveFrom.isBefore(this.effectiveTo)) {
+            throw new DomainException("Effective end must be after effective start");
+        }
         this.createdAt = createdAt != null ? createdAt : Instant.now();
     }
 
@@ -92,8 +95,8 @@ public class FinancialAttributeHistory extends Entity<UUID> {
         if (closedAt == null) {
             throw new DomainException("Close timestamp cannot be null");
         }
-        if (closedAt.isBefore(this.effectiveFrom)) {
-            throw new DomainException("Close timestamp cannot be before effectiveFrom timestamp");
+        if (!closedAt.isAfter(this.effectiveFrom)) {
+            throw new DomainException("Close timestamp must be after effectiveFrom timestamp");
         }
         this.effectiveTo = closedAt;
     }

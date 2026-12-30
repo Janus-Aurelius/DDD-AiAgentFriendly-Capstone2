@@ -138,3 +138,23 @@ The project lead accepted two limits for the selected synthetic lab. Executable 
 | SEM-001 · C6 publication | Catalog, Taxonomy, Compliance and Analytics to sign off on the reviewed descriptor and resolver bindings. |
 
 Track A added an executable GraphQL deadline case. A stalled provider observes cancellation, and only UNAVAILABLE reaches the caller. Fixture regressions cover absence vs denial, expiry projection, and malformed or cross-scope requests. The real connected hold and native idempotency checks are separate. Forced deadline, stale data and disclosure parity through the pinned consumer remain required. The 32 technical rows and 7 AI-review rows are not closed by these narrow checks. See the [existing row dispositions](consequences/index.md#sem-001-acceptance-scope).
+
+### Final source-owner decision docket
+
+These five decisions are for the already selected synthetic slice. [Catalog](../../analytics/semantic-lab/catalog.v1.json) · [Connected evidence](evidence/sem-001-integrated-compensation.txt)
+
+| Origin | Recommended decision and precise closure |
+| --- | --- |
+| REC-BASE-002 · C6/C8 category scope | Project lead and Taxonomy can approve one scoped category as the SEM-001 contract boundary. Native working/category and typed proposal tests support that category; the existing second-category demonstration obligation stays separate. Record whether Taxonomy attests the projected types/units. |
+| REC-EVT-001 · C4 event lineage disclosure | PIM delivery owner can approve exposing opaque evidence references under a separate grant while retaining Kafka coordinates, raw facts and operational details server-side. The event envelope and native evidence paths support this separation. Close after approving the published visibility boundary and checking denial through the selected consumer. |
+| REC-EVT-002 · C4 historical/current eligibility | PIM and Compliance should accept that immutable release/forecast lineage answers historical questions while the signed guard controls current recommendations. The actual hold test preserves forecast access and withholds the scenario. Close with Compliance confirmation of safe disclosure and the selected hold interpretation. |
+| REC-ANL-001 · C6 Bronze completeness | Bronze/Analytics owner to approve receipt grain as topic/partition/offset, deduplicated source ID separately, and explicit watermark, gap and rejection limitations. Broker replay supports receipt preservation, not completeness beyond observed receipts. Close with source-owner confirmation of those claims. |
+| SEM-001 C6 publication | Catalog, Taxonomy, Compliance and Analytics must attest their current descriptors against native operations, Gold scope and GraphQL coordinates. Manifest validation and connected reads support the defined lab subset. Jointly accept the pinned digest and disclosure; no wider catalog certification is implied. |
+
+Project-lead review can record the selected category scope and opaque reference policy together. Compliance, Bronze/Analytics and other affected source-owner attestations remain attributable to those owners. Previously approved fractional-unit, synthetic commercial and limited temporal semantics remain in force.
+
+### Final targeted verification boundary
+
+The forced-expiry profile changes publication age only in the disposable provider. It uses the actual persisted Gold artifact and current signed PIM authority. The expected result is a readable historical version marked stale, denied use of the expired point metric, and STALE from scenario evaluation through the pinned consumer. The current eligibility response can remain ELIGIBLE independently.
+
+Remaining acceptance conditions by existing shared reference: C1 requires injected provider deadline/unavailability through the pinned consumer and trace disclosure review. C2 requires paired scope/identity proof where the row names an untested consumer route. C3 requires the exact unresolved proposal/evidence rejection or review outcomes named in the index. C4 requires the affected row's freshness and lineage scope; wider recovery and replay remain distinct. C6 requires source-owner sign-off. These are grouped by originating row under [Track A verification routing](consequences/index.md#track-a-verification-routing). Model-token metering and durable task-state recovery require the AI integration lead's runtime review and verified synthetic instrumentation before live evaluation. Actual model-token usage, query quality and multi-turn retention are evaluation results, not prerequisites to run the evaluation. Do not expand the pinned runtime on behalf of its permanent owner.

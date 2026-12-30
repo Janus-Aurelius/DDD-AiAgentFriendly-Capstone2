@@ -40,6 +40,8 @@ final class GovernedAnalyticsLoopback {
             builder.environment().put("PIM_ANALYTICS_LAB_TOKEN", token);
             builder.environment().put("PIM_ANALYTICS_LAB_VERSION", version);
             builder.environment().put("PIM_ANALYTICS_LAB_ELIGIBLE", Boolean.toString(eligible));
+            builder.environment().put("PIM_ANALYTICS_LAB_STALE", Boolean.toString(
+                    !publishedAt.plusSeconds(86400).isAfter(Instant.now())));
             var runner = builder.start();
             try {
                 assertThat(runner.waitFor(120, TimeUnit.SECONDS)).isTrue();

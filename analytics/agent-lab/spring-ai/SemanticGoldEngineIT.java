@@ -56,7 +56,7 @@ class SemanticGoldEngineIT {
                     String coordinate = recorded.get(1).at("/records/0/coordinate").asText();
                     String field = coordinate.substring("Query.".length());
                     request.put("document", "query ($scope: ID!, $v: ID!) { " + field
-                            + "(scopeId:$scope) { skuId forecast(version:$v) { version targetAt } eligibility { state } } }");
+                            + "(scopeId:$scope) { skuId forecast(version:$v) { version targetAt stale } eligibility { state } } }");
                     request.putObject("variables").put("scope", SCOPE).put("v", target.path("version").asText());
                     yield action("executeQuery", request);
                 }
@@ -74,8 +74,11 @@ class SemanticGoldEngineIT {
         boolean eligible = Boolean.parseBoolean(System.getenv("PIM_ANALYTICS_LAB_ELIGIBLE"));
         assertEquals(eligible ? "ELIGIBLE" : "UNAVAILABLE",
                 observations.get(2).at("/data/analyticalSku/eligibility/state").asText());
-        assertEquals(eligible ? "OK" : "UNAVAILABLE", observations.get(3).path("code").asText());
-        if (!eligible) assertFalse(observations.get(3).has("value"));
+        boolean stale = Boolean.parseBoolean(System.getenv("PIM_ANALYTICS_LAB_STALE"));
+        assertEquals(stale, observations.get(2).at("/data/analyticalSku/forecast/stale").asBoolean());
+        assertEquals(stale ? "STALE" : eligible ? "OK" : "UNAVAILABLE", observations.get(3).path("code").asText());
+        if (stale) System.out.println("SEM001 pinned executor preserved stale classification");
+        if (stale || !eligible) assertFalse(observations.get(3).has("value"));
     }
 
     @Test

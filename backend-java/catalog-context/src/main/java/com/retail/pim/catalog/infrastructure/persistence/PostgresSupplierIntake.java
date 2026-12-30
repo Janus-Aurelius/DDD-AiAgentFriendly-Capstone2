@@ -64,17 +64,22 @@ public class PostgresSupplierIntake {
     }
 
     public Receipt append(Submission input, String issuer, String subject, JsonNode normalized, Quarantine quarantine) {
+        return append(input, issuer, subject, normalized, quarantine, null);
+    }
+
+    public Receipt append(Submission input, String issuer, String subject, JsonNode normalized, Quarantine quarantine,
+                          JsonNode mappingEvidence) {
         return jdbc.query("""
                 INSERT INTO catalog.supplier_submission
                     (id, supplier_id, submission_key, external_code, category_id, schema_version, evidence_id,
-                     corrects_id, actor_issuer, actor_subject, raw_payload, normalized_attributes, quarantine_reason)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?)
+                     corrects_id, actor_issuer, actor_subject, raw_payload, normalized_attributes, quarantine_reason, mapping_evidence)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?::jsonb)
                 ON CONFLICT (supplier_id, submission_key) DO NOTHING
                 RETURNING id, quarantine_reason
                 """, this::receipt, UUID.randomUUID(), input.supplierId(), input.key(), input.externalCode(),
                 input.categoryId(), input.schemaVersion(), input.evidenceId(), input.correctsId(), issuer, subject,
                 input.rawPayload(), normalized == null ? null : normalized.toString(),
-                quarantine == null ? null : quarantine.name())
+                quarantine == null ? null : quarantine.name(), mappingEvidence == null ? null : mappingEvidence.toString())
                 .stream().findFirst().orElseGet(() -> replay(input).orElseThrow());
     }
 

@@ -37,3 +37,10 @@ ANL004_EXTERNAL governedGold=true currentEligibility=UNAVAILABLE verified=true
 [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
 SEM001 unknown forecast and cross-scope denial verified
+
+Final targeted expiry verification — disposable PostgreSQL 16.6 and embedded Kafka
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 94.50 s -- in com.retail.pim.bootstrap.PimProposalSubmissionIT
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+SEM001 actual expired Gold withheld; historical version retained
+SEM001 pinned executor preserved stale classification

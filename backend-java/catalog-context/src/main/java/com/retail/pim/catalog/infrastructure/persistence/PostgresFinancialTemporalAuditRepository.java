@@ -24,7 +24,7 @@ public class PostgresFinancialTemporalAuditRepository implements FinancialTempor
     @Override
     public FinancialAttributeHistory save(FinancialAttributeHistory history) {
         FinancialAttributeHistoryJpaEntity entity = toEntity(history);
-        FinancialAttributeHistoryJpaEntity saved = jpaRepository.save(entity);
+        FinancialAttributeHistoryJpaEntity saved = jpaRepository.saveAndFlush(entity);
         return toDomain(saved);
     }
 
@@ -40,7 +40,7 @@ public class PostgresFinancialTemporalAuditRepository implements FinancialTempor
     @Override
     public Optional<FinancialAttributeHistory> findCurrentActive(String sku, String uomTier) {
         List<FinancialAttributeHistoryJpaEntity> results = jpaRepository.findCurrentActiveSnapshots(
-                sku, uomTier, FinancialAttributeHistory.INFINITY.minusSeconds(86400));
+                sku, uomTier, FinancialAttributeHistory.INFINITY);
         if (results.isEmpty()) {
             return Optional.empty();
         }

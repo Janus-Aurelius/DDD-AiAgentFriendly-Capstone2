@@ -166,7 +166,15 @@ final class AnalyticsConvergenceFixture implements AutoCloseable {
         String command = System.getProperty("pim.analytics.external");
         if (command == null) return;
         String bearer = "Bearer " + issuer.token("analytics", "bronze-reader");
-        GovernedAnalyticsLoopback.verify(command, bearer, governedForecastVersion, eligible, governedPublishedAt,
+        verifyExternalAt(command, bearer, availability, target, eligible, governedPublishedAt);
+        if (eligible && Boolean.getBoolean("pim.analytics.semanticStale")) {
+            verifyExternalAt(command, bearer, availability, target, true, governedPublishedAt.minus(Duration.ofDays(2)));
+        }
+    }
+
+    private void verifyExternalAt(String command, String bearer, RecoverySkuAvailability availability,
+                                  RecoverySkuAvailability.Target target, boolean eligible, Instant publishedAt) throws Exception {
+        GovernedAnalyticsLoopback.verify(command, bearer, governedForecastVersion, eligible, publishedAt,
                 token -> eligibility(availability, target, token), () -> {
                     try {
                         return readGovernedForecast(target);

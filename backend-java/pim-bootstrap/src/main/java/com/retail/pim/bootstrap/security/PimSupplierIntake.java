@@ -16,6 +16,7 @@ import com.retail.pim.taxonomy.application.facades.CategorySchemas;
 import com.retail.pim.taxonomy.application.facades.TaxonomyReleaseReadGuard;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.security.access.AccessDeniedException;
@@ -38,10 +39,29 @@ public final class PimSupplierIntake {
     private final TransactionOperations transactions;
     private final ObjectReader json;
     private final Set<Grant> grants;
+    private final Map<MappingScope, ReviewedSupplierMapping> mappings;
+    private final ObjectMapper mapper;
+
+    private record MappingScope(UUID supplier, UUID category) {}
 
     public PimSupplierIntake(PimJwtIdentity identity, PimCommandFailures failures, PostgresSupplierIntake submissions,
                              CategorySchemas schemas, TaxonomyReleaseReadGuard schemaGuard,
                              TransactionOperations transactions, ObjectMapper json, Set<Grant> grants) {
+        this(identity, failures, submissions, schemas, schemaGuard, transactions, json, grants, Set.of());
+    }
+
+    public PimSupplierIntake(PimJwtIdentity identity, PimCommandFailures failures, PostgresSupplierIntake submissions,
+                             CategorySchemas schemas, TaxonomyReleaseReadGuard schemaGuard,
+                             TransactionOperations transactions, ObjectMapper json, Set<Grant> grants,
+                             Set<ReviewedSupplierMapping> activeMappings) {
+        this.mapper = json;
+        var selected = new HashMap<MappingScope, ReviewedSupplierMapping>();
+        for (var mapping : activeMappings) {
+            if (selected.putIfAbsent(new MappingScope(mapping.supplierId(), mapping.categoryId()), mapping) != null) {
+                throw new IllegalArgumentException("Only one active mapping per supplier and category is permitted");
+            }
+        }
+        this.mappings = Map.copyOf(selected);
         this.identity = identity;
         this.failures = failures;
         this.submissions = submissions;
@@ -100,6 +120,8 @@ public final class PimSupplierIntake {
         } catch (JsonProcessingException failure) {
             return quarantine(input, actor, Quarantine.MALFORMED);
         }
+        var mapping = mappings.get(new MappingScope(input.supplierId(), input.categoryId()));
+        var normalized = mapper.createObjectNode();
         var values = new HashMap<String, CategorySchemas.Value>();
         var fields = attributes.fields();
         while (fields.hasNext()) {
@@ -113,13 +135,23 @@ public final class PimSupplierIntake {
                 return quarantine(input, actor, Quarantine.MALFORMED);
             }
             Object raw = value.isNumber() ? value.numberValue() : value.isBoolean() ? value.booleanValue() : value.textValue();
-            values.put(field.getKey(), new CategorySchemas.Value(raw, unit.textValue()));
+            var target = mapping == null ? field.getKey() : mapping.fieldRenames().get(field.getKey());
+            if (target == null) {
+                return quarantine(input, actor, Quarantine.SCHEMA);
+            }
+            normalized.set(target, body);
+            values.put(target, new CategorySchemas.Value(raw, unit.textValue()));
+        }
+        if (mapping != null && (mapping.schemaVersion() != input.schemaVersion()
+                || attributes.size() != mapping.fieldRenames().size())) {
+            return quarantine(input, actor, Quarantine.SCHEMA);
         }
         schemaGuard.pinCurrentPolicy();
         if (!schemas.validateCurrent(input.categoryId(), input.schemaVersion(), values).isEmpty()) {
             return quarantine(input, actor, Quarantine.SCHEMA);
         }
-        return submissions.append(input, actor.issuer(), actor.subject(), attributes, null);
+        return submissions.append(input, actor.issuer(), actor.subject(), normalized, null,
+                mapping == null ? null : mapper.valueToTree(mapping));
     }
 
     private Receipt quarantine(Submission input, Actor actor, Quarantine reason) {

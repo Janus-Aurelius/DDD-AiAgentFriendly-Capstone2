@@ -498,7 +498,7 @@ This matrix scopes the six convergence blockers, four compensation rows and 44 v
 | SEM-001 shared reconciliation · C1 · Exposure and errors | C1 | Required | Shared contract and semantic consumer; pinned route/error/denial and no fallback | Additional technical verification · convergence blocker |
 | SEM-001 shared reconciliation · C2 · Scope and identity | C2 | Required | Direct scoped binding and paired provider/consumer; exact identities and grants | Verified for selected profile |
 | SEM-001 shared reconciliation · C3 · Proposal versions and evidence | C3 | Required | PIM native proposal plus AI adapter; replay, stale target, typed evidence and human review | Additional technical verification |
-| SEM-001 shared reconciliation · C4 · Gold time and eligibility | C4 | Required | Gold/PIM paired verification; exact forecast, lineage and fresh current authority | Additional technical verification · convergence blocker |
+| SEM-001 shared reconciliation · C4 · Gold time and eligibility | C4 | Required | Gold/PIM paired verification; exact forecast, lineage and fresh current authority | Verified for selected profile |
 | SEM-001 shared reconciliation · C5 · Planner, context and effects | C5 | Required | Separate AI-owned profile work required; deterministic pinned executor and budget | AI integration lead acceptance · convergence blocker |
 | SEM-001 shared reconciliation · C6 · Semantic publication and conformance | C6 | Required | SEM-001 publication plus source-owner verification against actual provider | Source-owner validation · convergence blocker |
 
@@ -511,8 +511,8 @@ The first summary above preserves the original audit dispositions. The row-level
 
 | Latest primary state | Rows |
 | --- | ---: |
-| Additional technical verification | 32 |
-| Verified for selected profile | 5 |
+| Additional technical verification | 31 |
+| Verified for selected profile | 6 |
 | Outside SEM-001 | 5 |
 | Source-owner validation | 5 |
 | AI integration lead acceptance | 7 |
@@ -646,7 +646,7 @@ No separate compensation tasks were opened. Provider regressions can run under t
 | [REC-TEST-004](../tasks/m5.md#rec-test-004) | Measure accepted lab workload and resource envelope | [DEC-08 lab measured](#rec-test-004) |
 | [REC-RES-001](../tasks/m5.md#rec-res-001) | Evaluate agent understanding and recovery with matched safeguards | Evaluation pending · Protocol and backend exist; matched study pending · C8 · [Audit](cross-workstream-audit.md) |
 | [REC-RES-002](../tasks/m5.md#rec-res-002) | Compare human-only and AI-assisted steward outcomes | Evaluation pending · Evaluation protocol exists; steward comparison pending · C8 · [Audit](cross-workstream-audit.md) |
-| [REC-DATA-006](../tasks/m5.md#rec-data-006) | Cut over working data, contracts and retained release history safely | Deferred extension for disposable lab · Formal retained-data disposition remains a live prerequisite decision · C7 · [Audit](cross-workstream-audit.md) |
+| [REC-DATA-006](../tasks/m5.md#rec-data-006) | Cut over working data, contracts and retained release history safely | DONE for the owner-approved fresh-start scope · Four PostgreSQL 16.6 preflight checks passed · Retained migration, restore and consumer cutover require separate approval and evidence · C7 · [Audit](cross-workstream-audit.md) |
 | [REC-MAINT-001](../tasks/m5.md#rec-maint-001) | Retire superseded relay, state and adapter paths after cutover | Deferred extension · Retire paths only after cutover and consumer inventory · C7 · [Audit](cross-workstream-audit.md) |
 | [REC-MAINT-002](../tasks/m5.md#rec-maint-002) | Align onboarding and historical progress references with verified behavior | [Onboarding and historical links verified](#rec-maint-002) |
 | [REC-SEC-005](../tasks/m5.md#rec-sec-005) | Verify safe exposure of the approved recovery slice | Outstanding technical debt · Final exposure acceptance still blocked on declared prerequisites · C1 · [Audit](cross-workstream-audit.md) |
@@ -666,10 +666,12 @@ No separate compensation tasks were opened. Provider regressions can run under t
 | [REC-DAM-002](../tasks/m6.md#rec-dam-002) | Carry stable licensed asset IDs into Catalog release and expiry | Deferred extension · Outside approved recovery scope; check activation and impact before selection · [Audit](cross-workstream-audit.md) |
 | [REC-DAM-003](../tasks/m6.md#rec-dam-003) | Align binary storage and truthful rendition processing | Deferred extension · Outside approved recovery scope; check activation and impact before selection · [Audit](cross-workstream-audit.md) |
 | [REC-LOC-001](../tasks/m6.md#rec-loc-001) | Restore regional items and release one locale override reliably | Deferred extension · Outside approved recovery scope; check activation and impact before selection · [Audit](cross-workstream-audit.md) |
-| [REC-FIN-002](../tasks/m6.md#rec-fin-002) | Verify temporal financial and logistics history under concurrency | Deferred extension · Outside approved recovery scope; check activation and impact before selection · [Audit](cross-workstream-audit.md) |
+| [REC-FIN-002](../tasks/m6.md#rec-fin-002) | Verify temporal financial and logistics history under concurrency | Resolved and verified for fresh schema. Overlap rejection and effective-time boundaries do not imply recorded-as-of history. Retained installation needs approved overlap reconciliation and migration. [Evidence](../tasks/m6.md#rec-fin-002) |
 | [REC-REL-001](../tasks/m6.md#rec-rel-001) | Define and add approved merchandising relationships | Deferred extension · Outside approved recovery scope; check activation and impact before selection · [Audit](cross-workstream-audit.md) |
 | [REC-ANL-001](../tasks/m6.md#rec-anl-001) | Add independent Bronze ingestion for an approved additional analytics consumer | [Synthetic delivery and replay verified](#rec-anl-001) |
 | [REC-ANL-002](../tasks/m6.md#rec-anl-002) | Assess larger analytics, search and deployment only against measured needs | [Relational assessment verified](#rec-anl-002) |
-| [REC-INT-003](../tasks/m6.md#rec-int-003) | Version and review reusable supplier mappings if retained | Deferred extension · Outside approved recovery scope; check activation and impact before selection · [Audit](cross-workstream-audit.md) |
+| [REC-INT-003](../tasks/m6.md#rec-int-003) | Version and review reusable supplier mappings if retained | Isolated mapping slice · Retain reviewed configurations and raw provenance · Partner activation requires an attributable steward review and named fixture · Proposal and agent contracts have no changes · [Implementation and evidence](../tasks/m6.md#rec-int-003) |
 | [REC-ANL-003](../tasks/m6.md#rec-anl-003) | Validate forecasting and decision support if retained | [Forecast and connected lab consequences](#rec-anl-003) |
 | [REC-ANL-004](../tasks/m6.md#rec-anl-004) | Integrate versioned forecast models into Bronze-to-Gold | [Gold model lineage](#rec-ai-004-and-rec-anl-004) |
+
+The final targeted checkpoint closes the shared C4 Gold freshness/hold row for the selected profile. The connected provider and pinned executor both preserved the exact historical forecast and returned STALE for the expired scenario even though current PIM eligibility was ELIGIBLE. [Verification evidence](../evidence/sem-001-integrated-compensation.txt). The timeout/disclosure parity and source approvals remain separately assigned.

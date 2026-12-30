@@ -6,6 +6,7 @@ import com.retail.pim.bootstrap.security.PimJwtIdentity;
 import com.retail.pim.bootstrap.security.PimJwtIdentity.Actor;
 import com.retail.pim.bootstrap.security.PimJwtIdentity.ActorType;
 import com.retail.pim.bootstrap.security.PimSupplierIntake;
+import com.retail.pim.bootstrap.security.ReviewedSupplierMapping;
 import com.retail.pim.catalog.infrastructure.persistence.PostgresSupplierIntake;
 import com.retail.pim.catalog.infrastructure.persistence.PostgresSupplierIntake.Quarantine;
 import com.retail.pim.catalog.infrastructure.persistence.PostgresSupplierIntake.Receipt;
@@ -152,17 +153,82 @@ class PimSupplierIntakeIT {
         }
     }
 
+    @Test
+    void appliesOnlyReviewedMappingsAndPreservesReceiptsAcrossRollback() throws Exception {
+        try (var database = PostgresTestDatabase.create()) {
+            database.installSchema();
+            database.applyScript("08-category-schema-versions.sql");
+            database.applyScript("19-catalog-supplier-intake.sql");
+            try (var app = database.startApplication()) {
+                var identity = new PimJwtIdentity(ISSUER, "pim", Map.of("supplier", ActorType.MACHINE));
+                var sender = new Actor(ISSUER, "mapped-supplier", ActorType.MACHINE);
+                var token = authenticated(identity, sender.subject());
+                var supplier = UUID.randomUUID();
+                var evidence = UUID.randomUUID();
+                var category = app.getBean(CategoryRepository.class)
+                        .save(CategoryNode.createRoot("MAPPING", "Mapping fixture", "")).getId();
+                app.getBean(CategorySchemaService.class).publish(category, 0,
+                        Map.of("capacity", new Definition(Type.INTEGER, "mL", true, BigDecimal.ONE, Set.of())));
+                var grant = Set.of(new PimSupplierIntake.Grant(sender, supplier, category, Set.of(evidence)));
+                var mappingId = UUID.randomUUID();
+                var first = new ReviewedSupplierMapping(supplier, category, 1, mappingId, 1,
+                        "steward", "review-1", Map.of("volume", "capacity"));
+                var second = new ReviewedSupplierMapping(supplier, category, 1, mappingId, 2,
+                        "steward", "review-2", Map.of("volumeMl", "capacity"));
+                var v1 = commands(app, identity, grant, Set.of(first));
+                var v2 = commands(app, identity, grant, Set.of(second));
+                var raw = VALID.replace("capacity", "volume");
+                var input = submission(supplier, category, evidence, null, raw);
+                assertThatThrownBy(() -> v1.stage(authenticated(identity, "ungranted"), input))
+                        .isInstanceOf(AccessDeniedException.class);
+                assertThatThrownBy(() -> new ReviewedSupplierMapping(supplier, category, 1, mappingId, 3,
+                        "", "", Map.of("volume", "capacity"))).isInstanceOf(IllegalArgumentException.class);
+                assertThat(v1.stage(token, submission(supplier, category, evidence, null,
+                        raw.replace("volume", "volumeMl"))).quarantine()).isEqualTo(Quarantine.SCHEMA);
+                assertThat(v1.stage(token, submission(supplier, category, evidence, null,
+                        raw.replaceFirst("\\{", "{\"mappingVersion\":2,"))).quarantine()).isEqualTo(Quarantine.MALFORMED);
+
+                var old = v1.stage(token, input);
+                assertThat(old.quarantine()).isNull();
+                assertThat(v2.stage(token, input)).isEqualTo(old);
+                var newer = v2.stage(token, submission(supplier, category, evidence, null,
+                        raw.replace("volume", "volumeMl")));
+                assertThat(newer.quarantine()).isNull();
+                var rolledBack = v1.stage(token, submission(supplier, category, evidence, null, raw));
+                assertThat(rolledBack.quarantine()).isNull();
+                var jdbc = app.getBean(JdbcTemplate.class);
+                assertThat(jdbc.queryForList("""
+                        SELECT mapping_evidence->>'version'
+                        FROM catalog.supplier_submission WHERE normalized_attributes = ?::jsonb
+                        ORDER BY recorded_at
+                        """, String.class, app.getBean(ObjectMapper.class).readTree(VALID).get("attributes").toString()))
+                        .containsExactly("1", "2", "1");
+                assertThat(jdbc.queryForObject("""
+                        SELECT raw_payload FROM catalog.supplier_submission
+                        WHERE id = ? AND mapping_evidence->>'reviewReference' = 'review-1'
+                        """, String.class, old.id())).isEqualTo(raw);
+                assertThat(jdbc.queryForObject("SELECT count(*) FROM catalog.product_family", Long.class)).isZero();
+            }
+        }
+    }
+
     private static Submission submission(UUID supplier, UUID category, UUID evidence, UUID corrects, String raw) {
         return new Submission(supplier, UUID.randomUUID(), CODE, category, 1, evidence, corrects, raw);
     }
 
     private static PimSupplierIntake commands(ApplicationContext app, PimJwtIdentity identity,
                                               Set<PimSupplierIntake.Grant> grants) {
+        return commands(app, identity, grants, Set.of());
+    }
+
+    private static PimSupplierIntake commands(ApplicationContext app, PimJwtIdentity identity,
+                                              Set<PimSupplierIntake.Grant> grants,
+                                              Set<ReviewedSupplierMapping> mappings) {
         return new PimSupplierIntake(identity, app.getBean(PimCommandFailures.class),
                 app.getBean(PostgresSupplierIntake.class), app.getBean(CategorySchemaService.class),
                 app.getBean(TaxonomyReleaseReadGuard.class),
                 new TransactionTemplate(app.getBean(PlatformTransactionManager.class)),
-                app.getBean(ObjectMapper.class), grants);
+                app.getBean(ObjectMapper.class), grants, mappings);
     }
 
     private static JwtAuthenticationToken authenticated(PimJwtIdentity identity, String subject) {

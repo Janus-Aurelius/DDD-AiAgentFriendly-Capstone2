@@ -26,4 +26,5 @@ mvn -B -o -Daether.syncContext.named.factory=noop -f backend-java/pom.xml -Ppost
   "-Dpim.analytics.semanticProposal=$root/analytics/semantic-lab/native-proposal.test.mjs" \
   "-Dpim.analytics.script=$root/analytics/forecast-lab/rebuild.mjs" \
   "-Dpim.analytics.gold=$root/analytics/forecast-lab/gold.mjs" \
+  -Dpim.analytics.semanticStale=true \
   "-Dpim.analytics.external=$work/agent.sh" "-Dpim.analytics.semanticExecutor=$work/agent.sh"

@@ -9,14 +9,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Service orchestrating bi-temporal close-and-insert semantics for financial & logistics attributes (CUJ 7).
- * Ensures that historical queries (e.g. carrier freight audit, accounting tax reconciliation)
- * reconstruct the exact active state as of any past timestamp.
+ * Effective-time history for financial and logistics attributes (CUJ 7).
+ * The creation timestamp records when the snapshot was written.
  */
 @Service
 public class FinancialMasterDataService implements FinancialMasterDataUseCase {
@@ -30,9 +30,9 @@ public class FinancialMasterDataService implements FinancialMasterDataUseCase {
     }
 
     /**
-     * Bi-temporal close-and-insert:
+     * Effective-time close-and-insert:
      * 1. Closes the currently active record by setting effective_to = effectiveFrom.
-     * 2. Inserts a new record active from effectiveFrom with effective_to = INFINITY.
+     * 2. Inserts a new record active from effectiveFrom with the application’s open-ended sentinel.
      */
     @Override
     @Transactional
@@ -47,18 +47,9 @@ public class FinancialMasterDataService implements FinancialMasterDataUseCase {
             String customsHsnCode,
             Instant effectiveFrom) {
 
-        Instant effectiveDate = effectiveFrom != null ? effectiveFrom : Instant.now();
+        Instant recordedAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        Instant effectiveDate = effectiveFrom == null ? recordedAt : effectiveFrom.truncatedTo(ChronoUnit.MICROS);
 
-        // 1. Close current active period if it exists
-        Optional<FinancialAttributeHistory> currentActive = financialAuditRepository.findCurrentActive(sku, uomTier);
-        if (currentActive.isPresent()) {
-            FinancialAttributeHistory existing = currentActive.get();
-            existing.closeEffectivePeriod(effectiveDate);
-            financialAuditRepository.save(existing);
-            log.info("Closed previous active period for SKU [{}], UOM [{}] at [{}]", sku, uomTier, effectiveDate);
-        }
-
-        // 2. Insert new historical snapshot
         FinancialAttributeHistory newRecord = new FinancialAttributeHistory(
                 UUID.randomUUID(),
                 sku,
@@ -71,8 +62,17 @@ public class FinancialMasterDataService implements FinancialMasterDataUseCase {
                 customsHsnCode,
                 effectiveDate,
                 FinancialAttributeHistory.INFINITY,
-                Instant.now()
+                recordedAt
         );
+
+        // Close the open tail before inserting its successor.
+        Optional<FinancialAttributeHistory> currentActive = financialAuditRepository.findCurrentActive(newRecord.getSku(), newRecord.getUomTier());
+        if (currentActive.isPresent()) {
+            FinancialAttributeHistory existing = currentActive.get();
+            existing.closeEffectivePeriod(effectiveDate);
+            financialAuditRepository.save(existing);
+            log.info("Closed previous active period for SKU [{}], UOM [{}] at [{}]", sku, uomTier, effectiveDate);
+        }
 
         FinancialAttributeHistory saved = financialAuditRepository.save(newRecord);
         log.info("Created new temporal financial record for SKU [{}], UOM [{}], effectiveFrom [{}]",
@@ -94,7 +94,7 @@ public class FinancialMasterDataService implements FinancialMasterDataUseCase {
     @Override
     @Transactional(readOnly = true)
     public Optional<FinancialAttributeHistory> getCurrentActive(String sku, String uomTier) {
-        return financialAuditRepository.findCurrentActive(sku, uomTier);
+        return getHistoricalSnapshot(sku, uomTier, Instant.now());
     }
 
     @Override

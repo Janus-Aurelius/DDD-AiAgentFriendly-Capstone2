@@ -38,7 +38,7 @@ For example, let PIM decide whether a held SKU can expose product fields. The AI
 
 ## First work to coordinate
 
-The live tracker now records **58 DONE**, **1 READY**, **0 IN_PROGRESS**, **6 BLOCKED**, **1 NOT_STARTED**, **13 DEFERRED**. The inventory includes historical status rows and dated updates. Check the live tracker before starting a task.
+The live tracker now records **60 DONE**, **1 READY**, **0 IN_PROGRESS**, **5 BLOCKED**, **1 NOT_STARTED**, **12 DEFERRED**. The inventory includes historical status rows and dated updates. Check the live tracker before starting a task.
 
 | PIM lead | AI integration lead | Result you can review together |
 | --- | --- | --- |
@@ -200,7 +200,7 @@ Prove the selected interface and experience, review compatibility and safe expos
 | [REC-TEST-004](tasks/m5.md#rec-test-004) | Measure accepted lab workload and resource envelope | PIM · joint review | [DONE](remediation-tracker.md#rec-test-004) · DEC-08 lab results |
 | [REC-RES-001](tasks/m5.md#rec-res-001) | Evaluate agent understanding and recovery with matched safeguards | AI integration · joint review | [BLOCKED](remediation-tracker.md#rec-res-001) |
 | [REC-RES-002](tasks/m5.md#rec-res-002) | Compare human-only and AI-assisted steward outcomes | AI integration · joint review | [BLOCKED](remediation-tracker.md#rec-res-002) |
-| [REC-DATA-006](tasks/m5.md#rec-data-006) | Cut over working data, contracts and retained release history safely | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-data-006) |
+| [REC-DATA-006](tasks/m5.md#rec-data-006) | Cut over working data, contracts and retained release history safely | PIM · joint review | [DONE for fresh start](remediation-tracker.md#rec-data-006) · Retained cutover requires separate approval |
 | [REC-MAINT-001](tasks/m5.md#rec-maint-001) | Retire superseded relay, state and adapter paths after cutover | PIM | [NOT_STARTED](remediation-tracker.md#rec-maint-001) |
 | [REC-MAINT-002](tasks/m5.md#rec-maint-002) | Align onboarding and historical progress references with verified behavior | PIM · joint review | [DONE](remediation-tracker.md#rec-maint-002) · Verified onboarding and historical pointers |
 | [REC-SEC-005](tasks/m5.md#rec-sec-005) | Verify safe exposure of the approved recovery slice | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-sec-005) |
@@ -222,7 +222,7 @@ Keep these visible for scope review. Each selected capability requires explicit 
 | [REC-DAM-002](tasks/m6.md#rec-dam-002) | Carry stable licensed asset IDs into Catalog release and expiry | PIM | [DEFERRED](remediation-tracker.md#rec-dam-002) |
 | [REC-DAM-003](tasks/m6.md#rec-dam-003) | Align binary storage and truthful rendition processing | PIM | [DEFERRED](remediation-tracker.md#rec-dam-003) |
 | [REC-LOC-001](tasks/m6.md#rec-loc-001) | Restore regional items and release one locale override reliably | PIM | [DEFERRED](remediation-tracker.md#rec-loc-001) |
-| [REC-FIN-002](tasks/m6.md#rec-fin-002) | Verify temporal financial and logistics history under concurrency | PIM | [DEFERRED](remediation-tracker.md#rec-fin-002) |
+| [REC-FIN-002](tasks/m6.md#rec-fin-002) | Verify temporal financial and logistics history under concurrency | PIM | [DONE](remediation-tracker.md#rec-fin-002) · Fresh-schema PostgreSQL acceptance |
 | [REC-REL-001](tasks/m6.md#rec-rel-001) | Define and add approved merchandising relationships | PIM | [DEFERRED](remediation-tracker.md#rec-rel-001) |
 | [REC-ANL-001](tasks/m6.md#rec-anl-001) | Add independent Bronze ingestion for an approved additional analytics consumer | PIM | [DONE](remediation-tracker.md#rec-anl-001) · Isolated Bronze delivery and replay |
 | [REC-ANL-002](tasks/m6.md#rec-anl-002) | Assess larger analytics, search and deployment only against measured needs | PIM | [DONE](remediation-tracker.md#rec-anl-002) · [Verified relational assessment](pim-medallion-agent-pilot.md) |

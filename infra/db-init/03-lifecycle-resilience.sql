@@ -97,6 +97,7 @@ CREATE TABLE IF NOT EXISTS catalog.bundle_component (
 CREATE INDEX IF NOT EXISTS idx_bundle_component_sku ON catalog.bundle_component(component_sku);
 
 -- Bi-Temporal Financial & Logistics Attribute History
+CREATE EXTENSION IF NOT EXISTS btree_gist;
 CREATE TABLE IF NOT EXISTS catalog.financial_attribute_history (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     sku VARCHAR(100) NOT NULL,
@@ -109,7 +110,13 @@ CREATE TABLE IF NOT EXISTS catalog.financial_attribute_history (
     customs_hsn_code VARCHAR(50) NOT NULL,
     effective_from TIMESTAMPTZ NOT NULL,
     effective_to TIMESTAMPTZ NOT NULL DEFAULT 'infinity',
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT financial_effective_bounds CHECK (effective_from < effective_to),
+    CONSTRAINT financial_no_overlap EXCLUDE USING gist (
+        (upper(btrim(sku))) WITH =,
+        (upper(btrim(uom_tier))) WITH =,
+        tstzrange(effective_from, effective_to, '[)') WITH &&
+    )
 );
 CREATE INDEX IF NOT EXISTS idx_financial_temporal ON catalog.financial_attribute_history (sku, uom_tier, effective_from, effective_to);
 
