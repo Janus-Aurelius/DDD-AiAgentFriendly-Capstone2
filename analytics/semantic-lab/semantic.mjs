@@ -13,6 +13,16 @@ const scopeAllowed = (principal, scope) => principal?.scopes?.includes(scope) ==
 const failure = code => ({ code });
 const denied = () => { throw new GraphQLError('Resource unavailable', { extensions: { code: 'DENIED' } }); };
 const invalid = code => { throw new GraphQLError('Query cannot be satisfied', { extensions: { code } }); };
+// Compare published descriptions to the independently enforced resolver grants.
+const resolverPermissions = new Map([
+    ['Query.analyticalSku', 'analytics:read'],
+    ['Query.product', 'pim:read'],
+    ['Product.category', 'pim:schema'],
+    ['Product.forecast', 'analytics:read'],
+    ['Product.metric', 'analytics:read'],
+    ['AnalyticalSku.forecast', 'analytics:read'],
+    ['AnalyticalSku.metric', 'analytics:read']
+]);
 
 export function publish(candidate) {
     if (!validatePublication(candidate)) throw new Error('Invalid publication');
@@ -23,10 +33,15 @@ export function publish(candidate) {
             ...(record.relationships ?? []).map(relation => relation.target)].filter(Boolean);
         if (references.some(ref => !entries.has(ref))) throw new Error('Unresolved semantic reference');
         if (record.kind === 'Binding') {
-            const [type, field] = record.coordinate.split('.');
+            const segments = record.coordinate.split('.');
+            const [type, field] = segments;
             const owner = schema.getType(type);
-            if (!isObjectType(owner) || !Object.hasOwn(owner.getFields(), field)
+            if (segments.length !== 2 || !isObjectType(owner) || !Object.hasOwn(owner.getFields(), field)
                 || record.schemaRevision !== candidate.revision) throw new Error('Binding drift');
+            if (resolverPermissions.get(record.coordinate) !== record.permission
+                || entries.get(record.target).permission !== record.permission) {
+                throw new Error('Binding permission drift');
+            }
         }
         if (record.kind === 'Metric' && entries.get(record.field).dataset !== record.dataset) {
             throw new Error('Incompatible metric field');
@@ -132,6 +147,22 @@ export async function executeQuery(request, principal, provider) {
         }
         return values.slice(after, after + first);
     }
+    const analyticalReads = {
+        forecast: (_, { version }) => forecast(version),
+        eligibility: () => {
+            require('analytics:eligibility');
+            return provider.eligibility(principal, scope, signal);
+        },
+        metric: async (_, { input }) => {
+            require('analytics:read');
+            if (input.metricId !== metricRecord.id || !metricRecord.aggregations.includes(input.aggregation)
+                || !metricRecord.dimensions.includes(input.dimension)) invalid('INVALID_METRIC');
+            const value = await forecast(input.forecastVersion);
+            if (value.targetAt !== input.targetAt) invalid('INCOMPATIBLE_PERIOD');
+            if (value.stale) invalid('STALE');
+            return { units: value.units, evidenceId: value.evidenceId, forecastVersion: value.version };
+        }
+    };
     const resolvers = {
         Query: {
             product: async (_, { scopeId }) => {
@@ -139,11 +170,17 @@ export async function executeQuery(request, principal, provider) {
                 if (scopeId !== scope) denied();
                 return provider.product(principal, scope, signal);
             },
+            analyticalSku: (_, { scopeId }) => {
+                require('analytics:read');
+                if (scopeId !== scope) denied();
+                return provider.analyticalIdentity(principal, scope, signal);
+            },
             metrics: (_, { first, after }) => {
                 require('analytics:read');
                 return page([metricRecord], first, after);
             }
         },
+        AnalyticalSku: analyticalReads,
         Category: {
             attributes: (category, { first, after }) => {
                 require('pim:schema');
@@ -153,22 +190,13 @@ export async function executeQuery(request, principal, provider) {
         Product: {
             category: async product => {
                 require('pim:schema');
-                return provider.category(principal, scope, product.categoryId, product.schemaVersion, signal);
+                return provider.category(principal, scope, product.categoryId, product.schemaVersion, signal, product);
             },
-            forecast: (_, { version }) => forecast(version),
-            eligibility: () => {
-                require('analytics:eligibility');
-                return provider.eligibility(principal, scope, signal);
+            proposalTarget: product => {
+                require('pim:propose');
+                return product.proposalTarget;
             },
-            metric: async (_, { input }) => {
-                require('analytics:read');
-                if (input.metricId !== metricRecord.id || !metricRecord.aggregations.includes(input.aggregation)
-                    || !metricRecord.dimensions.includes(input.dimension)) invalid('INVALID_METRIC');
-                const value = await forecast(input.forecastVersion);
-                if (value.targetAt !== input.targetAt) invalid('INCOMPATIBLE_PERIOD');
-                if (value.stale) invalid('STALE');
-                return { units: value.units, evidenceId: value.evidenceId, forecastVersion: value.version };
-            }
+            ...analyticalReads
         }
     };
     let onAbort;

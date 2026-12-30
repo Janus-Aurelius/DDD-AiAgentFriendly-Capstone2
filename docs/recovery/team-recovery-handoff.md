@@ -19,6 +19,8 @@ The **PIM lead** owns the PIM workstream and has the final say on team scope, pr
 
 ## How we divide the work
 
+The PIM lead is also the overall project lead. The AI integration teammate retains ownership of the agent runtime, planning, context management and semantic consumption. The project lead is temporarily implementing part of the AI semantic work under SEM-001. The teammate reviews and accepts the runtime and consumer handoff. Source owners validate domain and analytical metadata, and both leads verify shared contracts. [Cross-workstream ownership and sequence](semantic-convergence-reconciliation.md)
+
 | Workstream | Lead | Responsibility |
 | --- | --- | --- |
 | PIM core and runtime | PIM | Catalog and Taxonomy behavior, migrations, persistence, permissions, holds, eligibility, versioning, release history, PIM APIs and outbox, plus PostgreSQL/Kafka verification. Server-side proposal storage, review and promotion stay here, including `REC-AI-001`–`003`. |

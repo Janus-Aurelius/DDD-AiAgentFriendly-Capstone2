@@ -153,8 +153,13 @@ class PimProposalSubmissionIT {
                 var json = app.getBean(ObjectMapper.class);
                 var noEvidence = new PimProposalEvidence(identity, app.getBean(PostgresProposalSubmissions.class),
                         transactions, Map.of());
+                var subject = new PimCatalogDiscovery.Subject(target.familyId(), target.skuId(), target.categoryId());
+                var discovery = new PimCatalogDiscovery(identity, app.getBean(ProductRepository.class), schemas,
+                        app.getBean(PostgresCatalogReleaseHistory.class), app.getBean(PostgresProposalSubmissions.class),
+                        transactions, Map.of(new PimCatalogDiscovery.Access(actor, subject),
+                        new PimCatalogDiscovery.Grant(Set.of("capacity", "finish"), true, Set.of())));
                 Receipt httpReceipt;
-                try (var provider = new LoopbackProposalProvider(commands, noEvidence,
+                try (var provider = new LoopbackProposalProvider(commands, noEvidence, null, null, discovery,
                         Map.of("Bearer submit-fixture", token, "Bearer unrelated-fixture", authenticated(identity, "other")))) {
                     assertThat(call(provider, "/proposals", null, json, accepted).statusCode()).isEqualTo(401);
                     assertThat(call(provider, "/proposals", "unrelated-fixture", json, accepted).statusCode()).isEqualTo(403);
@@ -179,6 +184,7 @@ class PimProposalSubmissionIT {
                     assertThat(call(provider, "/proposals", "submit-fixture", json,
                             new Request(accepted.key(), target, bound.id(), diff, BigDecimal.ZERO)).statusCode()).isEqualTo(409);
                     assertThat(call(provider, "/promote", "submit-fixture", json, accepted).statusCode()).isEqualTo(404);
+                    verifySemanticProposalAdapter(provider, json, accepted, httpReceipt);
                 }
 
                 var ready = new CountDownLatch(2);
@@ -914,6 +920,37 @@ class PimProposalSubmissionIT {
                 app.getBean(PostgresProposalPromotions.class), app.getBean(ProductRepository.class),
                 app.getBean(CategorySchemaService.class), app.getBean(TaxonomyReleaseReadGuard.class),
                 app.getBean(ScopedPolicyPort.class), new TransactionTemplate(app.getBean(PlatformTransactionManager.class)), grants);
+    }
+
+    private static void verifySemanticProposalAdapter(LoopbackProposalProvider provider, ObjectMapper json,
+                                                       Request request, Receipt receipt) throws Exception {
+        String runner = System.getProperty("pim.analytics.semanticProposal");
+        if (runner == null) return;
+        var process = new ProcessBuilder("node", runner, "--connected")
+                .redirectOutput(ProcessBuilder.Redirect.INHERIT)
+                .redirectError(ProcessBuilder.Redirect.INHERIT).start();
+        try {
+            try (var stdin = process.getOutputStream()) {
+                json.writeValue(stdin, Map.of("endpoint", provider.uri("/").toString(),
+                        "request", request, "receipt", receipt));
+            }
+            assertThat(process.waitFor(15, TimeUnit.SECONDS)).isTrue();
+            assertThat(process.exitValue()).isZero();
+        } finally {
+            if (process.isAlive()) process.destroyForcibly();
+        }
+        String executor = System.getProperty("pim.analytics.semanticExecutor");
+        if (executor == null) return;
+        var builder = new ProcessBuilder("bash", executor).inheritIO();
+        builder.environment().put("PIM_SEMANTIC_PROPOSAL_INPUT", json.writeValueAsString(
+                Map.of("endpoint", provider.uri("/").toString(), "request", request, "receipt", receipt)));
+        var consumer = builder.start();
+        try {
+            assertThat(consumer.waitFor(90, TimeUnit.SECONDS)).isTrue();
+            assertThat(consumer.exitValue()).isZero();
+        } finally {
+            if (consumer.isAlive()) consumer.destroyForcibly();
+        }
     }
 
     private static HttpResponse<String> call(LoopbackProposalProvider provider, String path, String credential,

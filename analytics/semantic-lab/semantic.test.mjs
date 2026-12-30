@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { projectGoldForecast } from './gold-reference.mjs';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { laboratory, principal as analytical } from '../agent-lab/fixture.mjs';
@@ -25,6 +26,7 @@ function providers() {
     const submitted = [];
     const adapter = {
         product: () => ({ skuId: 'sku1', revision: 'r2', categoryId: 'bottle', schemaVersion: 's3' }),
+        analyticalIdentity: () => ({ skuId: 'sku1' }),
         category: (actor, scope, category, version) => ({ id: category, version,
             attributes: [{ key: 'volume', type: 'DECIMAL', required: true, unit: 'mL' }] }),
         forecast: async (actor, scope, version) => {
@@ -49,6 +51,12 @@ function providers() {
 test('publishes referenced bindings and denies drift or unauthorized discovery', () => {
     const source = JSON.parse(readFileSync(new URL('./catalog.v1.json', import.meta.url)));
     assert.equal(publish(source), publication.digest);
+    const binding = source.records.at(-1);
+    binding.permission = 'pim:read';
+    assert.throws(() => publish(source), /Binding permission drift/);
+    binding.permission = 'analytics:read';
+    binding.coordinate = 'Product.metric.extra';
+    assert.throws(() => publish(source), /Binding drift/);
     source.records.at(-1).coordinate = 'Product.unknown';
     assert.throws(() => publish(source), /Binding drift/);
     source.records.at(-1).target = 'analytics:absent';
@@ -59,6 +67,25 @@ test('publishes referenced bindings and denies drift or unauthorized discovery',
     assert.deepEqual(product.records[0].relationships, []);
     assert.equal(describeSemantics({ ...pin, refs: [{ id: 'pim:category', version: 1 }] }, limited).code, 'UNKNOWN');
     assert.equal(discoverSemantics({ ...pin, digest: 'old' }, principal).code, 'STALE');
+});
+
+test('analytical discovery and reads need no working-product grant', async () => {
+    const { adapter } = providers();
+    const analyst = { scopes: [scopeId], permissions: ['analytics:read', 'analytics:eligibility'] };
+    const listed = discoverSemantics({ ...pin, terms: 'analyticalSku' }, analyst);
+    assert.deepEqual(listed.records.map(record => record.id), ['binding:analyticalSku']);
+    const result = await executeQuery({
+        ...pin, document: '{ analyticalSku(scopeId:"vn-online-sku1") { skuId eligibility { state } } '
+            + 'working:product(scopeId:"vn-online-sku1") { revision } }'
+    }, analyst, adapter);
+    assert.equal(result.data.analyticalSku.skuId, 'sku1');
+    assert.equal(result.data.analyticalSku.eligibility.state, 'ELIGIBLE');
+    assert.equal(result.data.working, null);
+    assert.deepEqual(result.errors, [{ code: 'DENIED', path: ['working'] }]);
+    const invalid = await executeQuery({
+        ...pin, document: '{ analyticalSku(scopeId:"vn-online-sku1") { revision } }'
+    }, analyst, adapter);
+    assert.equal(invalid.code, 'INVALID_QUERY');
 });
 
 test('composes operational context, forecast, metric and eligibility in one validated query', async () => {
@@ -107,4 +134,19 @@ test('bounds semantic state across turns and strips unselected thread history', 
         outcome: 'REFRESH', threadHistory: 'unrelated content' });
     assert.equal('threadHistory' in state, false);
     assert.throws(() => scopedPlannerState({ ...state, objective: 'x'.repeat(400) }), /budget/);
+});
+
+test('Gold projection preserves fractional demand and rejects wrong version, SKU and time', () => {
+    const version = 'a'.repeat(64);
+    const skuId = '00000000-0000-4000-8000-000000000001';
+    const artifact = { version, skuId, units: 1.25, targetAt, freshUntil: 20,
+        evidenceId: 'b'.repeat(64), stale: false, providerPrivate: 'omitted' };
+    const current = projectGoldForecast(artifact, version, skuId, 19);
+    assert.equal(current.units, 1.25);
+    assert.equal(current.stale, false);
+    assert.equal(Object.hasOwn(current, 'providerPrivate'), false);
+    assert.equal(projectGoldForecast(artifact, version, skuId, 20).stale, true);
+    assert.throws(() => projectGoldForecast(artifact, 'c'.repeat(64), skuId, 19));
+    assert.throws(() => projectGoldForecast(artifact, version, 'unrelated-sku', 19));
+    assert.throws(() => projectGoldForecast({ ...artifact, targetAt: 'tomorrow' }, version, skuId, 19));
 });

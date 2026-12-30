@@ -1,14 +1,30 @@
 type Query {
   product(scopeId: ID!): Product
+  analyticalSku(scopeId: ID!): AnalyticalSku
   metrics(first: Int!, after: Int = 0): [MetricDefinition!]!
+}
+type AnalyticalSku {
+  skuId: ID!
+  forecast(version: ID!): Forecast
+  eligibility: Eligibility
+  metric(input: MetricInput!): MetricValue
 }
 type Product {
   skuId: ID!
   revision: String!
+  proposalTarget: ProposalTarget
   category: Category
   forecast(version: ID!): Forecast
   eligibility: Eligibility
   metric(input: MetricInput!): MetricValue
+}
+type ProposalTarget {
+  familyId: ID!
+  skuId: ID!
+  categoryId: ID!
+  familyVersion: String!
+  skuVersion: String!
+  schemaVersion: String!
 }
 type Category {
   id: ID!
