@@ -2,6 +2,7 @@ package com.retail.pim.bootstrap.architecture;
 
 import com.tngtech.archunit.core.domain.Dependency;
 import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -31,6 +32,20 @@ public class ArchUnitBoundaryTest {
             PIM + "localization.domain.service.RegionRuleRegistry", Set.of("org.springframework.stereotype.Component"),
             PIM + "localization.domain.service.UomConverter", Set.of("org.springframework.stereotype.Service"),
             PIM + "syndication.domain.service.CategoryMappingTemplateRegistry", Set.of("org.springframework.stereotype.Component"));
+
+    @ArchTest
+    static final ArchRule applicationEntryPointBelongsToBootstrap = classes()
+            .that().resideInAPackage("com.retail.pim..")
+            .should(new ArchCondition<>("declare a static main only in PimApplication") {
+                @Override
+                public void check(JavaClass type, ConditionEvents events) {
+                    boolean declaresMain = type.getMethods().stream().anyMatch(method ->
+                            method.getName().equals("main") && method.getModifiers().contains(JavaModifier.STATIC));
+                    if (declaresMain && !type.getName().equals(PIM + "bootstrap.PimApplication")) {
+                        events.add(SimpleConditionEvent.violated(type, type.getName() + " declares a static main"));
+                    }
+                }
+            });
 
     @ArchTest
     static final ArchRule sharedKernelMustBePureJava = classes()

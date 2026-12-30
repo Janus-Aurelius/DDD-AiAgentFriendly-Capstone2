@@ -32,7 +32,7 @@ public final class DRMLicense implements Serializable {
         if (expirationDate == null) {
             return false; // Perpetual license
         }
-        return Instant.now().isAfter(expirationDate);
+        return !Instant.now().isBefore(expirationDate);
     }
 
     /**

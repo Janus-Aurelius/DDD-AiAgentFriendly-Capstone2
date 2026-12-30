@@ -1,0 +1,28 @@
+CREATE TABLE IF NOT EXISTS dam.campaign_binary (
+    id UUID PRIMARY KEY,
+    asset_id UUID NOT NULL,
+    asset_version BIGINT NOT NULL,
+    original_sha256 TEXT NOT NULL CHECK (original_sha256 ~ '^[0-9a-f]{64}$'),
+    original_size INTEGER NOT NULL CHECK (original_size BETWEEN 1 AND 1048576),
+    rendition_id UUID NOT NULL UNIQUE,
+    specification TEXT NOT NULL,
+    rendition_sha256 TEXT CHECK (rendition_sha256 ~ '^[0-9a-f]{64}$'),
+    rendition_size INTEGER CHECK (rendition_size BETWEEN 1 AND 1048576),
+    width INTEGER CHECK (width BETWEEN 1 AND 128),
+    height INTEGER CHECK (height BETWEEN 1 AND 128),
+    phase TEXT NOT NULL CHECK (phase IN ('RESERVED','ORIGINAL_STORED','READY','ABANDONED')),
+    upload_attempts INTEGER NOT NULL DEFAULT 0 CHECK (upload_attempts BETWEEN 0 AND 3),
+    rendition_attempts INTEGER NOT NULL DEFAULT 0 CHECK (rendition_attempts BETWEEN 0 AND 3),
+    generation BIGINT NOT NULL DEFAULT 0,
+    lease_until TIMESTAMPTZ,
+    reserved_at TIMESTAMPTZ NOT NULL,
+    reserved_by_issuer TEXT NOT NULL,
+    reserved_by_subject TEXT NOT NULL,
+    original_verified_at TIMESTAMPTZ,
+    rendition_verified_at TIMESTAMPTZ,
+    CHECK (phase NOT IN ('ORIGINAL_STORED','READY') OR original_verified_at IS NOT NULL),
+    CHECK (phase <> 'READY' OR (rendition_sha256 IS NOT NULL AND rendition_size IS NOT NULL
+                             AND width IS NOT NULL AND height IS NOT NULL AND rendition_verified_at IS NOT NULL)),
+    UNIQUE (asset_id, asset_version),
+    FOREIGN KEY (asset_id, asset_version) REFERENCES dam.reviewed_asset_revision(asset_id, version)
+);

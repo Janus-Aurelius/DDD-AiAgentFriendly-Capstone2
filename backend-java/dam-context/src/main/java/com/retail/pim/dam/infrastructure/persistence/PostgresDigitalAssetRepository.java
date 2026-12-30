@@ -3,6 +3,7 @@ package com.retail.pim.dam.infrastructure.persistence;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.retail.pim.dam.domain.model.DigitalAsset;
 import com.retail.pim.dam.domain.model.Rendition;
 import com.retail.pim.dam.domain.repository.DigitalAssetRepository;
@@ -15,6 +16,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -103,44 +105,40 @@ public class PostgresDigitalAssetRepository implements DigitalAssetRepository {
 
     private DigitalAsset toDomain(DigitalAssetJpaEntity entity) {
         try {
-            AssetMetadata metadata = entity.getMetadataJson() != null
-                    ? objectMapper.readValue(entity.getMetadataJson(), AssetMetadata.class)
-                    : null;
-            DRMLicense license = entity.getLicenseJson() != null
-                    ? objectMapper.readValue(entity.getLicenseJson(), DRMLicense.class)
-                    : null;
-            List<Rendition> renditions = entity.getRenditionsJson() != null
-                    ? objectMapper.readValue(entity.getRenditionsJson(), new TypeReference<List<Rendition>>() {})
-                    : Collections.emptyList();
+            var storedMetadata = entity.getMetadataJson() == null ? null
+                    : objectMapper.readValue(entity.getMetadataJson(), StoredMetadata.class);
+            var storedLicense = entity.getLicenseJson() == null ? null
+                    : objectMapper.readValue(entity.getLicenseJson(), StoredLicense.class);
+            AssetMetadata metadata = storedMetadata == null ? null : new AssetMetadata(storedMetadata.width(),
+                    storedMetadata.height(), storedMetadata.colorProfile(), storedMetadata.cameraModel(),
+                    storedMetadata.mimeType(), storedMetadata.fileSizeBytes());
+            DRMLicense license = storedLicense == null || storedLicense.licenseHolder() == null ? null
+                    : new DRMLicense(storedLicense.licenseHolder(), storedLicense.expirationDate(),
+                    storedLicense.usageRights(), storedLicense.royaltyFree());
+            List<Rendition> renditions = entity.getRenditionsJson() == null ? Collections.emptyList()
+                    : objectMapper.readValue(entity.getRenditionsJson(), new TypeReference<List<StoredRendition>>() {})
+                            .stream().map(value -> new Rendition(value.id(), value.type(), value.s3Url(), value.format(),
+                                    value.width(), value.height(), value.fileSizeBytes())).toList();
             Set<UUID> linkedProductIds = entity.getLinkedProductIdsJson() != null
                     ? objectMapper.readValue(entity.getLinkedProductIdsJson(), new TypeReference<Set<UUID>>() {})
                     : Collections.emptySet();
 
-            DigitalAsset domain = new DigitalAsset(
-                    entity.getId(),
-                    entity.getOriginalFileName(),
-                    entity.getTitle(),
-                    entity.getRawS3Url(),
-                    metadata,
-                    license,
-                    entity.isActive()
-            );
-
-            if (metadata != null) {
-                domain.setMetadata(metadata);
-            }
-            for (Rendition rendition : renditions) {
-                domain.addRendition(rendition);
-            }
-            for (UUID prodId : linkedProductIds) {
-                domain.linkToProduct(prodId, "SKU-LINKED", false);
-            }
-            domain.clearDomainEvents(); // Clear events loaded from DB
-
-            return domain;
+            return DigitalAsset.restore(entity.getId(), entity.getOriginalFileName(), entity.getTitle(),
+                    entity.getRawS3Url(), metadata, license, entity.isActive(), entity.getCreatedAt(), entity.getUpdatedAt(),
+                    renditions, linkedProductIds);
         } catch (JsonProcessingException e) {
             log.error("Failed to map DigitalAssetJpaEntity to domain", e);
             throw new RuntimeException("JSON deserialization error reconstituting DigitalAsset", e);
         }
     }
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private record StoredMetadata(int width, int height, String colorProfile, String cameraModel, String mimeType,
+                                  long fileSizeBytes) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private record StoredLicense(String licenseHolder, Instant expirationDate, String usageRights, boolean royaltyFree) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private record StoredRendition(UUID id, Rendition.RenditionType type, String s3Url, String format,
+                                   int width, int height, long fileSizeBytes) {}
 }

@@ -59,14 +59,14 @@ public final class RecoverySkuAvailability {
             return Eligibility.UNAVAILABLE;
         }
         try {
-            return Boolean.TRUE.equals(transaction.execute(status -> isEligible(target, market, channel)))
+            return Boolean.TRUE.equals(transaction.execute(status -> isEligible(target, market, channel, false)))
                     ? Eligibility.ELIGIBLE : Eligibility.UNAVAILABLE;
         } catch (DataAccessException | TransactionException | DomainException | IllegalArgumentException unavailable) {
             return Eligibility.UNAVAILABLE;
         }
     }
 
-    private boolean isEligible(Target target, String market, String channel) {
+    boolean isEligible(Target target, String market, String channel, boolean bundle) {
         UUID family = target.familyId();
         UUID sku = target.skuId();
         if (!catalogLock.lockFamily(family)) {
@@ -80,7 +80,7 @@ public final class RecoverySkuAvailability {
         var member = view.member();
         var release = history.current(family, market, channel).orElse(null);
         if (release == null || !release.id().equals(member.releaseId()) || release.version() != member.releaseVersion()
-                || !bundles.findComponentSkusByBundleVariantId(sku).isEmpty()) {
+                || bundle == bundles.findComponentSkusByBundleVariantId(sku).isEmpty()) {
             return false;
         }
         boolean currentSku = products.findById(family).flatMap(product -> product.getVariants().stream()

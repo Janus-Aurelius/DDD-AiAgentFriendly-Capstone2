@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -39,7 +40,14 @@ public class DigitalAsset extends AggregateRoot<UUID> {
 
     public DigitalAsset(UUID id, String originalFileName, String title, String rawS3Url,
                         AssetMetadata metadata, DRMLicense license, boolean active) {
-        super(id != null ? id : UUID.randomUUID());
+        this(id != null ? id : UUID.randomUUID(), originalFileName, title, rawS3Url, metadata,
+                license != null ? license : DRMLicense.perpetual("Internal Corporate Rights"),
+                active, Instant.now(), null);
+    }
+
+    private DigitalAsset(UUID id, String originalFileName, String title, String rawS3Url, AssetMetadata metadata,
+                         DRMLicense license, boolean active, Instant createdAt, Instant updatedAt) {
+        super(Objects.requireNonNull(id));
 
         if (originalFileName == null || originalFileName.isBlank()) {
             throw new DomainException("Asset original file name is required");
@@ -52,10 +60,20 @@ public class DigitalAsset extends AggregateRoot<UUID> {
         this.title = (title != null && !title.isBlank()) ? title.trim() : originalFileName;
         this.rawS3Url = rawS3Url.trim();
         this.metadata = metadata;
-        this.license = license != null ? license : DRMLicense.perpetual("Internal Corporate Rights");
+        this.license = license;
         this.active = active;
-        this.createdAt = Instant.now();
-        this.updatedAt = this.createdAt;
+        this.createdAt = Objects.requireNonNull(createdAt);
+        this.updatedAt = updatedAt == null ? createdAt : updatedAt;
+    }
+
+    public static DigitalAsset restore(UUID id, String originalFileName, String title, String address,
+                                       AssetMetadata metadata, DRMLicense license, boolean active,
+                                       Instant createdAt, Instant updatedAt, List<Rendition> renditions,
+                                       Set<UUID> linkedProducts) {
+        var asset = new DigitalAsset(id, originalFileName, title, address, metadata, license, active, createdAt, updatedAt);
+        asset.renditions.addAll(renditions);
+        asset.linkedProductIds.addAll(linkedProducts);
+        return asset;
     }
 
     public static DigitalAsset create(String originalFileName, String title, String rawS3Url,
@@ -101,9 +119,9 @@ public class DigitalAsset extends AggregateRoot<UUID> {
         if (productId == null) {
             throw new DomainException("Product ID cannot be null");
         }
-        if (license != null && license.isExpired()) {
+        if (!active || license == null || license.isExpired()) {
             throw new DomainException(String.format(
-                    "Cannot link asset [%s] to product [%s]: DRM license has expired",
+                    "Cannot link asset [%s] to product [%s]: asset is inactive or DRM license is unavailable or has expired",
                     this.getId(), productId));
         }
 

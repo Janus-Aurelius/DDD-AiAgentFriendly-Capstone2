@@ -3,7 +3,7 @@ package com.retail.pim.bootstrap;
 import java.net.InetAddress;
 import java.util.List;
 
-import com.retail.pim.catalog.PimCatalogApplication;
+import com.retail.pim.syndication.application.services.AmazonFeedProcessingReportParser;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -16,7 +16,6 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest(classes = PimApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"pim.agent.read-enabled=true", "server.address=0.0.0.0"})
@@ -55,9 +54,4 @@ class RecoveryStartupTest {
                 .isEqualTo(HttpStatus.NOT_FOUND);
     }
 
-    @Test
-    void directCatalogStartupFailsClosed() {
-        assertThatThrownBy(() -> PimCatalogApplication.main(new String[0]))
-                .isInstanceOf(IllegalStateException.class);
-    }
 }

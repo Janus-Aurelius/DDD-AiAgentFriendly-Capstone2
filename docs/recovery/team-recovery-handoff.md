@@ -201,7 +201,7 @@ Prove the selected interface and experience, review compatibility and safe expos
 | [REC-RES-001](tasks/m5.md#rec-res-001) | Evaluate agent understanding and recovery with matched safeguards | AI integration · joint review | [BLOCKED](remediation-tracker.md#rec-res-001) |
 | [REC-RES-002](tasks/m5.md#rec-res-002) | Compare human-only and AI-assisted steward outcomes | AI integration · joint review | [BLOCKED](remediation-tracker.md#rec-res-002) |
 | [REC-DATA-006](tasks/m5.md#rec-data-006) | Cut over working data, contracts and retained release history safely | PIM · joint review | [DONE for fresh start](remediation-tracker.md#rec-data-006) · Retained cutover requires separate approval |
-| [REC-MAINT-001](tasks/m5.md#rec-maint-001) | Retire superseded relay, state and adapter paths after cutover | PIM | [NOT_STARTED](remediation-tracker.md#rec-maint-001) |
+| [REC-MAINT-001](tasks/m5.md#rec-maint-001) | Retire superseded relay, state and adapter paths after cutover | PIM | [IN_PROGRESS](remediation-tracker.md#rec-maint-001) · Catalog launcher retired, parser review awaits deployed caller confirmation |
 | [REC-MAINT-002](tasks/m5.md#rec-maint-002) | Align onboarding and historical progress references with verified behavior | PIM · joint review | [DONE](remediation-tracker.md#rec-maint-002) · Verified onboarding and historical pointers |
 | [REC-SEC-005](tasks/m5.md#rec-sec-005) | Verify safe exposure of the approved recovery slice | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-sec-005) |
 | [REC-BASE-011](tasks/m5.md#rec-base-011) | Accept resumption of normal feature development | PIM · joint review | [BLOCKED](remediation-tracker.md#rec-base-011) |
@@ -212,18 +212,18 @@ Keep these visible for scope review. Each selected capability requires explicit 
 
 | Task | Work | Proposed lead | 14 Dec snapshot |
 | --- | --- | --- | --- |
-| [REC-SAFE-002](tasks/m6.md#rec-safe-002) | Deliver retained recall QoS and external PONR interoperability | PIM | [DEFERRED](remediation-tracker.md#rec-safe-002) |
+| [REC-SAFE-002](tasks/m6.md#rec-safe-002) | Deliver retained recall QoS and external PONR interoperability | PIM | [DONE](remediation-tracker.md#rec-safe-002) · Synthetic digital withdrawal only. Live recall and physical handoff remain gated. |
 | [REC-BND-001](tasks/m6.md#rec-bnd-001) | Repair bundle cascade SQL and bound parent updates | PIM | [DONE](remediation-tracker.md#rec-bnd-001) · PostgreSQL synthetic cascade only |
-| [REC-SAFE-003](tasks/m6.md#rec-safe-003) | Enforce authoritative bundle masking and optional cache hydration | PIM | [DEFERRED](remediation-tracker.md#rec-safe-003) · Prerequisites complete for scope review |
-| [REC-CHAN-001](tasks/m6.md#rec-chan-001) | Bind marketplace feedback to exact submitted release and channel | PIM | [DEFERRED](remediation-tracker.md#rec-chan-001) |
-| [REC-CHAN-002](tasks/m6.md#rec-chan-002) | Integrate external price and stock into durable readiness | PIM | [DEFERRED](remediation-tracker.md#rec-chan-002) |
-| [REC-CHAN-003](tasks/m6.md#rec-chan-003) | Make embargo, outbound delivery and cache invalidation durable | PIM | [DEFERRED](remediation-tracker.md#rec-chan-003) |
-| [REC-DAM-001](tasks/m6.md#rec-dam-001) | Restore asset identity and license state across storage and scans | PIM | [DEFERRED](remediation-tracker.md#rec-dam-001) |
-| [REC-DAM-002](tasks/m6.md#rec-dam-002) | Carry stable licensed asset IDs into Catalog release and expiry | PIM | [DEFERRED](remediation-tracker.md#rec-dam-002) |
-| [REC-DAM-003](tasks/m6.md#rec-dam-003) | Align binary storage and truthful rendition processing | PIM | [DEFERRED](remediation-tracker.md#rec-dam-003) |
-| [REC-LOC-001](tasks/m6.md#rec-loc-001) | Restore regional items and release one locale override reliably | PIM | [DEFERRED](remediation-tracker.md#rec-loc-001) |
+| [REC-SAFE-003](tasks/m6.md#rec-safe-003) | Enforce authoritative bundle masking and optional cache hydration | PIM | [DONE](remediation-tracker.md#rec-safe-003) · Verified PostgreSQL synthetic bundle eligibility |
+| [REC-CHAN-001](tasks/m6.md#rec-chan-001) | Bind marketplace feedback to exact submitted release and channel | PIM | [DONE](remediation-tracker.md#rec-chan-001) · Synthetic attempt ledger and feedback only. Live sender and semantic/analytics exposure require separate review. |
+| [REC-CHAN-002](tasks/m6.md#rec-chan-002) | Integrate external price and stock into durable readiness | PIM | [DONE](remediation-tracker.md#rec-chan-002) · Synthetic versioned commerce and readiness only |
+| [REC-CHAN-003](tasks/m6.md#rec-chan-003) | Make embargo, outbound delivery and cache invalidation durable | PIM | [DONE](remediation-tracker.md#rec-chan-003) · Synthetic PostgreSQL scheduling, dispatch and reconciliation only |
+| [REC-DAM-001](tasks/m6.md#rec-dam-001) | Restore asset identity and license state across storage and scans | PIM | [DONE](remediation-tracker.md#rec-dam-001) · Synthetic CAMPAIGN_MARKETING rights foundation |
+| [REC-DAM-002](tasks/m6.md#rec-dam-002) | Carry stable licensed asset IDs into Catalog release and expiry | PIM | [DONE](remediation-tracker.md#rec-dam-002) · Synthetic Orchard release asset references and suitability |
+| [REC-DAM-003](tasks/m6.md#rec-dam-003) | Align binary storage and truthful rendition processing | PIM | [DONE](remediation-tracker.md#rec-dam-003) · Private synthetic PNG and thumbnail journey verified. [Scoped bindings](dam-campaign-demonstration.md#scoped-semantic-and-graphql-consumer-proposal) await source-owner and AI integration review. |
+| [REC-LOC-001](tasks/m6.md#rec-loc-001) | Restore regional items and release one locale override reliably | PIM | [DONE](remediation-tracker.md#rec-loc-001) · Synthetic vi-VN representation and durable consumer only |
 | [REC-FIN-002](tasks/m6.md#rec-fin-002) | Verify temporal financial and logistics history under concurrency | PIM | [DONE](remediation-tracker.md#rec-fin-002) · Fresh-schema PostgreSQL acceptance |
-| [REC-REL-001](tasks/m6.md#rec-rel-001) | Define and add approved merchandising relationships | PIM | [DEFERRED](remediation-tracker.md#rec-rel-001) |
+| [REC-REL-001](tasks/m6.md#rec-rel-001) | Define and add approved merchandising relationships | PIM | [DONE](remediation-tracker.md#rec-rel-001) · Synthetic Accessory and curated Alternative. Semantic and consumer publication require separate review. |
 | [REC-ANL-001](tasks/m6.md#rec-anl-001) | Add independent Bronze ingestion for an approved additional analytics consumer | PIM | [DONE](remediation-tracker.md#rec-anl-001) · Isolated Bronze delivery and replay |
 | [REC-ANL-002](tasks/m6.md#rec-anl-002) | Assess larger analytics, search and deployment only against measured needs | PIM | [DONE](remediation-tracker.md#rec-anl-002) · [Verified relational assessment](pim-medallion-agent-pilot.md) |
 | [REC-INT-003](tasks/m6.md#rec-int-003) | Version and review reusable supplier mappings if retained | PIM | [DONE](remediation-tracker.md#rec-int-003) · Three registered fictional suppliers in the isolated lab. Future semantic publication requires source-owner and AI integration review. |

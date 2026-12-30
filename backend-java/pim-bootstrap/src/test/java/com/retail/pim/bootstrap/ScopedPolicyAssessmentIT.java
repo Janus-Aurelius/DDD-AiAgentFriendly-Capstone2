@@ -2,6 +2,10 @@ package com.retail.pim.bootstrap;
 
 import com.retail.pim.catalog.application.ports.ScopedPolicyPort.Outcome;
 import com.retail.pim.bootstrap.workers.RecoverySkuAvailability;
+import com.retail.pim.bootstrap.workers.RecoveryBundleEligibility;
+import com.retail.pim.catalog.application.services.BatchComponentCoordinator;
+import com.retail.pim.catalog.domain.model.BundleComponent;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcOperations;
 import com.retail.pim.bootstrap.workers.RecoverySkuAvailability.Eligibility;
 import com.retail.pim.catalog.application.facades.CatalogHoldTargetFacts;
 import com.retail.pim.catalog.application.facades.CatalogRecoveryJournal;
@@ -395,7 +399,7 @@ class ScopedPolicyAssessmentIT {
             database.installSchema();
             for (String script : List.of("06-scoped-compliance-holds.sql", "07-scoped-policy-assessment.sql",
                     "08-category-schema-versions.sql", "09-release-eligibility-evidence.sql",
-                    "10-catalog-release-history.sql", "21-catalog-recovery-outbox.sql", "23-syndication-recovery-inbox.sql")) {
+                    "10-catalog-release-history.sql", "21-catalog-recovery-outbox.sql", "23-syndication-recovery-inbox.sql", "26-catalog-bundle-reconciliation.sql")) {
                 database.applyScript(script);
             }
             RecoverySkuAvailability.Target target;
@@ -438,6 +442,47 @@ class ScopedPolicyAssessmentIT {
                 assertThat(availability.check(target, "VN", "STORE")).isEqualTo(Eligibility.UNAVAILABLE);
                 assertThat(availability(app, Set.of()).check(target, "VN", "ONLINE")).isEqualTo(Eligibility.UNAVAILABLE);
 
+                var parent = catalog.createDraftProduct(new CreateDraftProductCommand(
+                        "SAFE-BUNDLE", "Safety bundle", "", category, values, null));
+                UUID bundleId = UUID.randomUUID();
+                catalog.addVariant(parent.getId(), new Variant(bundleId, "SAFE-BUNDLE-SKU", "Safety bundle", BigDecimal.ONE, "USD",
+                        new Dimensions(BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, "cm"),
+                        values, List.of(DigitalAsset.primaryImage("https://example.invalid/bundle.png")), true));
+                var composition = app.getBean(BundleComponentRepository.class);
+                var relation = composition.save(BundleComponent.of(bundleId, "SAFE-SKU", 2));
+                catalog.enrichProduct(parent.getId(), Map.of("en", "Safety bundle"), values);
+                catalog.approveProduct(parent.getId());
+                catalog.publishReviewed(parent.getId(), "VN", "ONLINE", new Publisher("fixture", "publisher"));
+                String bundleEnvelope = jdbc.queryForObject("""
+                        SELECT envelope::text FROM catalog.recovery_fact_outbox WHERE family_id = ? AND sequence = 1
+                        """, String.class, parent.getId());
+                assertThat(inbox.accept(new ConsumerRecord<>(RecoveryChannelInbox.TOPIC, 0, 1,
+                        parent.getId().toString(), bundleEnvelope))).isEqualTo(RecoveryChannelInbox.Result.APPLIED);
+                var bundle = new RecoverySkuAvailability.Target(parent.getId(), bundleId);
+                var named = app.getBean(NamedParameterJdbcOperations.class);
+                var manager = app.getBean(PlatformTransactionManager.class);
+                var coordinator = new BatchComponentCoordinator(named, app.getBean(com.fasterxml.jackson.databind.ObjectMapper.class), manager);
+                var dependency = new RecoveryBundleEligibility.Dependency(relation.getId(), target, "SAFE-SKU", 2);
+                var bundleCheck = new RecoveryBundleEligibility(availability, named, manager,
+                        Map.of(bundle, Set.of(dependency)));
+                assertThat(bundleCheck.check(bundle, "VN", "ONLINE")).isEqualTo(Eligibility.UNAVAILABLE);
+                coordinator.reconcileNext(target.familyId());
+                long readStarted = System.nanoTime();
+                assertThat(bundleCheck.check(bundle, "VN", "ONLINE")).isEqualTo(Eligibility.ELIGIBLE);
+                System.out.printf("SAFE003 clean_bundle_ms=%.2f%n", (System.nanoTime() - readStarted) / 1_000_000.0);
+                var omitted = new RecoveryBundleEligibility(availability, named, manager, Map.of(bundle, Set.of()));
+                assertThat(omitted.check(bundle, "VN", "ONLINE")).isEqualTo(Eligibility.UNAVAILABLE);
+                assertThat(bundleCheck.check(bundle, "VN", "STORE")).isEqualTo(Eligibility.UNAVAILABLE);
+                jdbc.update("UPDATE catalog.bundle_component SET required_qty = 3 WHERE id = ?", relation.getId());
+                assertThat(bundleCheck.check(bundle, "VN", "ONLINE")).isEqualTo(Eligibility.UNAVAILABLE);
+                jdbc.update("UPDATE catalog.bundle_component SET required_qty = 2 WHERE id = ?", relation.getId());
+                assertThat(bundleCheck.check(bundle, "VN", "ONLINE")).isEqualTo(Eligibility.ELIGIBLE);
+                jdbc.update("UPDATE catalog.bundle_reconciliation_progress SET last_bundle_id = ? WHERE component_family_id = ?",
+                        bundleId, target.familyId());
+                assertThat(bundleCheck.check(bundle, "VN", "ONLINE")).isEqualTo(Eligibility.UNAVAILABLE);
+                jdbc.update("UPDATE catalog.bundle_reconciliation_progress SET last_bundle_id = NULL WHERE component_family_id = ?",
+                        target.familyId());
+
                 rules.save(rule("REQUIRED", RuleSeverity.BLOCKING, "true"));
                 assertThat(availability.check(target, "VN", "ONLINE")).isEqualTo(Eligibility.UNAVAILABLE);
                 rules.save(original);
@@ -451,19 +496,45 @@ class ScopedPolicyAssessmentIT {
                         org.assertj.core.api.Assertions.assertThatCode(() ->
                                 assertThat(blocked.get(6, TimeUnit.SECONDS)).isEqualTo(Eligibility.UNAVAILABLE))
                                 .doesNotThrowAnyException();
+                        var blockedBundle = worker.submit(() -> bundleCheck.check(bundle, "VN", "ONLINE"));
+                        org.assertj.core.api.Assertions.assertThatCode(() -> {
+                            boolean disconnected = false;
+                            for (int attempt = 0; attempt < 50 && !disconnected; attempt++) {
+                                disconnected = Boolean.TRUE.equals(jdbc.queryForObject("""
+                                        SELECT COALESCE(bool_or(pg_terminate_backend(pid)), false)
+                                        FROM pg_stat_activity
+                                        WHERE datname = current_database()
+                                          AND pg_backend_pid() = ANY(pg_blocking_pids(pid))
+                                        """, Boolean.class));
+                                if (!disconnected) {
+                                    Thread.sleep(20);
+                                }
+                            }
+                            assertThat(disconnected).isTrue();
+                            assertThat(blockedBundle.get(6, TimeUnit.SECONDS)).isEqualTo(Eligibility.UNAVAILABLE);
+                        }).doesNotThrowAnyException();
                     });
                 } finally {
                     worker.shutdownNow();
                 }
                 assertThat(availability.check(target, "VN", "ONLINE")).isEqualTo(Eligibility.ELIGIBLE);
 
-                schemas.publish(category, 1, fields);
-                assertThat(availability.check(target, "VN", "ONLINE")).isEqualTo(Eligibility.UNAVAILABLE);
+                assertThat(bundleCheck.check(bundle, "VN", "ONLINE")).isEqualTo(Eligibility.ELIGIBLE);
                 app.getBean(ScopedHoldService.class).place(UUID.randomUUID(), new Scope(family.getId(), sku, null, "VN", "ONLINE"),
                         "Fixture hold", UUID.randomUUID(), new Actor("fixture", "steward"));
+                assertThat(bundleCheck.check(bundle, "VN", "ONLINE")).isEqualTo(Eligibility.UNAVAILABLE);
+                var holdService = app.getBean(ScopedHoldService.class);
+                var direct = new Scope(parent.getId(), bundleId, null, "VN", "ONLINE");
+                holdService.place(UUID.randomUUID(), direct, "Direct bundle fixture hold", UUID.randomUUID(),
+                        new Actor("fixture", "steward"));
+                assertThat(coordinator.reconcileNext(target.familyId()).parents()).isEqualTo(1);
+                assertThat(holdService.restriction(direct)).isEqualTo(ScopedHoldService.Restriction.WITHHELD);
+                assertThat(bundleCheck.check(bundle, "VN", "ONLINE")).isEqualTo(Eligibility.UNAVAILABLE);
                 assertThat(app.getBean(RecoveryChannelProjection.class).find(family.getId(), sku).state())
                         .isEqualTo(RecoveryChannelProjection.State.RELEASED);
                 assertThat(availability.check(target, "VN", "ONLINE")).isEqualTo(Eligibility.UNAVAILABLE);
+                schemas.publish(category, 1, fields);
+                assertThat(bundleCheck.check(bundle, "VN", "ONLINE")).isEqualTo(Eligibility.UNAVAILABLE);
             }
             try (var restarted = database.startApplication()) {
                 assertThat(availability(restarted, Set.of(target)).check(target, "VN", "ONLINE"))

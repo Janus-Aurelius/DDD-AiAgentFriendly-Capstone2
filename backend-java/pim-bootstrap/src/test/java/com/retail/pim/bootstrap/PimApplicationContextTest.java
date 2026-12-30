@@ -1,6 +1,7 @@
 package com.retail.pim.bootstrap;
 
 import com.retail.pim.bootstrap.workers.OutboxReconciliationSweeper;
+import com.retail.pim.syndication.application.services.AmazonFeedProcessingReportParser;
 import com.retail.pim.compliance.domain.repository.ComplianceReportRepository;
 import com.retail.pim.compliance.infrastructure.persistence.PostgresComplianceReportRepository;
 import com.retail.pim.taxonomy.domain.repository.ComplianceRuleRepository;
@@ -36,6 +37,7 @@ class PimApplicationContextTest {
     @DisplayName("Full test context should boot cleanly under standalone H2 profile and wire all primary beans")
     void contextLoadsUnderStandaloneProfile() {
         assertNotNull(applicationContext);
+        assertEquals(1, applicationContext.getBeansOfType(AmazonFeedProcessingReportParser.class).size());
         assertInstanceOf(PostgresComplianceReportRepository.class, complianceReportRepository);
         assertInstanceOf(PostgresComplianceRuleRepository.class, complianceRuleRepository);
         assertEquals(5, complianceRuleRepository.findAll().size());
