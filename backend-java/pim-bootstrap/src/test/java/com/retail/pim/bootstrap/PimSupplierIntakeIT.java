@@ -19,6 +19,7 @@ import com.retail.pim.taxonomy.application.services.CategorySchemaService;
 import com.retail.pim.taxonomy.domain.model.CategoryNode;
 import com.retail.pim.taxonomy.domain.repository.CategoryRepository;
 import java.math.BigDecimal;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -154,59 +155,80 @@ class PimSupplierIntakeIT {
     }
 
     @Test
-    void appliesOnlyReviewedMappingsAndPreservesReceiptsAcrossRollback() throws Exception {
+    void runsReviewedMappingsAndRollbackForRegisteredFictionalSuppliers() throws Exception {
         try (var database = PostgresTestDatabase.create()) {
             database.installSchema();
             database.applyScript("08-category-schema-versions.sql");
             database.applyScript("19-catalog-supplier-intake.sql");
             try (var app = database.startApplication()) {
-                var identity = new PimJwtIdentity(ISSUER, "pim", Map.of("supplier", ActorType.MACHINE));
-                var sender = new Actor(ISSUER, "mapped-supplier", ActorType.MACHINE);
-                var token = authenticated(identity, sender.subject());
-                var supplier = UUID.randomUUID();
-                var evidence = UUID.randomUUID();
-                var category = app.getBean(CategoryRepository.class)
-                        .save(CategoryNode.createRoot("MAPPING", "Mapping fixture", "")).getId();
-                app.getBean(CategorySchemaService.class).publish(category, 0,
-                        Map.of("capacity", new Definition(Type.INTEGER, "mL", true, BigDecimal.ONE, Set.of())));
-                var grant = Set.of(new PimSupplierIntake.Grant(sender, supplier, category, Set.of(evidence)));
-                var mappingId = UUID.randomUUID();
-                var first = new ReviewedSupplierMapping(supplier, category, 1, mappingId, 1,
-                        "steward", "review-1", Map.of("volume", "capacity"));
-                var second = new ReviewedSupplierMapping(supplier, category, 1, mappingId, 2,
-                        "steward", "review-2", Map.of("volumeMl", "capacity"));
-                var v1 = commands(app, identity, grant, Set.of(first));
-                var v2 = commands(app, identity, grant, Set.of(second));
-                var raw = VALID.replace("capacity", "volume");
-                var input = submission(supplier, category, evidence, null, raw);
-                assertThatThrownBy(() -> v1.stage(authenticated(identity, "ungranted"), input))
-                        .isInstanceOf(AccessDeniedException.class);
-                assertThatThrownBy(() -> new ReviewedSupplierMapping(supplier, category, 1, mappingId, 3,
-                        "", "", Map.of("volume", "capacity"))).isInstanceOf(IllegalArgumentException.class);
-                assertThat(v1.stage(token, submission(supplier, category, evidence, null,
-                        raw.replace("volume", "volumeMl"))).quarantine()).isEqualTo(Quarantine.SCHEMA);
-                assertThat(v1.stage(token, submission(supplier, category, evidence, null,
-                        raw.replaceFirst("\\{", "{\"mappingVersion\":2,"))).quarantine()).isEqualTo(Quarantine.MALFORMED);
-
-                var old = v1.stage(token, input);
-                assertThat(old.quarantine()).isNull();
-                assertThat(v2.stage(token, input)).isEqualTo(old);
-                var newer = v2.stage(token, submission(supplier, category, evidence, null,
-                        raw.replace("volume", "volumeMl")));
-                assertThat(newer.quarantine()).isNull();
-                var rolledBack = v1.stage(token, submission(supplier, category, evidence, null, raw));
-                assertThat(rolledBack.quarantine()).isNull();
+                var suppliers = SyntheticSupplierFixtures.SUPPLIERS;
+                var issuer = suppliers.get(0).actor().issuer();
+                var identity = new PimJwtIdentity(issuer, "pim", Map.of("supplier", ActorType.MACHINE));
+                var categories = app.getBean(CategoryRepository.class);
+                var schemas = app.getBean(CategorySchemaService.class);
+                var grants = new HashSet<PimSupplierIntake.Grant>();
+                var original = new HashSet<ReviewedSupplierMapping>();
+                var revised = new HashSet<ReviewedSupplierMapping>();
+                for (var supplier : suppliers) {
+                    var category = categories.save(CategoryNode.createRoot(
+                            "synthetic-" + supplier.name(), "Synthetic " + supplier.name(), "")).getId();
+                    schemas.publish(category, 0, Map.of(supplier.target(), supplier.definition()));
+                    grants.add(supplier.registration(category));
+                    original.add(supplier.reviewedMapping(category, 1));
+                    revised.add(supplier.reviewedMapping(category, 2));
+                }
+                var v1 = commands(app, identity, grants, original);
+                var v2 = commands(app, identity, grants, revised);
                 var jdbc = app.getBean(JdbcTemplate.class);
-                assertThat(jdbc.queryForList("""
-                        SELECT mapping_evidence->>'version'
-                        FROM catalog.supplier_submission WHERE normalized_attributes = ?::jsonb
-                        ORDER BY recorded_at
-                        """, String.class, app.getBean(ObjectMapper.class).readTree(VALID).get("attributes").toString()))
-                        .containsExactly("1", "2", "1");
-                assertThat(jdbc.queryForObject("""
-                        SELECT raw_payload FROM catalog.supplier_submission
-                        WHERE id = ? AND mapping_evidence->>'reviewReference' = 'review-1'
-                        """, String.class, old.id())).isEqualTo(raw);
+                for (int index = 0; index < suppliers.size(); index++) {
+                    var supplier = suppliers.get(index);
+                    var other = suppliers.get((index + 1) % suppliers.size());
+                    var category = grants.stream().filter(grant -> grant.supplierId().equals(supplier.id()))
+                            .findFirst().orElseThrow().categoryId();
+                    var token = authenticated(identity, supplier.actor());
+                    var raw = supplier.payload(supplier.originalField(), supplier.unit());
+                    var drift = supplier.payload(supplier.revisedField(), supplier.unit());
+                    var input = submission(supplier.id(), category, supplier.evidenceId(), null, raw);
+                    assertThatThrownBy(() -> v1.stage(authenticated(identity, other.actor()), input))
+                            .isInstanceOf(AccessDeniedException.class);
+                    assertThatThrownBy(() -> new ReviewedSupplierMapping(supplier.id(), category, 1,
+                            UUID.randomUUID(), 3, "", "", Map.of("unreviewed", supplier.target())))
+                            .isInstanceOf(IllegalArgumentException.class);
+                    assertThat(v1.stage(token, submission(supplier.id(), category, other.evidenceId(), null, raw))
+                            .quarantine()).isEqualTo(Quarantine.EVIDENCE);
+                    assertThat(v1.stage(token, submission(supplier.id(), category, supplier.evidenceId(), null,
+                            supplier.payload(supplier.originalField(), "invalid-unit"))).quarantine())
+                            .isEqualTo(Quarantine.SCHEMA);
+                    assertThat(v1.stage(token, submission(supplier.id(), category, supplier.evidenceId(), null,
+                            "{\"mappingVersion\":2," + raw.substring(1))).quarantine()).isEqualTo(Quarantine.MALFORMED);
+                    var driftInput = submission(supplier.id(), category, supplier.evidenceId(), null, drift);
+                    var quarantined = v1.stage(token, driftInput);
+                    assertThat(quarantined.quarantine()).isEqualTo(Quarantine.SCHEMA);
+
+                    var old = v1.stage(token, input);
+                    assertThat(old.quarantine()).isNull();
+                    assertThat(v2.stage(token, input)).isEqualTo(old);
+                    assertThat(v2.stage(token, driftInput)).isEqualTo(quarantined);
+                    var correction = submission(supplier.id(), category, supplier.evidenceId(), quarantined.id(), drift);
+                    var newer = v2.stage(token, correction);
+                    assertThat(newer.quarantine()).isNull();
+                    assertThat(v1.stage(token, correction)).isEqualTo(newer);
+                    var rolledBack = v1.stage(token, submission(supplier.id(), category, supplier.evidenceId(), null, raw));
+                    assertThat(rolledBack.quarantine()).isNull();
+                    assertThat(jdbc.queryForList("""
+                            SELECT mapping_evidence->>'version'
+                            FROM catalog.supplier_submission
+                            WHERE supplier_id = ? AND normalized_attributes = ?::jsonb
+                            ORDER BY recorded_at
+                            """, String.class, supplier.id(), supplier.attributes(supplier.target(), supplier.unit())))
+                            .containsExactly("1", "2", "1");
+                    assertThat(jdbc.queryForObject("""
+                            SELECT raw_payload FROM catalog.supplier_submission
+                            WHERE id = ? AND mapping_evidence->>'reviewReference' = ?
+                            AND mapping_evidence->>'reviewer' = 'synthetic-lab/taxonomy-steward'
+                            """, String.class, old.id(), supplier.reviewedMapping(category, 1).reviewReference()))
+                            .isEqualTo(raw);
+                }
                 assertThat(jdbc.queryForObject("SELECT count(*) FROM catalog.product_family", Long.class)).isZero();
             }
         }
@@ -232,8 +254,12 @@ class PimSupplierIntakeIT {
     }
 
     private static JwtAuthenticationToken authenticated(PimJwtIdentity identity, String subject) {
-        var jwt = Jwt.withTokenValue("supplier-fixture").header("alg", "RS256").issuer(ISSUER)
-                .subject(subject).claim("azp", "supplier").build();
+        return authenticated(identity, new Actor(ISSUER, subject, ActorType.MACHINE));
+    }
+
+    private static JwtAuthenticationToken authenticated(PimJwtIdentity identity, Actor actor) {
+        var jwt = Jwt.withTokenValue("supplier-fixture").header("alg", "RS256").issuer(actor.issuer())
+                .subject(actor.subject()).claim("azp", "supplier").build();
         return (JwtAuthenticationToken) identity.authenticationConverter().convert(jwt);
     }
 }

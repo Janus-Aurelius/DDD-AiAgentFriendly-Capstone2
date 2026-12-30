@@ -213,8 +213,8 @@ Keep these visible for scope review. Each selected capability requires explicit 
 | Task | Work | Proposed lead | 14 Dec snapshot |
 | --- | --- | --- | --- |
 | [REC-SAFE-002](tasks/m6.md#rec-safe-002) | Deliver retained recall QoS and external PONR interoperability | PIM | [DEFERRED](remediation-tracker.md#rec-safe-002) |
-| [REC-BND-001](tasks/m6.md#rec-bnd-001) | Repair bundle cascade SQL and bound parent updates | PIM | [DEFERRED](remediation-tracker.md#rec-bnd-001) |
-| [REC-SAFE-003](tasks/m6.md#rec-safe-003) | Enforce authoritative bundle masking and optional cache hydration | PIM | [DEFERRED](remediation-tracker.md#rec-safe-003) |
+| [REC-BND-001](tasks/m6.md#rec-bnd-001) | Repair bundle cascade SQL and bound parent updates | PIM | [DONE](remediation-tracker.md#rec-bnd-001) · PostgreSQL synthetic cascade only |
+| [REC-SAFE-003](tasks/m6.md#rec-safe-003) | Enforce authoritative bundle masking and optional cache hydration | PIM | [DEFERRED](remediation-tracker.md#rec-safe-003) · Prerequisites complete for scope review |
 | [REC-CHAN-001](tasks/m6.md#rec-chan-001) | Bind marketplace feedback to exact submitted release and channel | PIM | [DEFERRED](remediation-tracker.md#rec-chan-001) |
 | [REC-CHAN-002](tasks/m6.md#rec-chan-002) | Integrate external price and stock into durable readiness | PIM | [DEFERRED](remediation-tracker.md#rec-chan-002) |
 | [REC-CHAN-003](tasks/m6.md#rec-chan-003) | Make embargo, outbound delivery and cache invalidation durable | PIM | [DEFERRED](remediation-tracker.md#rec-chan-003) |
@@ -226,6 +226,6 @@ Keep these visible for scope review. Each selected capability requires explicit 
 | [REC-REL-001](tasks/m6.md#rec-rel-001) | Define and add approved merchandising relationships | PIM | [DEFERRED](remediation-tracker.md#rec-rel-001) |
 | [REC-ANL-001](tasks/m6.md#rec-anl-001) | Add independent Bronze ingestion for an approved additional analytics consumer | PIM | [DONE](remediation-tracker.md#rec-anl-001) · Isolated Bronze delivery and replay |
 | [REC-ANL-002](tasks/m6.md#rec-anl-002) | Assess larger analytics, search and deployment only against measured needs | PIM | [DONE](remediation-tracker.md#rec-anl-002) · [Verified relational assessment](pim-medallion-agent-pilot.md) |
-| [REC-INT-003](tasks/m6.md#rec-int-003) | Version and review reusable supplier mappings if retained | PIM | [DEFERRED](remediation-tracker.md#rec-int-003) |
+| [REC-INT-003](tasks/m6.md#rec-int-003) | Version and review reusable supplier mappings if retained | PIM | [DONE](remediation-tracker.md#rec-int-003) · Three registered fictional suppliers in the isolated lab. Future semantic publication requires source-owner and AI integration review. |
 | [REC-ANL-003](tasks/m6.md#rec-anl-003) | Validate forecasting and decision support if retained | PIM | [DONE](remediation-tracker.md#rec-anl-003) |
 | [REC-ANL-004](tasks/m6.md#rec-anl-004) | Integrate versioned forecasting through Bronze-to-Gold | PIM · analytics | [DONE](remediation-tracker.md#rec-anl-004) · Bounded Gold, replay and batching verified |
